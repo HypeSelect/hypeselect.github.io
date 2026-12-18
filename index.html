@@ -9,7 +9,7 @@
   <title>Hype Select | Curadoria</title>
   <meta name="description" content="Curadoria de peças originais e autorais. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros." />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest-vitrine.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -699,7 +699,8 @@
 
     /* Galeria de fotos (deslizar) */
     .gal { position: relative; width: 100%; height: 420px; }
-    @media (max-width: 640px) { .gal { height: 320px; } }
+    @media (max-width: 860px) { .gal { height: 320px; } }
+    .gal-btn, .gal-dots { z-index: 2; }
     .gal-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .gal-track::-webkit-scrollbar { display: none; }
     .gal-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
@@ -708,6 +709,11 @@
     .gal-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 6px; justify-content: center; }
     .gal-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.45); }
     .gal-dots i.on { background: #fff; }
+    /* Tópicos de material e acabamento */
+    .topicos { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .topicos li { position: relative; padding-left: 14px; font-weight: 400; line-height: 1.4; }
+    .topicos li::before { content: ""; position: absolute; left: 0; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); }
+    .modal-backdrop { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   </style>
 </head>
 <body>
@@ -1048,6 +1054,19 @@
         return { cheio, pix, esp, parcelas, valorParcela: cheio / parcelas, pctPixReal, pctEspReal };
       }
 
+      // Divide textos longos em tópicos (uma linha por item ou separados por •)
+      function itensTopicos(txt) {
+        return String(txt || '').split(/\r?\n|•/).map((s) => s.replace(/^\s*[-–—*]\s*/, '').trim()).filter(Boolean);
+      }
+      function renderTopicos(txt) {
+        const it = itensTopicos(txt);
+        if (it.length < 2) return esc(it[0] || '—');
+        return `<ul class="topicos">${it.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`;
+      }
+      function resumoTopicos(txt) {
+        return itensTopicos(txt).slice(0, 2).join(' · ');
+      }
+
       function fotosDe(p) {
         const l = Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : []);
         return l.filter(Boolean);
@@ -1066,10 +1085,12 @@
         const g = document.getElementById('gal');
         if (!g) return;
         const t = g.querySelector('.gal-track'), dots = g.querySelectorAll('.gal-dots i');
+        if (!t) return;
         const go = (d) => t.scrollBy({ left: d * t.clientWidth, behavior: 'smooth' });
         g.querySelector('.gal-prev').onclick = () => go(-1);
         g.querySelector('.gal-next').onclick = () => go(1);
         t.addEventListener('scroll', () => {
+          if (!t.clientWidth) return;
           const i = Math.round(t.scrollLeft / t.clientWidth);
           dots.forEach((d, k) => d.classList.toggle('on', k === i));
         }, { passive: true });
@@ -1083,9 +1104,16 @@
         return `<div class="placeholder-art"><b>HS</b><span>${esc(p.categoria || 'Curadoria')}</span></div>`;
       }
 
+      function outrasCores(p) {
+        const g = String(p.grupo || '').trim().toLowerCase();
+        if (!g) return [];
+        return products.filter((x) => x.id !== p.id && x.visivel !== false && String(x.grupo || '').trim().toLowerCase() === g);
+      }
+
       function renderCatalog() {
         const grid = document.getElementById('catalogGrid');
         const q = searchTerm.trim().toLowerCase();
+        const seenGrupo = new Set();
         const filtered = products
           .filter((p) => p.visivel !== false)
           .filter((p) => {
@@ -1097,7 +1125,13 @@
             if (!q) return true;
             return `${p.nome} ${p.categoria} ${p.material} ${p.cores} ${p.descricao}`.toLowerCase().includes(q);
           })
-          .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.ordem || 99) - (b.ordem || 99));
+          .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.ordem || 99) - (b.ordem || 99))
+          .filter((p) => {
+            const g = String(p.grupo || '').trim().toLowerCase();
+            if (!g) return true;
+            if (seenGrupo.has(g)) return false;
+            seenGrupo.add(g); return true;
+          });
 
         if (!filtered.length) {
           grid.innerHTML = `<div class="empty-state">Nenhuma peça encontrada com esse filtro. Use "Solicitar curadoria" abaixo para buscar sob medida.</div>`;
@@ -1123,7 +1157,8 @@
                   ${p.tamanhos ? `<span>Tam. ${esc(p.tamanhos)}</span>` : ''}
                 </div>
                 <h3 class="product-name" data-open="${esc(p.id)}">${esc(p.nome)}</h3>
-                <p class="product-material">${esc(p.material || '')}</p>
+                ${outrasCores(p).length ? `<div style="font-size:11.5px;color:var(--text-muted);">+${outrasCores(p).length} cor(es)</div>` : ''}
+                <p class="product-material">${esc(resumoTopicos(p.material))}</p>
                 <div class="price-block">
                   <div class="price-pix">
                     ${brl(pr.pix)}
@@ -1225,10 +1260,16 @@
 
         document.getElementById('modalImgWrap').innerHTML = renderGallery(p);
         wireGallery();
+        const mEl = document.querySelector('.modal-backdrop .modal'); if (mEl) mEl.scrollTop = 0;
         const ready = p.disponibilidade === 'Pronta entrega';
         document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${ready ? 'Pronta entrega' : `Sob encomenda · ${p.prazoDias || 25} dias`}</span>`;
         document.getElementById('modalTitle').textContent = p.nome;
         document.getElementById('modalDesc').textContent = p.descricao || '';
+        let cw = document.getElementById('modalCores');
+        if (!cw) { cw = document.createElement('div'); cw.id = 'modalCores'; document.getElementById('modalDesc').after(cw); }
+        const sib = outrasCores(p);
+        cw.innerHTML = sib.length ? `<div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;">Outras cores</div><div class="opt-pills">${[p, ...sib].map((x) => `<button type="button" class="opt-pill ${x.id === p.id ? 'active' : ''}" data-cor="${esc(x.id)}">${esc(x.cores || x.nome)}</button>`).join('')}</div>` : '';
+        cw.querySelectorAll('[data-cor]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== p.id) openModal(b.dataset.cor); }));
 
         const specs = [
           ['Material', p.material || '—'],
@@ -1237,7 +1278,7 @@
           ['Cores', p.cores || '—']
         ];
         document.getElementById('modalSpecs').innerHTML = specs.map(([k, v]) =>
-          `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
+          `<div><span>${esc(k)}</span><strong>${renderTopicos(v)}</strong></div>`
         ).join('');
 
         const sizes = String(p.tamanhos || '').split(',').map((s) => s.trim()).filter(Boolean);

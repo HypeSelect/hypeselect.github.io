@@ -1,9 +1,21 @@
-const CACHE_NAME = 'hs-v3-shell-3';
-const APP_SHELL = ['./', './index.html', './admin.html', './firebase-config.js', './icon.svg', './manifest.json', './manifest-vitrine.json'];
+const CACHE_NAME = 'hs-v3-shell-6';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './admin.html',
+  './firebase-config.js',
+  './icon.svg',
+  './icon-192.png',
+  './apple-touch-icon.png',
+  './manifest.json',
+  './manifest-vitrine.json'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .catch(() => {})
   );
   self.skipWaiting();
 });
@@ -21,18 +33,16 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Nunca faz cache de Firebase, Google Fonts/APIs ou requisições externas
   if (url.origin !== self.location.origin) return;
-
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

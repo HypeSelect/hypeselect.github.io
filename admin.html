@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Hype Select — Painel</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -916,6 +916,7 @@
                 </select>
               </div>
               <div class="toolbar-right">
+                <button class="btn btn-sm" id="impProdBtn">Importar em lote</button>
                 <button class="btn btn-primary btn-sm" id="newProdBtn">+ Novo produto</button>
               </div>
             </div>
@@ -1277,7 +1278,8 @@
         prazoDias: Number(p.prazoDias || 0),
         descricao: p.descricao || '',
         fotoUrl: p.fotoUrl || '',
-        fotos: Array.isArray(p.fotos) ? p.fotos.slice(0, 5) : [],
+        fotos: Array.isArray(p.fotos) ? p.fotos.slice(0, 8) : [],
+        grupo: p.grupo || '',
         precoCheio: Number(p.precoCheio || 0),
         precoPix: Number(p.precoPix || 0),
         precoEspecie: Number(p.precoEspecie || 0),
@@ -1289,10 +1291,25 @@
       };
     }
 
+    function showDbError(err, what) {
+      const msg = String((err && err.message) || err || '');
+      const big = /exceeds|too large|maximum|1048576|size/i.test(msg);
+      const perm = /permission|insufficient/i.test(msg);
+      toast(big ? 'Falhou: o produto ficou grande demais (fotos pesadas). Remova algumas fotos.'
+        : perm ? 'Falhou: sem permissão no Firebase. Entre de novo no painel e confira as regras.'
+        : `Falhou ao ${what}: ${msg.slice(0, 90) || 'erro desconhecido'}`, 'err');
+      if (err && typeof err === 'object') err.__shown = true;
+    }
+    window.addEventListener('unhandledrejection', (ev) => {
+      if (ev.reason && ev.reason.__shown) return;
+      toast('Algo falhou ao salvar. Confira a internet e tente de novo.', 'err');
+    });
+
     async function dbSet(col, id, data) {
       if (state.mode === 'firebase') {
         const { doc, setDoc } = fb.fsMod;
-        await setDoc(doc(fb.db, col, id), data, { merge: false });
+        try { await setDoc(doc(fb.db, col, id), data, { merge: false }); }
+        catch (e) { showDbError(e, 'salvar'); throw e; }
       } else {
         const arr = state[col];
         if (Array.isArray(arr)) {
@@ -1311,7 +1328,8 @@
     async function dbDelete(col, id) {
       if (state.mode === 'firebase') {
         const { doc, deleteDoc } = fb.fsMod;
-        await deleteDoc(doc(fb.db, col, id));
+        try { await deleteDoc(doc(fb.db, col, id)); }
+        catch (e) { showDbError(e, 'excluir'); throw e; }
       } else {
         if (Array.isArray(state[col])) {
           state[col] = state[col].filter(x => x.id !== id);
@@ -1324,7 +1342,8 @@
       if (state.mode === 'firebase') {
         const { doc, setDoc, getDoc } = fb.fsMod;
         if (prodData.visivel !== false) {
-          await setDoc(doc(fb.db, 'vitrine', id), stripPrivateProduct(prodData));
+          try { await setDoc(doc(fb.db, 'vitrine', id), stripPrivateProduct(prodData)); }
+          catch (e) { showDbError(e, 'publicar na vitrine'); throw e; }
           const statsRef = doc(fb.db, 'vitrine_stats', id);
           const snap = await getDoc(statsRef);
           if (!snap.exists()) {
@@ -1471,7 +1490,9 @@
       const prod = state.produtos.find(p => p.id === o.produtoId);
       const cheia = prod ? Number(prod.precoCheio) : Number(o.valorBruto);
       const pix = prod ? Number(prod.precoPix) : Number(o.valorBruto);
-      const parcelas = Number(o.parcelas || state.configPublica.parcelasMax || 10);
+      const parcelas = o.formaPagamento === 'Cartão'
+        ? Math.max(1, Number(o.parcelas || 1))
+        : Math.max(1, Number((prod && prod.parcelasMax) || state.configPublica.parcelasMax || 10));
       const formaTxt = o.formaPagamento === 'Cartão' ? `Cartão ${parcelas}x sem juros` : o.formaPagamento;
       const tplKey = o.etapa === 'cancelado' ? 'interesse' : o.etapa;
       const msg = buildWhatsAppMsg(tplKey, {
@@ -1610,6 +1631,7 @@
     // Modal helpers
     function openModal(title, bodyHtml, footHtml = '', small = false) {
       document.getElementById('modalBox').classList.toggle('modal-sm', small);
+      document.getElementById('modalBox').style.maxWidth = '';
       document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalBody').innerHTML = bodyHtml;
       document.getElementById('modalFoot').innerHTML = footHtml;
@@ -1999,7 +2021,7 @@
 
     function openOrderModal(orderId) {
       const existing = orderId ? state.pedidos.find(o => o.id === orderId) : null;
-      const nextCodeNum = 101 + state.pedidos.length;
+      const nextCodeNum = state.pedidos.reduce((mx, x) => { const m = String(x.codigo || '').match(/(\d+)$/); return m ? Math.max(mx, Number(m[1])) : mx; }, 100) + 1;
       const o = existing ? { ...existing } : {
         id: null, codigo: `HS-${nextCodeNum}`, data: todayStr(), clienteId: state.clientes[0]?.id || '',
         produtoId: '', itemNome: '', tamanho: '', etapa: 'interesse',
@@ -2279,7 +2301,8 @@
           if (!data.clienteId) return toast('Vincule um cliente ao pedido.', 'err');
           if (['interesse', 'cancelado'].includes(data.etapa)) return toast('O pedido precisa estar pago para gerar pontos.', 'err');
           const base = Number(state.configPrivada.hsReaisPorPonto || 10);
-          const mult = Number(state.configPrivada.hsMultEncomenda || 1);
+          const prodVinc = state.produtos.find(p => p.id === data.produtoId);
+          const mult = (prodVinc && prodVinc.disponibilidade === 'Pronta entrega') ? 1 : Number(state.configPrivada.hsMultEncomenda || 1);
           const pts = Math.max(1, Math.floor((data.valorBruto / base) * mult));
           const dtRef = data.dataEntrega || data.dataPagamento || todayStr();
           const libDate = addDays(dtRef, state.configPrivada.hsCarenciaDias || 7);
@@ -2766,6 +2789,7 @@
     document.getElementById('prodSearch').addEventListener('input', renderProdutos);
     document.getElementById('prodCatFilter').addEventListener('change', renderProdutos);
     document.getElementById('newProdBtn').addEventListener('click', () => openProductModal(null));
+    document.getElementById('impProdBtn').addEventListener('click', () => openImportModal());
 
     function renderProdutos() {
       if (state.ptab === 'catalogo') {
@@ -2788,7 +2812,7 @@
             return `<tr>
               <td>
                 <div style="display:flex;align-items:center;gap:10px;">
-                  ${p.fotoUrl ? `<img class="thumb" src="${esc(p.fotoUrl)}" alt="" />` : `<div class="thumb">HS</div>`}
+                  ${(() => { const capa = (Array.isArray(p.fotos) && p.fotos[0]) || p.fotoUrl || ''; return capa ? `<img class="thumb" src="${esc(capa)}" alt="" />` : `<div class="thumb">HS</div>`; })()}
                   <div><strong>${esc(p.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(p.sku || '—')} · ${esc(p.fornecedor || '')}</div></div>
                 </div>
               </td>
@@ -2846,6 +2870,290 @@
       });
     }
 
+    // ===== Importação em lote (pasta por produto + IA) =====
+    window.__imp = [];
+    function openImportModal() {
+      window.__imp = [];
+      openModal('Importar produtos em lote', `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">
+            <b>1.</b> Escolha a pasta principal: dentro dela, <b>uma subpasta por produto/cor</b> com as fotos (ex.: <i>Sandália Hermes - Preto</i>; o que vem antes de " - " vira o Grupo e depois vira a Cor).<br>
+            <b>2.</b> Baixe as folhas e o pedido para a IA, cole a resposta aqui.<br>
+            <b>3.</b> Confira, ponha preços e publique. Fotos: até 8 por produto, formato JPG/PNG/WEBP (HEIC do iPhone: converta antes).
+          </div>
+          <input type="file" id="impDir" webkitdirectory directory multiple style="padding:6px;" />
+          <div id="impStatus" style="font-size:12px;color:var(--text-dim);"></div>
+          <div id="impAI" style="display:none;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);flex-direction:column;gap:8px;">
+            <div style="font-size:12.5px;font-weight:600;">Passo IA (opcional, mas poupa digitação)</div>
+            <div id="impSheets" style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="impCopy" type="button">Copiar pedido para a IA</button>
+            </div>
+            <textarea id="impPaste" rows="3" placeholder="Cole aqui a resposta (JSON) da IA"></textarea>
+            <div><button class="btn btn-sm" id="impApply" type="button">Aplicar resposta da IA</button></div>
+            <div style="font-size:11.5px;color:var(--text-dim);">A IA só descreve o que vê nas fotos e não prova autenticidade: o modelo sugerido é "a confirmar" e é você quem confere.</div>
+          </div>
+          <div id="impAll" style="display:none;gap:6px;flex-wrap:wrap;align-items:end;padding:10px;border:1px dashed var(--border);border-radius:12px;">
+            <div style="flex-basis:100%;font-size:12.5px;font-weight:600;">Atalho: preencher vários de uma vez (opcional)</div>
+            <div><label class="fl">Preço cheio (marcados)</label><input type="number" id="impAllCheio" style="width:100px" /></div>
+            <div><label class="fl">Custo (marcados)</label><input type="number" id="impAllCusto" style="width:90px" /></div>
+            <div><label class="fl">Frete+imposto (marcados)</label><input type="number" id="impAllFrete" style="width:100px" /></div>
+            <div><label class="fl">Disponib.</label><select id="impAllDisp"><option value="">—</option><option>Pronta entrega</option><option>Sob encomenda</option></select></div>
+            <div><label class="fl">Prazo (dias)</label><input type="number" id="impAllPrazo" style="width:80px" /></div>
+            <button class="btn btn-sm" id="impAllBtn" type="button">Aplicar aos selecionados</button>
+            <button class="btn btn-sm" id="impSelAll" type="button">Marcar todos</button>
+            <button class="btn btn-sm" id="impSelNone" type="button">Desmarcar</button>
+            <div style="flex-basis:100%;font-size:11.5px;color:var(--text-dim);">Os mesmos campos aparecem em cada produto abaixo, para ajuste individual. Aqui você só preenche uma vez e joga nos produtos marcados.</div>
+          </div>
+          <div id="impList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <label style="font-size:12.5px;display:none;" id="impVisWrap"><input type="checkbox" id="impVis" /> Já deixar visível na vitrine (deixe desmarcado para conferir antes)</label>
+        </div>`,
+        `<button class="btn" id="impClose">Fechar</button><button class="btn btn-primary" id="impPub" disabled>Publicar todos</button>`);
+      document.getElementById('modalBox').style.maxWidth = '980px';
+      document.getElementById('impClose').onclick = closeModal;
+      document.getElementById('impDir').addEventListener('change', impLoad);
+      document.getElementById('impCopy').onclick = impCopyPrompt;
+      document.getElementById('impApply').onclick = impApplyAI;
+      document.getElementById('impAllBtn').onclick = impApplyAll;
+      document.getElementById('impSelAll').onclick = () => { window.__imp.forEach(d => d.sel = true); impRender(); };
+      document.getElementById('impSelNone').onclick = () => { window.__imp.forEach(d => d.sel = false); impRender(); };
+      document.getElementById('impPub').onclick = impPublish;
+      document.getElementById('impList').addEventListener('input', (e) => {
+        const t = e.target; const i = Number(t.dataset.i); const k = t.dataset.k;
+        if (!isNaN(i) && k && window.__imp[i]) window.__imp[i][k] = t.value;
+      });
+      document.getElementById('impList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-rm]'); if (!b) return;
+        window.__imp.splice(Number(b.dataset.rm), 1); impRender();
+      });
+      document.getElementById('impList').addEventListener('change', (e) => {
+        if (e.target.dataset.sel !== undefined) { window.__imp[Number(e.target.dataset.sel)].sel = e.target.checked; e.target.closest('div[style*="border"]').style.borderColor = e.target.checked ? '#d4d7de' : ''; return; }
+        if (e.target.tagName === 'SELECT' && e.target.dataset.k) { const d = window.__imp[Number(e.target.dataset.i)]; if (d) d[e.target.dataset.k] = e.target.value; }
+      });
+      document.getElementById('impList').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-copy]'); if (!c) return;
+        const src = window.__imp[Number(c.dataset.copy)];
+        const sel = window.__imp.filter(d => d !== src && d.sel);
+        const alvo = sel.length ? sel : window.__imp.filter(d => d !== src && src.grupo && d.grupo === src.grupo);
+        if (!alvo.length) return toast('Marque os produtos de destino (ou use o mesmo Grupo).', 'err');
+        alvo.forEach(d => ['nome', 'categoria', 'material', 'acabamento', 'tamanhos', 'descricao', 'custo', 'frete', 'cheio', 'disp', 'prazo'].forEach(k => { d[k] = src[k]; }));
+        impRender(); toast(`Dados copiados para ${alvo.length} produto(s). Cor e fotos ficam como estavam.`);
+      });
+    }
+
+    function impNatural(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); }
+
+    async function impLoad(e) {
+      const files = Array.from(e.target.files || []);
+      const st = document.getElementById('impStatus');
+      const folders = new Map(); let heic = 0, skipped = 0;
+      for (const f of files) {
+        const rel = f.webkitRelativePath || f.name;
+        const parts = rel.split('/');
+        const pasta = parts.length >= 3 ? parts[1] : (parts.length === 2 ? parts[0] : 'Produto');
+        if (/\.(heic|heif)$/i.test(f.name)) { heic++; continue; }
+        if (!(/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))) { skipped++; continue; }
+        if (!folders.has(pasta)) folders.set(pasta, []);
+        folders.get(pasta).push(f);
+      }
+      if (!folders.size) { st.textContent = 'Nenhuma imagem encontrada.' + (heic ? ` (${heic} HEIC ignoradas: converta para JPG)` : ''); return; }
+      const names = Array.from(folders.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      window.__imp = [];
+      let n = 0;
+      for (const pasta of names) {
+        n++;
+        st.textContent = `Preparando fotos… produto ${n} de ${names.length} (${pasta})`;
+        const list = folders.get(pasta).sort(impNatural).slice(0, 8);
+        const extra = folders.get(pasta).length - list.length;
+        const cap = Math.floor(850000 / (list.length + 1));
+        const fotos = [];
+        for (const f of list) {
+          let d = '';
+          for (const [dim, q] of [[640, 0.62], [560, 0.52], [480, 0.45], [400, 0.4]]) {
+            try { d = await compressImageFile(f, dim, q); } catch (err) { console.warn('foto ignorada', f.name, err); d = ''; break; }
+            if (d.length <= cap) break;
+          }
+          if (d) fotos.push(d);
+        }
+        const idx = pasta.indexOf(' - ');
+        const grupo = idx > 0 ? pasta.slice(0, idx).trim() : '';
+        const cor = idx > 0 ? pasta.slice(idx + 3).trim() : '';
+        window.__imp.push({ pasta, grupo, nome: grupo || pasta, categoria: 'Bolsas', material: '', acabamento: '', cores: cor,
+          tamanhos: 'Único', descricao: '', sugestao: '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 35, fotos, extra });
+      }
+      const msgs = [`${window.__imp.length} produto(s) prontos.`];
+      if (window.__imp.length === 1 && files.every(f => (f.webkitRelativePath || '').split('/').length === 2)) msgs.push('ATENÇÃO: só encontrei 1 produto porque as fotos estão direto na pasta escolhida. Para criar vários (um por cor), escolha a pasta que CONTÉM as subpastas.');
+      if (heic) msgs.push(`${heic} foto(s) HEIC ignoradas (converta para JPG).`);
+      if (skipped) msgs.push(`${skipped} arquivo(s) que não são imagem ignorados.`);
+      if (window.__imp.some(x => x.extra > 0)) msgs.push('Pastas com mais de 8 fotos: só as 8 primeiras entram.');
+      st.textContent = msgs.join(' ');
+      impSheets();
+      impRender();
+    }
+
+    function impRender() {
+      const L = window.__imp;
+      const catOpts = (v) => ['Bolsas', 'Calçados', 'Roupas', 'Acessórios'].map(c => `<option ${v === c ? 'selected' : ''}>${c}</option>`).join('');
+      const fi = (i, k, label, val, extra = '') => `<div><label class="fl">${label}</label><input type="text" data-i="${i}" data-k="${k}" value="${esc(val)}" ${extra} /></div>`;
+      document.getElementById('impList').innerHTML = L.map((d, i) => `
+        <div style="border:1px solid ${d.sel ? '#d4d7de' : 'var(--border)'};border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label class="switch" style="font-weight:600;"><input type="checkbox" data-sel="${i}" ${d.sel ? 'checked' : ''} /> Selecionar</label>
+            <button class="btn btn-sm" data-copy="${i}" type="button" title="Copia nome, material, preços etc. para os selecionados (ou para as outras cores do mesmo Grupo). A cor não muda.">Copiar para outros</button>
+            <button class="btn btn-sm" data-rm="${i}" type="button">Remover</button>
+            <span style="font-size:11.5px;color:var(--text-dim);">Pasta: ${esc(d.pasta)} · ${d.fotos.length} foto(s)</span>
+          </div>
+          ${d.extra > 0 ? `<div style="font-size:12px;color:#e0a040;">Atenção: essa pasta tinha ${d.fotos.length + d.extra} fotos e só ${d.fotos.length} entraram. Se forem cores diferentes, separe em uma pasta por cor.</div>` : ''}
+          <div style="display:flex;gap:6px;overflow-x:auto;">
+            ${d.fotos.map(s => `<img src="${esc(s)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;" />`).join('')}
+          </div>
+          <div class="form-grid">
+            ${fi(i, 'nome', 'Nome', d.nome)}
+            ${fi(i, 'grupo', 'Grupo/Linha', d.grupo)}
+            <div><label class="fl">Categoria</label><select data-i="${i}" data-k="categoria">${catOpts(d.categoria)}</select></div>
+            ${fi(i, 'cores', 'Cor(es)', d.cores)}
+            ${fi(i, 'tamanhos', 'Tamanhos', d.tamanhos)}
+            <div><label class="fl">Disponibilidade</label><select data-i="${i}" data-k="disp"><option ${d.disp === 'Pronta entrega' ? 'selected' : ''}>Pronta entrega</option><option ${d.disp === 'Sob encomenda' ? 'selected' : ''}>Sob encomenda</option></select></div>
+            <div><label class="fl">Material (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="material">${esc(d.material)}</textarea></div>
+            <div><label class="fl">Acabamento (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="acabamento">${esc(d.acabamento)}</textarea></div>
+            <div class="full"><label class="fl">Descrição curta</label><input type="text" data-i="${i}" data-k="descricao" value="${esc(d.descricao)}" /></div>
+            ${fi(i, 'custo', 'Custo', d.custo, 'inputmode="decimal"')}
+            ${fi(i, 'frete', 'Frete + imposto', d.frete, 'inputmode="decimal"')}
+            ${fi(i, 'cheio', 'Preço cheio 10x', d.cheio, 'inputmode="decimal"')}
+            ${fi(i, 'prazo', 'Prazo (dias)', d.prazo, 'inputmode="numeric"')}
+          </div>
+          ${d.sugestao ? `<div style="font-size:11.5px;color:var(--text-dim);">Modelo sugerido pela IA (a confirmar, não vai para a vitrine): ${esc(d.sugestao)}</div>` : ''}
+        </div>`).join('');
+      const has = L.length > 0;
+      document.getElementById('impAI').style.display = has ? 'flex' : 'none';
+      document.getElementById('impAll').style.display = has ? 'flex' : 'none';
+      document.getElementById('impVisWrap').style.display = has ? 'block' : 'none';
+      document.getElementById('impPub').disabled = !has;
+    }
+
+    function impApplyAll() {
+      const v = (id) => document.getElementById(id).value;
+      const alvo = window.__imp.filter(d => d.sel);
+      if (!alvo.length) return toast('Marque antes os produtos que vão receber.', 'err');
+      alvo.forEach((d) => {
+        if (v('impAllPrazo')) d.prazo = v('impAllPrazo');
+        if (v('impAllCheio')) d.cheio = v('impAllCheio');
+        if (v('impAllCusto')) d.custo = v('impAllCusto');
+        if (v('impAllFrete')) d.frete = v('impAllFrete');
+        if (v('impAllDisp')) d.disp = v('impAllDisp');
+      });
+      impRender();
+      toast(`Aplicado a ${alvo.length} produto(s).`);
+    }
+
+    // Folhas de contato: 1 imagem com várias linhas (nome da pasta + fotos) para anexar na IA
+    async function impSheets() {
+      const box = document.getElementById('impSheets'); box.innerHTML = '';
+      const L = window.__imp; const per = 4; const W = 1200, RH = 300;
+      const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+      for (let s = 0; s * per < L.length; s++) {
+        const chunk = L.slice(s * per, s * per + per);
+        const c = document.createElement('canvas'); c.width = W; c.height = RH * chunk.length;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        for (let r = 0; r < chunk.length; r++) {
+          const y = r * RH; g.fillStyle = '#000'; g.font = 'bold 22px sans-serif';
+          g.fillText(`PASTA: ${chunk[r].pasta}`, 12, y + 28);
+          const fs = chunk[r].fotos.slice(0, 4);
+          for (let k = 0; k < fs.length; k++) {
+            const im = await load(fs[k]); if (!im) continue;
+            const box2 = 260, x = 12 + k * 292, yy = y + 40;
+            const sc = Math.min(box2 / im.width, box2 / im.height);
+            g.drawImage(im, x, yy, im.width * sc, im.height * sc);
+          }
+          g.strokeStyle = '#bbb'; g.strokeRect(0, y, W, RH);
+        }
+        await new Promise((ok) => c.toBlob((b) => {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+          a.download = `folha-${s + 1}.jpg`; a.textContent = `Baixar folha ${s + 1}`; a.className = 'btn btn-sm';
+          box.appendChild(a); ok();
+        }, 'image/jpeg', 0.85));
+      }
+    }
+
+    function impCopyPrompt() {
+      const pastas = window.__imp.map(d => `- ${d.pasta}`).join('\n');
+      const txt = `Você é assistente de catálogo de uma loja de curadoria de itens importados. Anexei imagens (folhas de contato): cada linha tem "PASTA: nome" e as fotos do produto.
+Para CADA pasta abaixo, descreva o que VÊ nas fotos, de forma curta e direta para vitrine virtual. Não invente: o que não der para ver deixe vazio. Você não consegue provar autenticidade.
+Pastas:
+${pastas}
+
+Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta:
+[{"pasta":"nome exato da pasta","nome":"até 5 palavras","categoria":"Bolsas|Calçados|Roupas|Acessórios","material":["até 3 itens curtos"],"acabamento":["até 3 itens curtos"],"cores":"cores visíveis","tamanhos":"só se visível, senão vazio","descricao":"1 frase, até 140 caracteres","modelo_sugerido":"modelo/marca provável (a confirmar)"}]`;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        () => toast('Pedido copiado! Cole na IA junto com as folhas.'),
+        () => { const t = document.getElementById('impPaste'); t.value = txt; t.select(); toast('Copie o texto da caixa abaixo (Ctrl+C).'); });
+    }
+
+    function impApplyAI() {
+      let raw = document.getElementById('impPaste').value.trim();
+      if (!raw) return toast('Cole a resposta da IA primeiro.', 'err');
+      let data = null;
+      const tryParse = (s) => { try { return JSON.parse(s); } catch (_) { return null; } };
+      raw = raw.replace(/```json|```/gi, '');
+      data = tryParse(raw);
+      if (!data) { const a = raw.indexOf('['), b = raw.lastIndexOf(']'); if (a >= 0 && b > a) data = tryParse(raw.slice(a, b + 1)); }
+      if (!data) { const a = raw.indexOf('{'), b = raw.lastIndexOf('}'); if (a >= 0 && b > a) data = tryParse(raw.slice(a, b + 1)); }
+      if (data && !Array.isArray(data)) data = Object.values(data).find(Array.isArray) || [data];
+      if (!Array.isArray(data)) return toast('Não consegui ler o JSON. Peça à IA para responder só com o JSON.', 'err');
+      const norm = (s) => String(s || '').trim().toLowerCase();
+      const join = (v) => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean).join('\n') : String(v || '').trim();
+      let ok = 0;
+      data.forEach((r) => {
+        const d = window.__imp.find(x => norm(x.pasta) === norm(r.pasta));
+        if (!d) return;
+        ok++;
+        if (r.nome) d.nome = String(r.nome).trim().slice(0, 60);
+        if (['Bolsas', 'Calçados', 'Roupas', 'Acessórios'].includes(r.categoria)) d.categoria = r.categoria;
+        d.material = join(r.material) || d.material;
+        d.acabamento = join(r.acabamento) || d.acabamento;
+        if (r.cores && !d.cores) d.cores = String(r.cores).trim();
+        if (r.tamanhos) d.tamanhos = String(r.tamanhos).trim();
+        if (r.descricao) d.descricao = String(r.descricao).trim().slice(0, 160);
+        if (r.modelo_sugerido) d.sugestao = String(r.modelo_sugerido).trim();
+      });
+      impRender();
+      toast(`${ok} de ${window.__imp.length} produto(s) preenchidos. Confira antes de publicar.`, ok ? 'ok' : 'err');
+    }
+
+    async function impPublish() {
+      const L = window.__imp.filter(d => d.nome.trim() && d.fotos.length);
+      if (!L.length) return toast('Nada para publicar.', 'err');
+      const visivel = document.getElementById('impVis').checked;
+      const pub = document.getElementById('impPub'); pub.disabled = true;
+      const dPix = Number(state.configPublica.descontoPixPct || 10);
+      const dEsp = Number(state.configPublica.descontoEspeciePct || 10);
+      let ok = 0, fail = 0;
+      for (let i = 0; i < L.length; i++) {
+        const d = L[i]; pub.textContent = `Publicando ${i + 1}/${L.length}…`;
+        const num = (v) => Number(String(v || '0').replace(',', '.')) || 0;
+        const ch = num(d.cheio);
+        const id = uid('prod');
+        const obj = {
+          sku: `HS-${Math.floor(100 + Math.random() * 899)}`, nome: d.nome.trim(), categoria: d.categoria,
+          disponibilidade: d.disp, prazoDias: d.disp === 'Sob encomenda' ? Number(d.prazo || 35) : 0,
+          tamanhos: d.tamanhos.trim() || 'Único', material: d.material.trim(), fornecedor: '', acabamento: d.acabamento.trim(),
+          medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(),
+          fotos: d.fotos.slice(0, 8), fotoUrl: d.fotos[0] || '',
+          custo: num(d.custo), frete: num(d.frete), embalagem: 20,
+          precoCheio: ch, precoPix: Math.round(ch * (1 - dPix / 100)), precoEspecie: Math.round(ch * (1 - dEsp / 100)),
+          parcelasMax: Number(state.configPublica.parcelasMax || 10), visivel, destaque: false, ordem: 99
+        };
+        try {
+          await dbSet('produtos', id, obj);
+          await syncVitrineProduct(id, obj);
+          ok++;
+        } catch (_) { fail++; }
+      }
+      try { await logActivity(`Importação em lote: ${ok} produto(s) criados${fail ? `, ${fail} com erro` : ''}.`); } catch (_) {}
+      toast(`${ok} produto(s) importados${fail ? `, ${fail} com erro` : ''}.${visivel ? ' Já estão na vitrine.' : ' Estão OCULTOS (não aparecem na vitrine): na lista de produtos, clique em publicar em cada um.'}`, fail ? 'err' : 'ok');
+      closeModal(); renderCurrent();
+    }
+
     function openProductModal(prodId, prefill = null) {
       const ex = prodId ? state.produtos.find(p => p.id === prodId) : null;
       const dPix = Number(state.configPublica.descontoPixPct || 10);
@@ -2863,6 +3171,7 @@
         <div class="form-grid">
           <div><label class="fl">Nome da peça</label><input type="text" id="mPrNome" value="${esc(p.nome)}" /></div>
           <div><label class="fl">SKU / código</label><input type="text" id="mPrSku" value="${esc(p.sku)}" /></div>
+          <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália Hermes" /></div>
           <div><label class="fl">Categoria</label>
             <select id="mPrCat">${['Bolsas','Calçados','Roupas','Acessórios'].map(c => `<option ${p.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
           </div>
@@ -2874,9 +3183,9 @@
           </div>
           <div><label class="fl">Prazo encomenda (dias)</label><input type="number" id="mPrPrazo" value="${p.prazoDias || 0}" /></div>
           <div><label class="fl">Tamanhos (separados por vírgula)</label><input type="text" id="mPrTam" value="${esc(p.tamanhos)}" placeholder="39, 40, 41, 42" /></div>
-          <div><label class="fl">Material</label><input type="text" id="mPrMat" value="${esc(p.material)}" /></div>
+          <div><label class="fl">Material</label><textarea id="mPrMat" rows="4" placeholder="Um item por linha">${esc(p.material)}</textarea></div>
           <div><label class="fl">Fornecedor (privado)</label><input type="text" id="mPrForn" value="${esc(p.fornecedor || '')}" /></div>
-          <div><label class="fl">Acabamento</label><input type="text" id="mPrAcab" value="${esc(p.acabamento || '')}" /></div>
+          <div><label class="fl">Acabamento</label><textarea id="mPrAcab" rows="4" placeholder="Um item por linha">${esc(p.acabamento || '')}</textarea></div>
           <div><label class="fl">Medidas / Cores</label>
             <div style="display:flex;gap:6px;">
               <input type="text" id="mPrMed" value="${esc(p.medidas || '')}" placeholder="Medidas" />
@@ -2887,7 +3196,7 @@
         </div>
 
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:12.5px;font-weight:600;">Fotos do produto (até 5; a primeira é a capa)</div>
+          <div style="font-size:12.5px;font-weight:600;">Fotos do produto (até 8; a primeira é a capa)</div>
           <div id="mPrGal" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input type="file" id="mPrFile" accept="image/*" multiple style="max-width:250px;padding:6px;" />
@@ -2939,8 +3248,8 @@
           toast(`Frete unitário definido em ${brl(total / qtd)}.`);
         }
       });
-      window.__prFotos = (Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : [])).slice(0, 5);
-      const MAX_FOTOS = 5, MAX_TOTAL = 800000; // limite de ~1MB por documento no Firestore
+      window.__prFotos = (Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : [])).slice(0, 8);
+      const MAX_FOTOS = 8, MAX_TOTAL = 900000; // limite de ~1MB por documento no Firestore
       const renderGal = () => {
         const box = document.getElementById('mPrGal');
         if (!box) return;
@@ -2956,17 +3265,17 @@
         box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { window.__prFotos.splice(Number(b.dataset.del), 1); renderGal(); });
         box.querySelectorAll('[data-cover]').forEach((b) => b.onclick = () => { const [x] = window.__prFotos.splice(Number(b.dataset.cover), 1); window.__prFotos.unshift(x); renderGal(); });
       };
-      const totalFotos = () => window.__prFotos.reduce((s, x) => s + x.length, 0);
+      const totalFotos = () => window.__prFotos.reduce((s, x) => s + x.length, 0) + (window.__prFotos[0] ? window.__prFotos[0].length : 0);
       renderGal();
       document.getElementById('mPrFile').addEventListener('change', async (e) => {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
         for (const file of files) {
-          if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 5 fotos por produto.', 'err'); break; }
+          if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 8 fotos por produto.', 'err'); break; }
           try {
             let dataUrl = await compressImageFile(file, 640, 0.62);
             if (dataUrl.length > 180000) dataUrl = await compressImageFile(file, 520, 0.5);
-            if (totalFotos() + dataUrl.length > MAX_TOTAL) { toast('Fotos pesadas demais juntas. Remova alguma ou use URL.', 'err'); break; }
+            if (totalFotos() + dataUrl.length + (window.__prFotos.length ? 0 : dataUrl.length) > MAX_TOTAL) { toast('Fotos pesadas demais juntas. Remova alguma ou use URL.', 'err'); break; }
             window.__prFotos.push(dataUrl);
             renderGal();
           } catch (_) { toast('Não foi possível ler a imagem.', 'err'); }
@@ -2975,8 +3284,9 @@
       document.getElementById('mPrAddUrl').addEventListener('click', () => {
         const inp = document.getElementById('mPrFoto');
         const u = inp.value.trim();
-        if (!/^https:\/\//i.test(u)) { toast('Cole uma URL que comece com https://', 'err'); return; }
-        if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 5 fotos por produto.', 'err'); return; }
+        let okUrl = false; try { const pu = new URL(u); okUrl = pu.protocol === 'https:' && !!pu.hostname; } catch (_) {}
+        if (!okUrl) { toast('Cole uma URL que comece com https://', 'err'); return; }
+        if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 8 fotos por produto.', 'err'); return; }
         window.__prFotos.push(u); inp.value = ''; renderGal();
       });
 
@@ -2997,8 +3307,9 @@
           acabamento: document.getElementById('mPrAcab').value.trim(),
           medidas: document.getElementById('mPrMed').value.trim(),
           cores: document.getElementById('mPrCor').value.trim(),
+          grupo: document.getElementById('mPrGrupo').value.trim(),
           descricao: document.getElementById('mPrDesc').value.trim(),
-          fotos: (window.__prFotos || []).slice(0, 5),
+          fotos: (window.__prFotos || []).slice(0, 8),
           fotoUrl: (window.__prFotos || [])[0] || '',
           custo: Number(document.getElementById('mPrCusto').value || 0),
           frete: Number(document.getElementById('mPrFrete').value || 0),
@@ -3463,7 +3774,12 @@
       const arr = state[col] || [];
       if (!arr.length) return toast('Sem dados para exportar.', 'err');
       const keys = Array.from(new Set(arr.flatMap(o => Object.keys(o))));
-      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const escCsv = (v) => {
+        let s = Array.isArray(v) ? `${v.length} item(ns)` : (v && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''));
+        if (s.startsWith('data:image/')) s = '[imagem]';
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       const lines = [keys.map(escCsv).join(';'), ...arr.map(o => keys.map(k => escCsv(o[k])).join(';'))];
       const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
@@ -3627,6 +3943,20 @@
       renderCurrent();
     }
 
+    function renderFromStream() {
+      const ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) { state.__pending = true; return; }
+      renderCurrent();
+    }
+    document.addEventListener('focusout', () => {
+      if (!state.__pending) return;
+      setTimeout(() => {
+        const ae = document.activeElement;
+        if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { state.__pending = false; renderCurrent(); }
+      }, 300);
+    });
+    window.addEventListener('unhandledrejection', () => { try { toast('Não foi possível salvar. Verifique a conexão e tente de novo.', 'err'); } catch (_) {} });
+
     function bindFirebaseStreams() {
       const { collection, doc, onSnapshot } = fb.fsMod;
       const unsubs = [];
@@ -3634,7 +3964,7 @@
         unsubs.push(onSnapshot(collection(fb.db, col), (snap) => {
           state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           if (col === 'atividades') state.atividades.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-          renderCurrent();
+          renderFromStream();
         }, (err) => console.error(col, err)));
       });
       unsubs.push(onSnapshot(collection(fb.db, 'vitrine_stats'), (snap) => {
@@ -3652,7 +3982,7 @@
       unsubs.push(onSnapshot(doc(fb.db, 'config_privada', 'loja'), (snap) => {
         if (snap.exists()) {
           state.configPrivada = { ...JSON.parse(JSON.stringify(window.HS_DEFAULT_PRIVATE || {})), ...snap.data() };
-          renderCurrent();
+          renderFromStream();
         }
       }));
       fb.unsubs = unsubs;

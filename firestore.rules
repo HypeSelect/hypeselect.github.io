@@ -6,7 +6,7 @@ service cloud.firestore {
     // Firebase Console > Authentication > Users
     function isAdmin() {
       return request.auth != null && request.auth.uid in [
-        "NUmvewIKGVUEV5UbKmFUZXGF5EW2"
+        "COLE_SEU_UID_ADMIN_AQUI"
       ];
     }
 
