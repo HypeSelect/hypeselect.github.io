@@ -1011,6 +1011,7 @@
   <div id="printArea"></div>
 
   <script src="./firebase-config.js"></script>
+  <script src="./vitrine-textos.js"></script>
   <script>
   (function () {
     'use strict';
@@ -3733,7 +3734,23 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         <div><label class="fl">${n}x (%)</label><input type="number" step="0.01" data-rate="${n}" value="${(priv.taxasCartao && priv.taxasCartao[String(n)]) ?? 0}" /></div>
       `).join('');
 
+      const TX = window.HS_TEXTOS || []; const txSaved = (pub.textos || {});
+      const txGroups = [...new Set(TX.map(t => t[1]))];
+      const txHtml = txGroups.map(g => `<details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;">
+          <summary style="cursor:pointer;font-weight:600;font-size:13px;">${esc(g)}</summary>
+          <div class="form-grid" style="margin-top:10px;">${TX.filter(t => t[1] === g).map(t => {
+            const v = txSaved[t[0]] !== undefined && txSaved[t[0]] !== '' ? txSaved[t[0]] : t[3];
+            return t[4] === 'area'
+              ? `<div class="full"><label class="fl">${esc(t[2])}</label><textarea rows="2" data-tx="${t[0]}">${esc(v)}</textarea></div>`
+              : `<div class="full"><label class="fl">${esc(t[2])}</label><input type="text" data-tx="${t[0]}" value="${esc(v)}" /></div>`;
+          }).join('')}</div></details>`).join('');
+
       document.getElementById('view-config').innerHTML = `
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head"><div><div class="card-title">Textos da vitrine (todas as frases do site)</div><div class="card-sub">Abra cada grupo, edite o texto e salve. Para voltar ao texto original, apague o campo e salve. Nome da loja, WhatsApp, descontos, prazo, troca e procedência ficam em "Dados públicos" ao lado.</div></div></div>
+          ${txHtml}
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="saveTxBtn">Salvar textos da vitrine</button><button class="btn btn-sm" id="resetTxBtn">Restaurar textos originais</button></div>
+        </div>
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card">
             <div class="card-head"><div><div class="card-title">Dados públicos da loja (Vitrine / Link na Bio)</div><div class="card-sub">Atualiza o index.html em tempo real</div></div></div>
@@ -3809,6 +3826,23 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         </div>
       `;
 
+      document.getElementById('saveTxBtn').addEventListener('click', async () => {
+        const out = {};
+        document.querySelectorAll('[data-tx]').forEach(el => {
+          const def = (TX.find(t => t[0] === el.dataset.tx) || [])[3];
+          const v = el.value.trim();
+          if (v && v !== def) out[el.dataset.tx] = v;
+        });
+        state.configPublica = { ...state.configPublica, textos: out };
+        await dbSet('config_publica', 'loja', state.configPublica);
+        toast('Textos salvos e enviados à vitrine!');
+      });
+      document.getElementById('resetTxBtn').addEventListener('click', async () => {
+        if (!confirm('Voltar todos os textos da vitrine ao original?')) return;
+        state.configPublica = { ...state.configPublica, textos: {} };
+        await dbSet('config_publica', 'loja', state.configPublica);
+        toast('Textos originais restaurados.'); renderConfig && renderConfig();
+      });
       document.getElementById('savePubBtn').addEventListener('click', async () => {
         const pubData = {
           ...state.configPublica,
