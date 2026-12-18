@@ -692,6 +692,10 @@
       .toolbar { flex-direction: column; align-items: stretch; }
       .search-box { flex: 1 1 auto; }
     }
+  
+    /* iPhone (PWA): respeita a área do relógio, da câmera e da barra inferior */
+    body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .wa-float { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   </style>
 </head>
 <body>
