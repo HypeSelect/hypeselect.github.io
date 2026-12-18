@@ -3752,6 +3752,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         <div class="card" style="margin-bottom:14px;">
           <div class="card-head"><div><div class="card-title">Textos da vitrine (todas as frases do site)</div><div class="card-sub">Abra cada grupo, edite o texto e salve. Para voltar ao texto original, apague o campo e salve. Nome da loja, WhatsApp, descontos, prazo, troca e procedência ficam em "Dados públicos" ao lado.</div></div></div>
           ${txHtml}
+          <label class="switch" style="margin:6px 0;"><input type="checkbox" id="cfgPopAtivo" ${pub.popupAtivo !== false ? 'checked' : ''} /> Mostrar o popup de novidades na vitrine (aparece 1 vez por visitante)</label>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="saveTxBtn">Salvar textos da vitrine</button><button class="btn btn-sm" id="resetTxBtn">Restaurar textos originais</button></div>
         </div>
         <div class="grid-2" style="margin-bottom:14px;">
@@ -3834,7 +3835,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           if (TXLINK[k]) { linked[TXLINK[k]] = v; return; }
           if (v && v !== def) out[k] = v;
         });
-        state.configPublica = { ...state.configPublica, ...linked, textos: out };
+        state.configPublica = { ...state.configPublica, ...linked, textos: out, popupAtivo: document.getElementById('cfgPopAtivo').checked };
         await dbSet('config_publica', 'loja', state.configPublica);
         toast('Textos salvos e enviados à vitrine!');
       });

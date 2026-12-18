@@ -69,5 +69,13 @@ window.HS_TEXTOS = [
   ['faqQ3', 'Perguntas frequentes', 'Pergunta 3', 'Como funcionam trocas e arrependimento?'],
   ['faqA3', 'Perguntas frequentes', 'Resposta 3 (trocas e arrependimento)', 'Em compras online, você conta com 7 dias após o recebimento para desistência (peça sem uso e com embalagem intacta). Defeitos de fabricação têm suporte integral.', 'area'],
   ['faqQ4', 'Perguntas frequentes', 'Pergunta 4', 'As peças têm procedência e nota fiscal?'],
-  ['faqA4', 'Perguntas frequentes', 'Resposta 4 (procedência e nota fiscal)', 'Sim. Nossa curadoria trabalha exclusivamente com peças originais e marcas autorais, com procedência verificada e nota fiscal.', 'area']
+  ['faqA4', 'Perguntas frequentes', 'Resposta 4 (procedência e nota fiscal)', 'Sim. Nossa curadoria trabalha exclusivamente com peças originais e marcas autorais, com procedência verificada e nota fiscal.', 'area'],
+
+  ['socIg', 'Popup e contatos', 'Botão Instagram (início da página)', 'Instagram'],
+  ['socWa', 'Popup e contatos', 'Botão WhatsApp (início da página)', 'WhatsApp'],
+  ['popSelo', 'Popup e contatos', 'Popup: frase pequena', 'Acesso antecipado'],
+  ['popTitulo', 'Popup e contatos', 'Popup: título', 'Novos lotes antes de todo mundo'],
+  ['popTexto', 'Popup e contatos', 'Popup: texto', 'Entre na lista e receba as peças selecionadas em primeira mão, direto no WhatsApp.', 'area'],
+  ['popBtn', 'Popup e contatos', 'Popup: botão principal', 'Quero receber'],
+  ['popNao', 'Popup e contatos', 'Popup: botão de fechar', 'Agora não']
 ];
