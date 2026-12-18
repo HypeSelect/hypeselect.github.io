@@ -7,6 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Hype Select | Curadoria</title>
+  <script>
+    /* Evita o "pisca" dos textos antigos: esconde os textos configuráveis até a configuração chegar (máx. 1,8 s). */
+    document.documentElement.classList.add('cfg-wait');
+    setTimeout(function () { document.documentElement.classList.remove('cfg-wait'); }, 1800);
+  </script>
   <meta name="description" content="Curadoria de peças originais e autorais. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros." />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -718,6 +723,12 @@
 
   <style id="premium">
     /* ===== Camada premium ===== */
+    [data-txt], #storeName, #storeHandle, #storeSub, #storeProv, #storeLocal, #payPixTitle, #payCashTitle, #payCardTitle,
+    #paymentPolicyText, #faqPrazo, #faqTroca, #faqProv, #footerBrand, #footerWa, #footerIg { transition: opacity .4s ease; }
+    html.cfg-wait [data-txt], html.cfg-wait #storeName, html.cfg-wait #storeHandle, html.cfg-wait #storeSub, html.cfg-wait #storeProv,
+    html.cfg-wait #storeLocal, html.cfg-wait #payPixTitle, html.cfg-wait #payCashTitle, html.cfg-wait #payCardTitle,
+    html.cfg-wait #paymentPolicyText, html.cfg-wait #faqPrazo, html.cfg-wait #faqTroca, html.cfg-wait #faqProv,
+    html.cfg-wait #footerBrand, html.cfg-wait #footerWa, html.cfg-wait #footerIg, html.cfg-wait [data-brand] { opacity: 0; }
     :root { --gold-line: linear-gradient(90deg, transparent, rgba(212,215,222,.55), transparent); --serif: 'Cormorant Garamond', Georgia, serif; }
     body { background:
       radial-gradient(1100px 620px at 50% -12%, rgba(220,224,232,.13), transparent 62%),
@@ -1576,8 +1587,18 @@
         renderCatalog();
       }
 
+      const CFG_CACHE = 'hs_pub_cfg_v1';
+      function cfgDone() { document.documentElement.classList.remove('cfg-wait'); }
+      function cfgSave() { try { localStorage.setItem(CFG_CACHE, JSON.stringify(storeConfig)); } catch (_) {} }
+
       async function init() {
+        let cached = false;
+        try {
+          const raw = localStorage.getItem(CFG_CACHE);
+          if (raw) { storeConfig = { ...storeConfig, ...JSON.parse(raw) }; cached = true; }
+        } catch (_) {}
         applyConfig();
+        if (cached) cfgDone();
         if (window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY()) {
           try {
             const ver = window.HS_FIREBASE_SDK_VERSION || '10.14.1';
@@ -1591,7 +1612,9 @@
             fsMod.onSnapshot(fsMod.doc(db, 'config_publica', 'loja'), (snap) => {
               if (snap.exists()) {
                 storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}), ...snap.data() };
+                cfgSave();
                 applyConfig();
+                cfgDone();
                 renderCatalog();
               }
             }, (err) => console.warn('config_publica:', err.message));
@@ -1608,9 +1631,11 @@
             });
           } catch (err) {
             console.error('Falha Firebase na vitrine:', err);
+            cfgDone();
             loadDemo();
           }
         } else {
+          cfgDone();
           loadDemo();
         }
 
