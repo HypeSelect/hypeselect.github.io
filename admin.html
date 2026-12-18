@@ -902,6 +902,7 @@
           <div class="subtabs">
             <button class="subtab active" data-ptab="catalogo">Catálogo e vitrine</button>
             <button class="subtab" data-ptab="precificador">Precificador inteligente</button>
+            <button class="subtab" data-ptab="remessas">Remessas (custo real)</button>
           </div>
           <div id="ptab-catalogo">
             <div class="toolbar">
@@ -923,6 +924,7 @@
             <div id="prodTableWrap"></div>
           </div>
           <div id="ptab-precificador" style="display:none;"></div>
+          <div id="ptab-remessas" style="display:none;"></div>
         </section>
 
         <!-- VIEW: FINANCEIRO -->
@@ -1624,6 +1626,7 @@
         document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b === btn));
         document.getElementById('ptab-catalogo').style.display = state.ptab === 'catalogo' ? 'block' : 'none';
         document.getElementById('ptab-precificador').style.display = state.ptab === 'precificador' ? 'block' : 'none';
+        document.getElementById('ptab-remessas').style.display = state.ptab === 'remessas' ? 'block' : 'none';
         renderProdutos();
       });
     });
@@ -2841,6 +2844,8 @@
           toast(upd.visivel ? 'Peça publicada na vitrine!' : 'Peça ocultada da vitrine.');
           renderProdutos();
         }));
+      } else if (state.ptab === 'remessas') {
+        renderRemessas();
       } else {
         renderPrecificador();
       }
@@ -3339,6 +3344,158 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           renderCurrent();
         });
       }
+    }
+
+    // ===== Remessas: rateio de frete (agente) + DIT para achar o custo real de cada peça =====
+    window.__rem = null;
+    function remNovo() {
+      return { id: '', data: new Date().toISOString().slice(0, 10), nome: '', frete: '', taxas: '', dit: '', modoFrete: 'peso', modoDit: 'valor',
+        itens: [{ pid: '', nome: '', qtd: 1, pesoG: '', valor: '', custo: '' }] };
+    }
+    function remCalc(r) {
+      const n = (v) => Number(String(v || '0').replace(',', '.')) || 0;
+      const L = (r.itens || []).map(it => {
+        const q = Math.max(1, Math.round(n(it.qtd)) || 1);
+        return { it, q, w: n(it.pesoG) * q, v: n(it.valor) * q, c: n(it.custo) };
+      });
+      const sum = (k) => L.reduce((a, x) => a + x[k], 0);
+      const sw = sum('w'), sv = sum('v'), sq = sum('q');
+      const share = (x, modo) => {
+        const byQ = sq ? x.q / sq : 0, byW = sw ? x.w / sw : byQ, byV = sv ? x.v / sv : byQ;
+        if (modo === 'peso') return byW;
+        if (modo === 'valor') return byV;
+        if (modo === 'misto') return 0.5 * byQ + 0.5 * byW;
+        return byQ;
+      };
+      const F = n(r.frete), T = n(r.taxas), D = n(r.dit);
+      const rows = L.map(x => {
+        const fTot = F * share(x, r.modoFrete), tTot = T * share(x, r.modoFrete), dTot = D * share(x, r.modoDit);
+        const fu = fTot / x.q, tu = tTot / x.q, du = dTot / x.q;
+        return { nome: x.it.nome || '(sem nome)', pid: x.it.pid, q: x.q, custo: x.c, fu, tu, du,
+          freteImp: fu + tu + du, total: x.c + fu + tu + du };
+      });
+      return { rows, sw, sv, sq, F, T, D };
+    }
+    const remPesoTxt = (g) => g >= 1000 ? (g / 1000).toFixed(2).replace('.', ',') + ' kg' : Math.round(g) + ' g';
+
+    function renderRemessas() {
+      const box = document.getElementById('ptab-remessas');
+      if (!window.__rem) window.__rem = remNovo();
+      const r = window.__rem;
+      const modos = (cur) => [['peso', 'Por peso'], ['valor', 'Por valor declarado'], ['igual', 'Igual por peça'], ['misto', 'Misto (metade por peça, metade por peso)']]
+        .map(([v, t]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`).join('');
+      const hist = (state.configPrivada.remessas || []).slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+      box.innerHTML = `
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head"><div><div class="card-title">Remessa (pacote do agente)</div>
+            <div class="card-sub">Informe o que pagou no pacote e quais peças vieram. O painel divide frete e DIT e calcula o custo real de cada peça. É custo interno: o cliente não vê.</div></div></div>
+          <div class="form-grid">
+            <div><label class="fl">Nome / código do pacote</label><input type="text" id="remNome" value="${esc(r.nome)}" placeholder="Ex.: CSSBuy dezembro 1" /></div>
+            <div><label class="fl">Data</label><input type="date" id="remData" value="${esc(r.data)}" /></div>
+            <div><label class="fl">Frete total pago ao agente (R$)</label><input type="number" step="0.01" id="remFrete" value="${esc(r.frete)}" /></div>
+            <div><label class="fl">Outras taxas do agente (R$, opcional)</label><input type="number" step="0.01" id="remTaxas" value="${esc(r.taxas)}" /></div>
+            <div><label class="fl">DIT total pago (R$)</label><input type="number" step="0.01" id="remDit" value="${esc(r.dit)}" /></div>
+            <div></div>
+            <div><label class="fl">Ratear frete e taxas</label><select id="remModoFrete">${modos(r.modoFrete)}</select></div>
+            <div><label class="fl">Ratear DIT</label><select id="remModoDit">${modos(r.modoDit)}</select></div>
+          </div>
+          <div style="margin-top:12px;font-size:12.5px;font-weight:600;">Peças que vieram neste pacote</div>
+          <div id="remItens" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+            ${r.itens.map((it, i) => `
+              <div style="border:1px solid var(--border);border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;align-items:end;">
+                <div style="grid-column:span 2;"><label class="fl">Peça</label>
+                  <select data-ri="${i}" data-rk="pid"><option value="">Avulsa (digitar nome)</option>
+                    ${state.produtos.map(p => `<option value="${esc(p.id)}" ${it.pid === p.id ? 'selected' : ''}>${esc(p.nome)}${p.cores ? ' · ' + esc(p.cores) : ''}</option>`).join('')}</select>
+                  <input type="text" data-ri="${i}" data-rk="nome" value="${esc(it.nome)}" placeholder="Nome da peça" style="margin-top:4px;" /></div>
+                <div><label class="fl">Qtd</label><input type="number" min="1" data-ri="${i}" data-rk="qtd" value="${esc(it.qtd)}" /></div>
+                <div><label class="fl">Peso unit. (g)</label><input type="number" data-ri="${i}" data-rk="pesoG" value="${esc(it.pesoG)}" placeholder="800" /></div>
+                <div><label class="fl">Valor declarado unit. (R$)</label><input type="number" step="0.01" data-ri="${i}" data-rk="valor" value="${esc(it.valor)}" /></div>
+                <div><label class="fl">Custo da peça unit. (R$)</label><input type="number" step="0.01" data-ri="${i}" data-rk="custo" value="${esc(it.custo)}" /></div>
+                <div><button class="btn btn-sm" type="button" data-rdel="${i}">Remover</button></div>
+              </div>`).join('')}
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="remAdd" type="button">+ Adicionar peça</button>
+          </div>
+          <div id="remRes" style="margin-top:12px;"></div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="remSave" type="button">Salvar no histórico</button>
+            <button class="btn btn-primary" id="remApply" type="button">Aplicar custos nos produtos</button>
+            <button class="btn" id="remNew" type="button">Nova remessa</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">"Aplicar" grava em cada produto escolhido: Custo = custo da peça; Frete unit. = frete + taxas + DIT rateados. Peças avulsas só entram no cálculo.</div>
+        </div>
+        <div class="card"><div class="card-head"><div class="card-title">Histórico de remessas</div></div>
+          ${hist.length ? hist.map(h => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;">
+            <div style="flex:1;min-width:180px;"><b>${esc(h.nome || 'Remessa')}</b> · ${esc(h.data)} · ${h.itens.length} peça(s) · frete ${brl(Number(h.frete) || 0)} · DIT ${brl(Number(h.dit) || 0)}${h.aplicada ? ' · aplicada' : ''}</div>
+            <button class="btn btn-sm" data-ropen="${esc(h.id)}" type="button">Reabrir</button>
+            <button class="btn btn-sm" data-rrm="${esc(h.id)}" type="button">Excluir</button></div>`).join('') : '<div style="font-size:12.5px;color:var(--text-dim);">Nenhuma remessa salva ainda.</div>'}
+        </div>`;
+      const upd = () => remResult();
+      const bindTop = (id, k) => document.getElementById(id).addEventListener('input', (e) => { r[k] = e.target.value; upd(); });
+      bindTop('remNome', 'nome'); bindTop('remData', 'data'); bindTop('remFrete', 'frete'); bindTop('remTaxas', 'taxas'); bindTop('remDit', 'dit');
+      bindTop('remModoFrete', 'modoFrete'); bindTop('remModoDit', 'modoDit');
+      box.querySelectorAll('[data-ri]').forEach(el => el.addEventListener('input', () => {
+        const it = r.itens[Number(el.dataset.ri)]; it[el.dataset.rk] = el.value;
+        if (el.dataset.rk === 'pid') {
+          const p = state.produtos.find(x => x.id === el.value);
+          if (p) { it.nome = p.nome + (p.cores ? ' - ' + p.cores : ''); if (p.custo) it.custo = p.custo; renderRemessas(); return; }
+        }
+        upd();
+      }));
+      box.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { r.itens.splice(Number(b.dataset.rdel), 1); if (!r.itens.length) r.itens.push(remNovo().itens[0]); renderRemessas(); });
+      document.getElementById('remAdd').onclick = () => { r.itens.push(remNovo().itens[0]); renderRemessas(); };
+      document.getElementById('remNew').onclick = () => { window.__rem = remNovo(); renderRemessas(); };
+      document.getElementById('remSave').onclick = () => remSalvar(false);
+      document.getElementById('remApply').onclick = () => remSalvar(true);
+      box.querySelectorAll('[data-ropen]').forEach(b => b.onclick = () => {
+        const h = (state.configPrivada.remessas || []).find(x => x.id === b.dataset.ropen);
+        if (h) { window.__rem = JSON.parse(JSON.stringify(h)); renderRemessas(); window.scrollTo(0, 0); }
+      });
+      box.querySelectorAll('[data-rrm]').forEach(b => b.onclick = async () => {
+        if (!confirm('Excluir esta remessa do histórico? (Os custos já aplicados nos produtos não mudam.)')) return;
+        state.configPrivada.remessas = (state.configPrivada.remessas || []).filter(x => x.id !== b.dataset.rrm);
+        await dbSet('config_privada', 'loja', state.configPrivada); renderRemessas();
+      });
+      remResult();
+    }
+
+    function remResult() {
+      const el = document.getElementById('remRes'); if (!el) return;
+      const c = remCalc(window.__rem);
+      const tot = c.rows.reduce((a, x) => ({ f: a.f + (x.fu + x.tu) * x.q, d: a.d + x.du * x.q }), { f: 0, d: 0 });
+      const ok = Math.abs(tot.f - (c.F + c.T)) < 0.02 && Math.abs(tot.d - c.D) < 0.02;
+      el.innerHTML = `<div class="table-wrap" style="overflow-x:auto;"><table style="width:100%;font-size:12.5px;">
+        <tr><th style="text-align:left;">Peça</th><th>Qtd</th><th>Custo peça</th><th>Frete+taxas</th><th>DIT</th><th>Custo real unit.</th></tr>
+        ${c.rows.map(x => `<tr><td>${esc(x.nome)}</td><td style="text-align:center;">${x.q}</td><td>${brl(x.custo)}</td><td>${brl(x.fu + x.tu)}</td><td>${brl(x.du)}</td><td><b>${brl(x.total)}</b></td></tr>`).join('')}
+      </table></div>
+      <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">Peso total: ${remPesoTxt(c.sw)} · Valor declarado total: ${brl(c.sv)} · Conferência: frete+taxas ${brl(tot.f)} de ${brl(c.F + c.T)}, DIT ${brl(tot.d)} de ${brl(c.D)} ${ok ? '✔' : '(confira os dados)'}</div>`;
+    }
+
+    async function remSalvar(aplicar) {
+      const r = window.__rem; const c = remCalc(r);
+      if (!(c.F > 0 || c.D > 0)) return toast('Informe o frete e/ou o DIT pago.', 'err');
+      if (!r.itens.some(i => i.nome || i.pid)) return toast('Adicione ao menos uma peça.', 'err');
+      if (aplicar) {
+        const alvo = c.rows.filter(x => x.pid);
+        if (!alvo.length) return toast('Escolha ao menos uma peça cadastrada para aplicar.', 'err');
+        if (!confirm('Aplicar nos produtos?\n\n' + alvo.map(x => `${x.nome}: custo ${brl(x.custo)} + frete/DIT ${brl(x.freteImp)}`).join('\n'))) return;
+        for (const x of alvo) {
+          const p = state.produtos.find(z => z.id === x.pid); if (!p) continue;
+          const upd = { ...p, custo: Math.round(x.custo * 100) / 100, frete: Math.round(x.freteImp * 100) / 100 };
+          delete upd.id;
+          try { await dbSet('produtos', p.id, upd); } catch (_) { return; }
+        }
+        r.aplicada = true;
+        try { await logActivity(`Remessa ${r.nome || ''}: custos aplicados em ${alvo.length} produto(s).`); } catch (_) {}
+      }
+      if (!r.id) r.id = uid('rem');
+      const lista = (state.configPrivada.remessas || []).filter(x => x.id !== r.id);
+      lista.push(JSON.parse(JSON.stringify(r)));
+      state.configPrivada.remessas = lista;
+      try { await dbSet('config_privada', 'loja', state.configPrivada); } catch (_) { return; }
+      toast(aplicar ? 'Custos aplicados nos produtos e remessa salva!' : 'Remessa salva no histórico.');
+      renderRemessas();
     }
 
     function renderPrecificador() {
