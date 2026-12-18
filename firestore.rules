@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Substitua pelo User UID da sua conta criada em:
+    // Firebase Console > Authentication > Users
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in [
+        "NUmvewIKGVUEV5UbKmFUZXGF5EW2"
+      ];
+    }
+
+    // Vitrine pública: apenas itens visíveis (sem custos, fretes ou margens)
+    match /vitrine/{itemId} {
+      allow read: if resource.data.visivel == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Estatísticas de cliques: público apenas incrementa +1, sem ler totais
+    match /vitrine_stats/{itemId} {
+      allow read, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cliques', 'ultimoClique']) &&
+        request.resource.data.cliques is int &&
+        resource.data.cliques is int &&
+        request.resource.data.cliques == resource.data.cliques + 1 &&
+        request.resource.data.ultimoClique == request.time
+      );
+    }
+
+    // Dados públicos da loja exibidos na vitrine
+    match /config_publica/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Captação de leads da vitrine (somente criação com consentimento LGPD)
+    match /leads/{leadId} {
+      allow create: if request.resource.data.keys().hasAll(['nome', 'whatsapp', 'interesse', 'lgpd', 'status', 'origem'])
+                    && request.resource.data.keys().hasOnly(['nome', 'whatsapp', 'interesse', 'observacao', 'lgpd', 'status', 'origem', 'criadoEm'])
+                    && request.resource.data.nome is string
+                    && request.resource.data.nome.size() >= 2
+                    && request.resource.data.nome.size() <= 100
+                    && request.resource.data.whatsapp is string
+                    && request.resource.data.whatsapp.size() >= 8
+                    && request.resource.data.whatsapp.size() <= 25
+                    && request.resource.data.interesse is string
+                    && request.resource.data.interesse.size() >= 2
+                    && request.resource.data.interesse.size() <= 60
+                    && (!('observacao' in request.resource.data) || (request.resource.data.observacao is string && request.resource.data.observacao.size() <= 300))
+                    && request.resource.data.lgpd == true
+                    && request.resource.data.status == 'novo'
+                    && request.resource.data.origem == 'vitrine'
+                    && (!('criadoEm' in request.resource.data) || request.resource.data.criadoEm == request.time);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Dados operacionais 100% privados do painel administrativo
+    match /produtos/{docId}       { allow read, write: if isAdmin(); }
+    match /pedidos/{docId}        { allow read, write: if isAdmin(); }
+    match /clientes/{docId}       { allow read, write: if isAdmin(); }
+    match /financeiro/{docId}     { allow read, write: if isAdmin(); }
+    match /hs_movimentos/{docId}  { allow read, write: if isAdmin(); }
+    match /afiliados/{docId}      { allow read, write: if isAdmin(); }
+    match /config_privada/{docId} { allow read, write: if isAdmin(); }
+    match /atividades/{docId}     { allow read, write: if isAdmin(); }
+
+    // Bloqueia qualquer outra coleção por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

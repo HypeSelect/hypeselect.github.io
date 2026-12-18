@@ -1,0 +1,19 @@
+{
+  "name": "Hype Select — Painel",
+  "short_name": "HS Painel",
+  "description": "Sistema de gestão operacional da Hype Select: pedidos, clientes, vitrine, HS Club, afiliados e financeiro.",
+  "start_url": "./admin.html",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

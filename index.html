@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Hype Select | Curadoria</title>
+  <meta name="description" content="Curadoria de peças originais e autorais. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros." />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest-vitrine.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111115;
+      --surface-2: #17171d;
+      --surface-hover: #1e1e26;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --silver: #d4d7de;
+      --silver-grad: linear-gradient(135deg, #ffffff 0%, #c6cbd4 52%, #8e94a0 100%);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(900px 500px at 50% -10%, rgba(212, 215, 222, 0.09), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+
+    .container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 18px 96px;
+    }
+
+    /* Demo notice */
+    .demo-banner {
+      display: none;
+      margin: 12px auto 0;
+      max-width: 1044px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      background: rgba(251, 191, 36, 0.08);
+      color: #fde68a;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .demo-banner.show { display: block; }
+
+    /* Hero / Bio Header */
+    .hero {
+      padding: 40px 0 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .monogram {
+      width: 78px;
+      height: 78px;
+      border-radius: 22px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    .brand-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(32px, 5vw, 42px);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: var(--silver-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.05;
+    }
+    .brand-handle {
+      font-size: 13px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+    .brand-sub {
+      max-width: 520px;
+      font-size: 14.5px;
+      color: #d4d4d8;
+      font-weight: 400;
+    }
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .pill-info {
+      font-size: 12px;
+      color: #d4d4d8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--silver);
+      opacity: 0.85;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+      width: 100%;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--silver-grad);
+      color: #09090b;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(1.04); background: var(--silver-grad); }
+    .btn-block { width: 100%; border-radius: 12px; padding: 12px 16px; }
+    .btn-sm { padding: 8px 13px; font-size: 12.5px; }
+
+    /* Payment policy strip */
+    .pay-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 26px;
+    }
+    .pay-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      text-align: left;
+    }
+    .pay-card strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .pay-card span { font-size: 12px; color: var(--text-muted); }
+
+    /* Filter toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .chip.active {
+      background: #f4f4f5;
+      color: #09090b;
+      border-color: #f4f4f5;
+      font-weight: 600;
+    }
+    .search-box {
+      position: relative;
+      min-width: 210px;
+      flex: 0 1 260px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 9px 14px 9px 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--border-strong); }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    /* Catalog grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .product-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .product-media {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      background: #141418;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .product-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .product-card:hover .product-media img { transform: scale(1.03); }
+    .placeholder-art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: radial-gradient(circle at 50% 30%, #23232a 0%, #101014 70%);
+      color: #a1a1aa;
+      font-size: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .placeholder-art b {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 32px;
+      font-weight: 500;
+      color: rgba(212, 215, 222, 0.55);
+      letter-spacing: 0.08em;
+    }
+    .badge-avail {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .badge-ready {
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .badge-order {
+      background: rgba(15, 15, 18, 0.78);
+      color: #e4e4e7;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .product-body {
+      padding: 15px 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .product-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .product-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      cursor: pointer;
+    }
+    .product-material {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .price-block {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .price-pix {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .price-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ok);
+      background: var(--ok-bg);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .price-card {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 46px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Sections */
+    .section {
+      margin-top: 44px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 24px;
+    }
+    .section-head {
+      margin-bottom: 18px;
+    }
+    .section-head h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 28px;
+      font-weight: 600;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+    .section-head p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .bespoke-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      background: linear-gradient(135deg, #16161c 0%, #0e0e12 100%);
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .step-card {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .step-num {
+      display: inline-flex;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.08);
+      color: var(--silver);
+      margin-bottom: 10px;
+    }
+    .step-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .step-card p { font-size: 12.5px; color: var(--text-muted); }
+
+    /* HS Club tiers preview */
+    .tiers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .tier-card {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .tier-card.featured {
+      border-color: rgba(212, 215, 222, 0.35);
+      background: linear-gradient(160deg, #1d1d24 0%, #121216 100%);
+    }
+    .tier-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .tier-card .pts { font-size: 12px; color: var(--silver); margin-bottom: 8px; }
+    .tier-card p { font-size: 12.5px; color: var(--text-muted); }
+
+    /* Lead Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; color: #d4d4d8; font-weight: 500; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--border-strong);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 17px; height: 17px; margin-top: 2px; accent-color: #d4d7de; }
+    .form-feedback {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+    }
+    .form-feedback.ok { display: block; background: var(--ok-bg); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0; }
+    .form-feedback.err { display: block; background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fecaca; }
+
+    /* FAQ */
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    details.faq-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      padding: 13px 16px;
+    }
+    details.faq-item summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: "+";
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+    }
+    details.faq-item[open] summary::after { content: "−"; }
+    details.faq-item p {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 42px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-dim);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+    footer a:hover { color: var(--text); }
+
+    /* Floating WhatsApp */
+    .wa-float {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: #f4f4f5;
+      color: #09090b;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+    }
+    .wa-float:hover { transform: translateY(-2px); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 780px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(17, 17, 21, 0.85);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .modal-img-wrap {
+      background: #0d0d11;
+      min-height: 280px;
+      max-height: 540px;
+      overflow: hidden;
+    }
+    .modal-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-content {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-title { font-size: 21px; font-weight: 600; line-height: 1.25; padding-right: 26px; }
+    .modal-specs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12.5px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .modal-specs div span { display: block; color: var(--text-dim); font-size: 11px; }
+    .modal-specs div strong { font-weight: 500; color: var(--text); }
+    .selector-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .opt-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .opt-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .opt-pill.active {
+      border-color: var(--silver);
+      background: rgba(212, 215, 222, 0.14);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .modal-price-summary {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .modal-price-summary .main { font-size: 22px; font-weight: 700; color: #fff; }
+    .modal-price-summary .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .pay-strip, .steps-grid, .tiers-grid { grid-template-columns: 1fr; }
+      .modal { grid-template-columns: 1fr; }
+      .modal-img-wrap { max-height: 320px; }
+    }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .section { padding: 20px 16px; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .search-box { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner">
+    Modo demonstração local ativo. Conecte suas chaves em <strong>firebase-config.js</strong> para publicar a vitrine em tempo real.
+  </div>
+
+  <div class="container">
+    <header class="hero">
+      <img src="./icon.svg" alt="Monograma Hype Select" class="monogram" />
+      <h1 class="brand-title" id="storeName">Hype Select</h1>
+      <div class="brand-handle" id="storeHandle">@hypeselect.br</div>
+      <p class="brand-sub" id="storeSub">Curadoria de peças originais e autorais, selecionadas sob medida.</p>
+      <div class="trust-row">
+        <span class="pill-info"><span class="pill-dot"></span><span id="storeProv">Peças originais com procedência e nota fiscal.</span></span>
+        <span class="pill-info"><span class="pill-dot"></span>Belém / Ananindeua e envios</span>
+      </div>
+      <div class="hero-actions">
+        <a href="#catalogo" class="btn btn-primary">Ver catálogo</a>
+        <a href="#lista-vip" class="btn">Receber novidades</a>
+        <a href="#como-comprar" class="btn">Como funciona</a>
+      </div>
+    </header>
+
+    <section class="pay-strip" aria-label="Condições de pagamento">
+      <div class="pay-card">
+        <strong id="payPixTitle">Pix com 10% de desconto</strong>
+        <span>Confirmação imediata na hora do pedido.</span>
+      </div>
+      <div class="pay-card">
+        <strong id="payCashTitle">Espécie com 10% de desconto</strong>
+        <span>Pagamento integral na confirmação local.</span>
+      </div>
+      <div class="pay-card">
+        <strong id="payCardTitle">Cartão em até 10x sem juros</strong>
+        <span>Link de pagamento seguro, valor total no ato.</span>
+      </div>
+    </section>
+
+    <section id="catalogo">
+      <div class="toolbar">
+        <div class="chips" id="categoryChips">
+          <button class="chip active" data-cat="Todos">Todos</button>
+          <button class="chip" data-cat="Pronta entrega">Pronta entrega</button>
+          <button class="chip" data-cat="Calçados">Calçados</button>
+          <button class="chip" data-cat="Bolsas">Bolsas</button>
+          <button class="chip" data-cat="Roupas">Roupas</button>
+          <button class="chip" data-cat="Acessórios">Acessórios</button>
+        </div>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="searchInput" placeholder="Buscar peça ou material..." />
+        </div>
+      </div>
+
+      <div class="grid" id="catalogGrid">
+        <div class="empty-state">Carregando curadoria...</div>
+      </div>
+    </section>
+
+    <section class="section bespoke-box">
+      <div style="max-width: 560px;">
+        <h2 style="font-family:'Cormorant Garamond',Georgia,serif; font-size:28px; font-weight:600; color:#fff;">Não achou o que procura?</h2>
+        <p style="font-size:13.5px; color:var(--text-muted); margin-top:6px;">
+          Envie o nome ou foto da peça desejada. Fazemos a curadoria junto a fornecedores verificados e retornamos com disponibilidade, prazo e valor total — sem compromisso.
+        </p>
+      </div>
+      <button class="btn btn-primary" id="btnBespoke">Solicitar curadoria no WhatsApp</button>
+    </section>
+
+    <section class="section" id="como-comprar">
+      <div class="section-head">
+        <h2>Como funciona</h2>
+        <p id="paymentPolicyText">Pagamento integral na confirmação do pedido via Pix com desconto, espécie ou cartão em até 10x sem juros. Não trabalhamos com venda a prazo.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Escolha sua peça</h3>
+          <p>Toque em "Pedir" para abrir o WhatsApp com tamanho e forma de pagamento já selecionados.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Pagamento integral no ato</h3>
+          <p>Reserva e compra imediata via Pix com desconto, espécie ou cartão em até 10x sem juros.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Conferência e entrega</h3>
+          <p>Acompanhe o prazo e rastreio até a entrega. Em compras online, você conta com 7 dias de arrependimento.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>HS Club</h2>
+        <p>Nosso programa de relacionamento para clientes recorrentes: 1 ponto a cada R$ 10 pagos em pedidos entregues.</p>
+      </div>
+      <div class="tiers-grid">
+        <div class="tier-card">
+          <h3>Select</h3>
+          <div class="pts">0 a 149 pontos</div>
+          <p>Acesso ao catálogo oficial, atendimento direto e acúmulo de pontos a cada pedido confirmado.</p>
+        </div>
+        <div class="tier-card">
+          <h3>Black</h3>
+          <div class="pts">150 a 399 pontos (12 meses)</div>
+          <p>Acesso antecipado de 24h aos novos lotes e prioridade na fila de encomendas sob medida.</p>
+        </div>
+        <div class="tier-card featured">
+          <h3>Privé</h3>
+          <div class="pts">400+ pontos (12 meses)</div>
+          <p>Atendimento concierge dedicado, embalagem especial e frete expresso local cortesia 1x por semestre.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="lista-vip">
+      <div class="section-head">
+        <h2>Receba novos lotes antes do Instagram</h2>
+        <p>Deixe seu contato para acesso antecipado às peças selecionadas. Sem spam e você pode sair quando quiser.</p>
+      </div>
+      <form id="leadForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="leadNome">Nome</label>
+            <input type="text" id="leadNome" required maxlength="100" placeholder="Seu nome" />
+          </div>
+          <div class="field">
+            <label for="leadWa">WhatsApp com DDD</label>
+            <input type="tel" id="leadWa" required maxlength="25" placeholder="(91) 99999-9999" />
+          </div>
+          <div class="field">
+            <label for="leadInteresse">Categoria de interesse</label>
+            <select id="leadInteresse" required>
+              <option value="Geral">Todas as categorias</option>
+              <option value="Calçados">Calçados</option>
+              <option value="Bolsas">Bolsas</option>
+              <option value="Roupas">Roupas</option>
+              <option value="Acessórios">Acessórios</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="leadObs">Alguma peça ou tamanho em mente? (opcional)</label>
+            <input type="text" id="leadObs" maxlength="250" placeholder="Ex.: Tênis tamanho 40, bolsa compacta..." />
+          </div>
+          <div class="field full">
+            <label class="checkbox-row">
+              <input type="checkbox" id="leadLgpd" required />
+              <span>Autorizo a Hype Select a entrar em contato e enviar novidades pelo WhatsApp conforme a LGPD. Posso solicitar a saída a qualquer momento.</span>
+            </label>
+          </div>
+        </div>
+        <div style="margin-top: 14px;">
+          <button type="submit" class="btn btn-primary btn-block" id="leadSubmitBtn">Entrar na lista antecipada</button>
+        </div>
+        <div id="leadFeedback" class="form-feedback"></div>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Perguntas frequentes</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Vocês fazem venda a prazo ou por sinal?</summary>
+          <p id="faqPagamento">Não. Trabalhamos exclusivamente com pagamento integral na confirmação do pedido para garantir reserva imediata junto ao fornecedor, agilidade no processo e transparência total. Você pode pagar via Pix com desconto, espécie ou cartão em até 10x sem juros.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Qual o prazo de entrega?</summary>
+          <p id="faqPrazo">Peças a pronta entrega seguem imediatamente após a confirmação do pagamento (entrega local em Belém/Ananindeua ou envio). Peças sob encomenda têm o prazo estimado informado em cada item, contado a partir da confirmação do pagamento.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Como funcionam trocas e arrependimento?</summary>
+          <p id="faqTroca">Em compras online, você conta com 7 dias após o recebimento para desistência (peça sem uso e com embalagem intacta). Defeitos de fabricação têm suporte integral.</p>
+        </details>
+        <details class="faq-item">
+          <summary>As peças têm procedência e nota fiscal?</summary>
+          <p id="faqProv">Sim. Nossa curadoria trabalha exclusivamente com peças originais e marcas autorais, com procedência verificada e nota fiscal.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <div><strong id="footerBrand" style="color:var(--silver); font-weight:500;">Hype Select</strong> · <span id="footerWa">(91) 99270-7378</span></div>
+      <div><a id="footerIg" href="https://instagram.com/hypeselect.br" target="_blank" rel="noopener">Instagram @hypeselect.br</a></div>
+    </footer>
+  </div>
+
+  <button class="wa-float" id="waFloat" aria-label="Falar no WhatsApp">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    WhatsApp
+  </button>
+
+  <!-- Modal de detalhes -->
+  <div class="modal-backdrop" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
+      <div class="modal-img-wrap" id="modalImgWrap"></div>
+      <div class="modal-content">
+        <div id="modalBadge"></div>
+        <h3 class="modal-title" id="modalTitle"></h3>
+        <p id="modalDesc" style="font-size:13.5px; color:var(--text-muted);"></p>
+        <div class="modal-specs" id="modalSpecs"></div>
+        <div class="selector-group" id="sizeGroup" style="display:none;">
+          <label>Tamanho</label>
+          <div class="opt-pills" id="sizePills"></div>
+        </div>
+        <div class="selector-group">
+          <label>Forma de pagamento (integral no ato)</label>
+          <div class="opt-pills" id="payPills">
+            <button type="button" class="opt-pill active" data-pay="Pix">Pix</button>
+            <button type="button" class="opt-pill" data-pay="Espécie">Espécie</button>
+            <button type="button" class="opt-pill" data-pay="Cartão">Cartão até 10x</button>
+          </div>
+        </div>
+        <div class="modal-price-summary" id="modalPriceBox"></div>
+        <button class="btn btn-primary btn-block" id="modalOrderBtn">Quero esta peça no WhatsApp</button>
+        <p style="font-size:11.5px; color:var(--text-dim); text-align:center;">
+          Pagamento integral na confirmação do pedido · Sem venda a prazo.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="./firebase-config.js"></script>
+  <script>
+    (function () {
+      const DEMO_KEY = 'hs_v3_demo_db';
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+      const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+      const SAMPLE_VITRINE = [
+        {
+          id: 'p1', sku: 'HS-B01', nome: 'Bolsa Estruturada Couro Minimal', categoria: 'Bolsas',
+          material: 'Couro bovino legítimo com forro em sarja', acabamento: 'Ferragens em níquel escovado e costura reforçada',
+          medidas: '22 × 28 × 11 cm', cores: 'Preto fosco', tamanhos: 'Único',
+          disponibilidade: 'Pronta entrega', prazoDias: 0,
+          descricao: 'Silhueta estruturada e minimalista para uso diário ou ocasiões especiais, com alça transversal removível.',
+          fotoUrl: '', precoCheio: 980, precoPix: 882, precoEspecie: 882, parcelasMax: 10, visivel: true, destaque: true, ordem: 1
+        },
+        {
+          id: 'p2', sku: 'HS-C01', nome: 'Tênis Urban Couro Off-White', categoria: 'Calçados',
+          material: 'Couro macio com sola de borracha costurada', acabamento: 'Palmilha anatômica e cadarço encerado',
+          medidas: 'Forma padrão BR', cores: 'Off-white / Cinza prata', tamanhos: '39, 40, 41, 42',
+          disponibilidade: 'Pronta entrega', prazoDias: 0,
+          descricao: 'Perfil limpo e atemporal com foco em conforto e durabilidade para composições urbanas e sociais casuais.',
+          fotoUrl: '', precoCheio: 790, precoPix: 711, precoEspecie: 711, parcelasMax: 10, visivel: true, destaque: true, ordem: 2
+        },
+        {
+          id: 'p3', sku: 'HS-A01', nome: 'Cinto Fivela Prata Escovada', categoria: 'Acessórios',
+          material: 'Couro vaqueta de grão fechado', acabamento: 'Fivela em liga metálica zamak escovada',
+          medidas: 'Largura 3,2 cm', cores: 'Preto', tamanhos: '95, 100, 105, 110',
+          disponibilidade: 'Pronta entrega', prazoDias: 0,
+          descricao: 'Acabamento discreto sem excessos, ideal para alfaiataria ou jeans escuro.',
+          fotoUrl: '', precoCheio: 340, precoPix: 306, precoEspecie: 306, parcelasMax: 10, visivel: true, destaque: false, ordem: 3
+        },
+        {
+          id: 'p4', sku: 'HS-R01', nome: 'Camisa Algodão Peruano Preta', categoria: 'Roupas',
+          material: '100% algodão peruano pima', acabamento: 'Gola estruturada e toque frio',
+          medidas: 'Modelagem slim confortável', cores: 'Preto / Branco / Cinza', tamanhos: 'P, M, G, GG',
+          disponibilidade: 'Sob encomenda', prazoDias: 18,
+          descricao: 'Malha densa de alta durabilidade com caimento limpo que não deforma após lavagens.',
+          fotoUrl: '', precoCheio: 360, precoPix: 324, precoEspecie: 324, parcelasMax: 10, visivel: true, destaque: false, ordem: 4
+        },
+        {
+          id: 'p5', sku: 'HS-C02', nome: 'Loafer Clássico Couro Preto', categoria: 'Calçados',
+          material: 'Couro liso integral e forro em couro', acabamento: 'Solado laqueado com salto antiderrapante',
+          medidas: 'Forma padrão BR', cores: 'Preto', tamanhos: '38, 39, 40, 41, 42, 43',
+          disponibilidade: 'Sob encomenda', prazoDias: 25,
+          descricao: 'Peça de linha autoral com construção refinada para quem busca elegância silenciosa.',
+          fotoUrl: '', precoCheio: 890, precoPix: 801, precoEspecie: 801, parcelasMax: 10, visivel: true, destaque: false, ordem: 5
+        },
+        {
+          id: 'p6', sku: 'HS-B02', nome: 'Bolsa Crossbody Compacta Grafite', categoria: 'Bolsas',
+          material: 'Couro texturizado resistente a riscos', acabamento: 'Zíper metálico de deslize suave',
+          medidas: '15 × 22 × 7 cm', cores: 'Grafite / Preto', tamanhos: 'Único',
+          disponibilidade: 'Sob encomenda', prazoDias: 20,
+          descricao: 'Espaço ideal para celular, carteira e itens essenciais com visual leve e sofisticado.',
+          fotoUrl: '', precoCheio: 720, precoPix: 648, precoEspecie: 648, parcelasMax: 10, visivel: true, destaque: false, ordem: 6
+        }
+      ];
+
+      let storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}) };
+      let products = [];
+      let activeCat = 'Todos';
+      let searchTerm = '';
+      let currentModalProduct = null;
+      let selectedSize = '';
+      let selectedPay = 'Pix';
+      let fb = null; // { db, mod }
+
+      function applyConfig() {
+        document.title = `${storeConfig.nomeLoja || 'Hype Select'} | Curadoria`;
+        document.getElementById('storeName').textContent = storeConfig.nomeLoja || 'Hype Select';
+        document.getElementById('storeHandle').textContent = storeConfig.arroba || '@hypeselect.br';
+        document.getElementById('storeSub').textContent = storeConfig.subtitulo || '';
+        document.getElementById('storeProv').textContent = storeConfig.avisoProcedencia || 'Peças originais com procedência e nota fiscal.';
+        document.getElementById('payPixTitle').textContent = Number(storeConfig.descontoPixPct) > 0
+          ? `Pix com ${storeConfig.descontoPixPct}% de desconto` : 'Pix à vista';
+        document.getElementById('payCashTitle').textContent = Number(storeConfig.descontoEspeciePct) > 0
+          ? `Espécie com ${storeConfig.descontoEspeciePct}% de desconto` : 'Pagamento em espécie';
+        document.getElementById('payCardTitle').textContent = `Cartão em até ${storeConfig.parcelasMax || 10}x sem juros`;
+        document.getElementById('paymentPolicyText').textContent = storeConfig.pagamentoResumo || '';
+        document.getElementById('faqPrazo').textContent = storeConfig.prazoPadrao || '';
+        document.getElementById('faqTroca').textContent = storeConfig.regrasTroca || '';
+        document.getElementById('faqProv').textContent = `Sim. ${storeConfig.avisoProcedencia || 'Peças originais com procedência e nota fiscal.'}`;
+        document.getElementById('footerBrand').textContent = storeConfig.nomeLoja || 'Hype Select';
+        document.getElementById('footerWa').textContent = storeConfig.whatsappDisplay || '(91) 99270-7378';
+        const ig = document.getElementById('footerIg');
+        ig.href = storeConfig.instagramUrl || 'https://instagram.com/hypeselect.br';
+        ig.textContent = `Instagram ${storeConfig.arroba || '@hypeselect.br'}`;
+      }
+
+      function getWaNumber() {
+        const digits = String(storeConfig.whatsapp || '5591992707378').replace(/\D/g, '');
+        return digits.startsWith('55') ? digits : `55${digits}`;
+      }
+
+      function openWhatsApp(text) {
+        const url = `https://wa.me/${getWaNumber()}?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener');
+      }
+
+      function calcProductPrices(p) {
+        const cheio = Number(p.precoCheio || 0);
+        const pixDisc = Number(storeConfig.descontoPixPct || 0);
+        const espDisc = Number(storeConfig.descontoEspeciePct || 0);
+        const pix = p.precoPix != null && p.precoPix > 0 ? Number(p.precoPix) : Math.round(cheio * (1 - pixDisc / 100));
+        const esp = p.precoEspecie != null && p.precoEspecie > 0 ? Number(p.precoEspecie) : Math.round(cheio * (1 - espDisc / 100));
+        const parcelas = Number(p.parcelasMax || storeConfig.parcelasMax || 10);
+        const pctPixReal = cheio > 0 ? Math.round((1 - pix / cheio) * 100) : 0;
+        const pctEspReal = cheio > 0 ? Math.round((1 - esp / cheio) * 100) : 0;
+        return { cheio, pix, esp, parcelas, valorParcela: cheio / parcelas, pctPixReal, pctEspReal };
+      }
+
+      function renderMedia(p) {
+        if (p.fotoUrl) {
+          return `<img src="${esc(p.fotoUrl)}" alt="${esc(p.nome)}" loading="lazy" />`;
+        }
+        return `<div class="placeholder-art"><b>HS</b><span>${esc(p.categoria || 'Curadoria')}</span></div>`;
+      }
+
+      function renderCatalog() {
+        const grid = document.getElementById('catalogGrid');
+        const q = searchTerm.trim().toLowerCase();
+        const filtered = products
+          .filter((p) => p.visivel !== false)
+          .filter((p) => {
+            if (activeCat === 'Todos') return true;
+            if (activeCat === 'Pronta entrega') return p.disponibilidade === 'Pronta entrega';
+            return p.categoria === activeCat;
+          })
+          .filter((p) => {
+            if (!q) return true;
+            return `${p.nome} ${p.categoria} ${p.material} ${p.cores} ${p.descricao}`.toLowerCase().includes(q);
+          })
+          .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.ordem || 99) - (b.ordem || 99));
+
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty-state">Nenhuma peça encontrada com esse filtro. Use "Solicitar curadoria" abaixo para buscar sob medida.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map((p) => {
+          const pr = calcProductPrices(p);
+          const ready = p.disponibilidade === 'Pronta entrega';
+          const badgeCls = ready ? 'badge-avail badge-ready' : 'badge-avail badge-order';
+          const badgeTxt = ready ? 'Pronta entrega' : `Encomenda · ${p.prazoDias || 25} dias`;
+          const sameCash = Math.abs(pr.pix - pr.esp) < 0.01;
+          const cashLabel = sameCash ? 'no Pix ou espécie' : `no Pix (espécie ${brl(pr.esp)})`;
+          return `
+            <article class="product-card">
+              <div class="product-media" data-open="${esc(p.id)}">
+                ${renderMedia(p)}
+                <span class="${badgeCls}">${esc(badgeTxt)}</span>
+              </div>
+              <div class="product-body">
+                <div class="product-meta">
+                  <span>${esc(p.categoria)}</span>
+                  ${p.tamanhos ? `<span>Tam. ${esc(p.tamanhos)}</span>` : ''}
+                </div>
+                <h3 class="product-name" data-open="${esc(p.id)}">${esc(p.nome)}</h3>
+                <p class="product-material">${esc(p.material || '')}</p>
+                <div class="price-block">
+                  <div class="price-pix">
+                    ${brl(pr.pix)}
+                    ${pr.pctPixReal > 0 ? `<span class="price-tag">−${pr.pctPixReal}%</span>` : ''}
+                  </div>
+                  <div class="price-card">${esc(cashLabel)}</div>
+                  <div class="price-card">ou até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros (${brl(pr.cheio)})</div>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-primary btn-sm" data-wa="${esc(p.id)}">Pedir no WhatsApp</button>
+                  <button class="btn btn-sm" data-open="${esc(p.id)}">Detalhes</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-open]').forEach((el) => {
+          el.addEventListener('click', () => openModal(el.getAttribute('data-open')));
+        });
+        grid.querySelectorAll('[data-wa]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const p = products.find((x) => x.id === el.getAttribute('data-wa'));
+            if (p) triggerOrder(p, '', 'Pix');
+          });
+        });
+      }
+
+      async function registerClick(productId) {
+        if (!productId) return;
+        try {
+          if (fb) {
+            const { doc, updateDoc, increment, serverTimestamp } = fb.mod;
+            await updateDoc(doc(fb.db, 'vitrine_stats', productId), {
+              cliques: increment(1),
+              ultimoClique: serverTimestamp()
+            });
+          } else {
+            const raw = localStorage.getItem(DEMO_KEY);
+            if (!raw) return;
+            const db = JSON.parse(raw);
+            db.vitrineStats = db.vitrineStats || {};
+            db.vitrineStats[productId] = (db.vitrineStats[productId] || 0) + 1;
+            localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+          }
+        } catch (err) {
+          // Nunca bloqueia abertura do WhatsApp
+          console.debug('Clique não contabilizado:', err?.message || err);
+        }
+      }
+
+      function triggerOrder(p, size, payMethod) {
+        registerClick(p.id);
+        const pr = calcProductPrices(p);
+        const disp = p.disponibilidade === 'Pronta entrega'
+          ? 'Pronta entrega'
+          : `Sob encomenda (${p.prazoDias || 25} dias)`;
+        let valorTxt = `${brl(pr.pix)} no Pix`;
+        if (payMethod === 'Espécie') valorTxt = `${brl(pr.esp)} em espécie`;
+        if (payMethod === 'Cartão') valorTxt = `${brl(pr.cheio)} em até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros no cartão`;
+
+        const msg = [
+          `Olá! Tenho interesse na peça *${p.nome}*${p.sku ? ` (${p.sku})` : ''}.`,
+          size ? `Tamanho: ${size}` : '',
+          `Disponibilidade: ${disp}`,
+          `Forma de pagamento (integral): ${valorTxt}`,
+          `Podemos confirmar a disponibilidade?`
+        ].filter(Boolean).join('\n');
+        openWhatsApp(msg);
+      }
+
+      function updateModalPriceBox() {
+        if (!currentModalProduct) return;
+        const pr = calcProductPrices(currentModalProduct);
+        const box = document.getElementById('modalPriceBox');
+        if (selectedPay === 'Pix') {
+          box.innerHTML = `
+            <div class="main">${brl(pr.pix)} ${pr.pctPixReal > 0 ? `<span class="price-tag" style="vertical-align:middle;">−${pr.pctPixReal}% no Pix</span>` : ''}</div>
+            <div class="sub">Valor total no Pix (ou ${brl(pr.cheio)} em até ${pr.parcelas}x sem juros no cartão)</div>
+          `;
+        } else if (selectedPay === 'Espécie') {
+          box.innerHTML = `
+            <div class="main">${brl(pr.esp)} ${pr.pctEspReal > 0 ? `<span class="price-tag" style="vertical-align:middle;">−${pr.pctEspReal}% em espécie</span>` : ''}</div>
+            <div class="sub">Pagamento integral em espécie na confirmação local</div>
+          `;
+        } else {
+          box.innerHTML = `
+            <div class="main">${pr.parcelas}x de ${brl(pr.valorParcela)} <span style="font-size:13px;font-weight:400;color:var(--text-muted);">sem juros</span></div>
+            <div class="sub">Total no cartão: ${brl(pr.cheio)} · No Pix: ${brl(pr.pix)}</div>
+          `;
+        }
+      }
+
+      function openModal(id) {
+        const p = products.find((x) => x.id === id);
+        if (!p) return;
+        currentModalProduct = p;
+        selectedPay = 'Pix';
+
+        document.getElementById('modalImgWrap').innerHTML = renderMedia(p);
+        const ready = p.disponibilidade === 'Pronta entrega';
+        document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${ready ? 'Pronta entrega' : `Sob encomenda · ${p.prazoDias || 25} dias`}</span>`;
+        document.getElementById('modalTitle').textContent = p.nome;
+        document.getElementById('modalDesc').textContent = p.descricao || '';
+
+        const specs = [
+          ['Material', p.material || '—'],
+          ['Acabamento', p.acabamento || '—'],
+          ['Medidas', p.medidas || '—'],
+          ['Cores', p.cores || '—']
+        ];
+        document.getElementById('modalSpecs').innerHTML = specs.map(([k, v]) =>
+          `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`
+        ).join('');
+
+        const sizes = String(p.tamanhos || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const sizeGroup = document.getElementById('sizeGroup');
+        const sizePills = document.getElementById('sizePills');
+        if (sizes.length > 0 && !(sizes.length === 1 && sizes[0].toLowerCase() === 'único')) {
+          selectedSize = sizes[0];
+          sizeGroup.style.display = 'block';
+          sizePills.innerHTML = sizes.map((s, idx) =>
+            `<button type="button" class="opt-pill ${idx === 0 ? 'active' : ''}" data-size="${esc(s)}">${esc(s)}</button>`
+          ).join('');
+          sizePills.querySelectorAll('[data-size]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              selectedSize = btn.getAttribute('data-size');
+              sizePills.querySelectorAll('.opt-pill').forEach((b) => b.classList.remove('active'));
+              btn.classList.add('active');
+            });
+          });
+        } else {
+          selectedSize = sizes[0] || '';
+          sizeGroup.style.display = 'none';
+        }
+
+        document.querySelectorAll('#payPills .opt-pill').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-pay') === 'Pix');
+        });
+        updateModalPriceBox();
+        document.getElementById('productModal').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        document.getElementById('productModal').classList.remove('open');
+        document.body.style.overflow = '';
+        currentModalProduct = null;
+      }
+
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('productModal').addEventListener('click', (e) => {
+        if (e.target.id === 'productModal') closeModal();
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+      document.querySelectorAll('#payPills .opt-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedPay = btn.getAttribute('data-pay');
+          document.querySelectorAll('#payPills .opt-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          updateModalPriceBox();
+        });
+      });
+
+      document.getElementById('modalOrderBtn').addEventListener('click', () => {
+        if (currentModalProduct) triggerOrder(currentModalProduct, selectedSize, selectedPay);
+      });
+
+      document.getElementById('categoryChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        activeCat = btn.getAttribute('data-cat');
+        document.querySelectorAll('#categoryChips .chip').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        renderCatalog();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchTerm = e.target.value;
+        renderCatalog();
+      });
+
+      document.getElementById('btnBespoke').addEventListener('click', () => {
+        openWhatsApp('Olá! Gostaria de solicitar uma curadoria sob medida na Hype Select. Vou enviar o nome/foto da peça desejada.');
+      });
+      document.getElementById('waFloat').addEventListener('click', () => {
+        openWhatsApp('Olá! Vim pela vitrine da Hype Select e gostaria de atendimento.');
+      });
+
+      // Lead Form Submission
+      document.getElementById('leadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fbEl = document.getElementById('leadFeedback');
+        const btn = document.getElementById('leadSubmitBtn');
+        fbEl.className = 'form-feedback';
+        fbEl.textContent = '';
+
+        const nome = document.getElementById('leadNome').value.trim();
+        const whatsapp = document.getElementById('leadWa').value.trim();
+        const interesse = document.getElementById('leadInteresse').value;
+        const observacao = document.getElementById('leadObs').value.trim();
+        const lgpd = document.getElementById('leadLgpd').checked;
+
+        if (nome.length < 2) {
+          fbEl.className = 'form-feedback err';
+          fbEl.textContent = 'Informe seu nome.';
+          return;
+        }
+        if (whatsapp.replace(/\D/g, '').length < 8) {
+          fbEl.className = 'form-feedback err';
+          fbEl.textContent = 'Informe um WhatsApp válido com DDD.';
+          return;
+        }
+        if (!lgpd) {
+          fbEl.className = 'form-feedback err';
+          fbEl.textContent = 'Marque a autorização de contato para concluir o cadastro.';
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Enviando...';
+        try {
+          if (fb) {
+            const { collection, addDoc, serverTimestamp } = fb.mod;
+            const payload = {
+              nome,
+              whatsapp,
+              interesse,
+              observacao,
+              lgpd: true,
+              status: 'novo',
+              origem: 'vitrine',
+              criadoEm: serverTimestamp()
+            };
+            await addDoc(collection(fb.db, 'leads'), payload);
+          } else {
+            const raw = localStorage.getItem(DEMO_KEY);
+            const db = raw ? JSON.parse(raw) : {};
+            db.leads = db.leads || [];
+            db.leads.unshift({
+              id: 'lead_' + Date.now(),
+              nome, whatsapp, interesse, observacao,
+              lgpd: true, status: 'novo', origem: 'vitrine',
+              criadoEm: new Date().toISOString()
+            });
+            localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+          }
+          document.getElementById('leadForm').reset();
+          fbEl.className = 'form-feedback ok';
+          fbEl.textContent = 'Cadastro confirmado! Você receberá as próximas seleções antecipadamente pelo WhatsApp.';
+        } catch (err) {
+          console.error(err);
+          fbEl.className = 'form-feedback err';
+          fbEl.textContent = 'Não foi possível enviar agora. Tente novamente ou chame direto no WhatsApp.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Entrar na lista antecipada';
+        }
+      });
+
+      function loadDemo() {
+        document.getElementById('demoBanner').classList.add('show');
+        try {
+          const raw = localStorage.getItem(DEMO_KEY);
+          if (raw) {
+            const db = JSON.parse(raw);
+            if (db.configPublica) storeConfig = { ...storeConfig, ...db.configPublica };
+            if (Array.isArray(db.produtos)) {
+              products = db.produtos
+                .filter((p) => p.visivel !== false)
+                .map(({ custo, frete, embalagem, margemAlvo, fornecedor, ...pub }) => pub);
+            }
+          }
+        } catch (_) {}
+        if (!products.length) products = SAMPLE_VITRINE;
+        applyConfig();
+        renderCatalog();
+      }
+
+      async function init() {
+        applyConfig();
+        if (window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY()) {
+          try {
+            const ver = window.HS_FIREBASE_SDK_VERSION || '10.14.1';
+            const appMod = await import(`https://www.gstatic.com/firebasejs/${ver}/firebase-app.js`);
+            const fsMod = await import(`https://www.gstatic.com/firebasejs/${ver}/firebase-firestore.js`);
+            const app = appMod.initializeApp(window.HS_FIREBASE_CONFIG);
+            const db = fsMod.getFirestore(app);
+            fb = { db, mod: fsMod };
+
+            // Configuração pública em tempo real
+            fsMod.onSnapshot(fsMod.doc(db, 'config_publica', 'loja'), (snap) => {
+              if (snap.exists()) {
+                storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}), ...snap.data() };
+                applyConfig();
+                renderCatalog();
+              }
+            }, (err) => console.warn('config_publica:', err.message));
+
+            // Vitrine pública (somente visivel == true; sem índice composto necessário)
+            const qVit = fsMod.query(fsMod.collection(db, 'vitrine'), fsMod.where('visivel', '==', true));
+            fsMod.onSnapshot(qVit, (snap) => {
+              products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              renderCatalog();
+            }, (err) => {
+              console.error('vitrine:', err);
+              document.getElementById('catalogGrid').innerHTML =
+                `<div class="empty-state">Erro ao carregar vitrine. Confira as regras do Firestore em firestore.rules.</div>`;
+            });
+          } catch (err) {
+            console.error('Falha Firebase na vitrine:', err);
+            loadDemo();
+          }
+        } else {
+          loadDemo();
+        }
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

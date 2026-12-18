@@ -1,0 +1,3706 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Hype Select — Painel</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --bg-elev: #0f0f13;
+      --surface: #131318;
+      --surface-2: #191920;
+      --surface-hover: #21212a;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --silver: #d4d7de;
+      --silver-grad: linear-gradient(135deg, #ffffff 0%, #c7cbd4 55%, #8d93a0 100%);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.12);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.12);
+      --bad: #f87171;
+      --bad-bg: rgba(248, 113, 113, 0.12);
+      --info: #93c5fd;
+      --info-bg: rgba(147, 197, 253, 0.12);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --sidebar-w: 248px;
+    }
+    [data-theme="light"] {
+      --bg: #f4f4f6;
+      --bg-elev: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f1f2f5;
+      --surface-hover: #e8eaef;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #111115;
+      --text-muted: #52525b;
+      --text-dim: #71717a;
+      --silver: #27272a;
+      --silver-grad: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
+      --ok: #047857;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --warn: #b45309;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --bad: #b91c1c;
+      --bad-bg: rgba(239, 68, 68, 0.12);
+      --info: #1d4ed8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Auth / Login Gate */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background:
+        radial-gradient(700px 420px at 50% 0%, rgba(212,215,222,0.09), transparent 65%),
+        #09090b;
+      color: #f4f4f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-screen.hidden { display: none; }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: #131318;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 22px;
+      padding: 30px 26px;
+      box-shadow: 0 30px 70px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .auth-brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .auth-brand img { width: 62px; height: 62px; border-radius: 17px; }
+    .auth-brand h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 30px; font-weight: 600; }
+    .auth-brand p { font-size: 12.5px; color: #a1a1aa; }
+    .auth-err {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(248,113,113,0.14);
+      border: 1px solid rgba(248,113,113,0.3);
+      color: #fecaca;
+      font-size: 12.5px;
+      display: none;
+    }
+    .auth-err.show { display: block; }
+    .auth-ok {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(52,211,153,0.12);
+      border: 1px solid rgba(52,211,153,0.3);
+      color: #a7f3d0;
+      font-size: 12.5px;
+      display: none;
+    }
+    .auth-ok.show { display: block; }
+
+    /* Layout */
+    .app-shell { display: flex; min-height: 100vh; }
+    .app-shell.hidden { display: none; }
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      transition: transform 0.2s ease;
+    }
+    .side-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 6px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .side-brand img { width: 38px; height: 38px; border-radius: 11px; }
+    .side-brand strong { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 20px; display: block; line-height: 1.05; }
+    .side-brand span { font-size: 11.5px; color: var(--text-dim); }
+    .nav-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .nav-btn-left { display: flex; align-items: center; gap: 10px; }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+      font-weight: 600;
+    }
+    .nav-badge {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-weight: 600;
+    }
+    .side-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .conn-dot.online { background: var(--ok); }
+
+    /* Main */
+    .main {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    [data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.86); }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-toggle {
+      display: none;
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .page-title { font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .content { padding: 20px 22px 48px; max-width: 1400px; width: 100%; margin: 0 auto; }
+
+    .banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      background: var(--warn-bg);
+      color: var(--warn);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .banner.show { display: flex; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--silver-grad);
+      color: #09090b;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    [data-theme="light"] .btn-primary { color: #ffffff; }
+    .btn-primary:hover { filter: brightness(1.05); }
+    .btn-danger { color: var(--bad); border-color: rgba(248,113,113,0.3); background: var(--bad-bg); }
+    .btn-ok { color: var(--ok); border-color: rgba(52,211,153,0.3); background: var(--ok-bg); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; border-radius: 7px; }
+    .btn-icon { width: 34px; height: 34px; padding: 0; }
+
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"],
+    input[type="date"], input[type="tel"], input[type="url"], input[type="search"],
+    select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--border-strong); }
+    textarea { resize: vertical; min-height: 76px; }
+    label.fl { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 14.5px; font-weight: 600; }
+    .card-sub { font-size: 12px; color: var(--text-muted); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .kpi-hint { font-size: 11.5px; color: var(--text-dim); margin-top: 4px; }
+    .kpi-ok { color: var(--ok); }
+    .kpi-warn { color: var(--warn); }
+    .kpi-bad { color: var(--bad); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+    .grid-even { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* Tabs */
+    .subtabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding-bottom: 1px;
+    }
+    .subtab {
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .subtab.active { color: var(--text); border-bottom-color: var(--silver); font-weight: 600; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toolbar input[type="search"], .toolbar input[type="text"] { width: 220px; }
+    .toolbar select { width: auto; min-width: 145px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--surface-2); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    [data-theme="light"] tbody tr:hover { background: rgba(15,23,42,0.025); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .badge.ok { color: var(--ok); background: var(--ok-bg); border-color: rgba(52,211,153,0.28); }
+    .badge.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(251,191,36,0.28); }
+    .badge.bad { color: var(--bad); background: var(--bad-bg); border-color: rgba(248,113,113,0.28); }
+    .badge.info { color: var(--info); background: var(--info-bg); border-color: rgba(147,197,253,0.28); }
+    .badge.black { background: #18181b; color: #e4e4e7; border-color: rgba(212,215,222,0.35); }
+    .badge.prive { background: linear-gradient(135deg, #27272f, #111115); color: #ffffff; border-color: rgba(255,255,255,0.45); }
+
+    /* Attention List */
+    .att-list { display: flex; flex-direction: column; gap: 8px; }
+    .att-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .att-item strong { font-size: 13px; display: block; }
+    .att-item span { font-size: 12px; color: var(--text-muted); }
+
+    /* Kanban */
+    .kanban-wrap {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(238px, 1fr));
+      gap: 11px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+    .kb-col {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .kb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 3px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .kb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.14s ease;
+    }
+    .kb-card:hover { border-color: var(--border-strong); }
+    .kb-title { font-size: 13px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+    .kb-meta { font-size: 11.5px; color: var(--text-muted); }
+    .kb-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+
+    /* Progress bar */
+    .prog { width: 100%; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
+    [data-theme="light"] .prog { background: rgba(15,23,42,0.1); }
+    .prog > i { display: block; height: 100%; background: var(--silver); border-radius: 999px; }
+
+    /* Product thumb */
+    .thumb {
+      width: 46px; height: 56px; border-radius: 9px; object-fit: cover;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 15px; color: var(--text-dim); flex-shrink: 0;
+    }
+
+    /* Switch */
+    .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12.5px; }
+    .switch input { width: 16px; height: 16px; accent-color: #d4d7de; }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .modal.modal-sm { max-width: 490px; }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 2;
+    }
+    .modal-head h3 { font-size: 16px; font-weight: 600; }
+    .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      position: sticky;
+      bottom: 0;
+    }
+    .calc-summary {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .calc-summary div span { display: block; font-size: 11px; color: var(--text-dim); }
+    .calc-summary div strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 10px 15px;
+      border-radius: 11px;
+      background: #1c1c24;
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f4f4f5;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .toast.ok { border-color: rgba(52,211,153,0.4); }
+    .toast.err { border-color: rgba(248,113,113,0.45); color: #fecaca; }
+
+    /* Spotlight Global Search */
+    .cmd-results { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+    .cmd-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .cmd-item:hover { border-color: var(--border-strong); }
+
+    /* Print Area */
+    #printArea { display: none; }
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .app-shell, .auth-screen, .modal-bg, .toast-wrap { display: none !important; }
+      #printArea {
+        display: block !important;
+        padding: 24px 32px;
+        font-family: 'Inter', sans-serif;
+        color: #111;
+      }
+      .p-box { border: 1px solid #d4d4d8; border-radius: 12px; padding: 20px 24px; max-width: 720px; margin: 0 auto; }
+      .p-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #18181b; padding-bottom: 14px; margin-bottom: 16px; }
+      .p-brand { display: flex; align-items: center; gap: 12px; }
+      .p-brand h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; color: #09090b; }
+      .p-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #ececef; font-size: 13px; }
+      .p-total { font-size: 16px; font-weight: 700; margin-top: 10px; }
+      .p-note { font-size: 11.5px; color: #52525b; margin-top: 14px; line-height: 1.5; }
+    }
+
+    /* Overlay sidebar mobile */
+    .side-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 35; }
+    .side-overlay.open { display: block; }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-even { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .topbar { padding: 10px 14px; }
+      .content { padding: 14px 14px 40px; }
+      .form-grid, .form-grid-3, .grid-3, .calc-summary { grid-template-columns: 1fr; }
+      .hide-sm { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tela de Login (Firebase Auth) -->
+  <div id="authScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./icon.svg" alt="HS" />
+        <h1>Hype Select</h1>
+        <p>Acesso administrativo protegido</p>
+      </div>
+      <div id="authErr" class="auth-err"></div>
+      <div id="authOk" class="auth-ok"></div>
+      <form id="loginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="fl" for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" required placeholder="seu@email.com" autocomplete="email" />
+        </div>
+        <div>
+          <label class="fl" for="loginPass">Senha</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;" id="loginBtn">Entrar no painel</button>
+      </form>
+      <button type="button" class="btn btn-sm" id="forgotPassBtn" style="width:100%;background:transparent;">Esqueci minha senha</button>
+    </div>
+  </div>
+
+  <div id="sideOverlay" class="side-overlay"></div>
+
+  <!-- Shell do Painel -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <img src="./icon.svg" alt="HS" />
+        <div>
+          <strong id="sideStoreName">Hype Select</strong>
+          <span>Painel operacional</span>
+        </div>
+      </div>
+      <nav class="nav-list" id="navList">
+        <button class="nav-btn active" data-view="dashboard">
+          <span class="nav-btn-left">Visão geral</span>
+          <span class="nav-badge" id="badgeAtt" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="pedidos">
+          <span class="nav-btn-left">Pedidos</span>
+        </button>
+        <button class="nav-btn" data-view="clientes">
+          <span class="nav-btn-left">Clientes e leads</span>
+          <span class="nav-badge" id="badgeLeads" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="hsclub">
+          <span class="nav-btn-left">HS Club e afiliados</span>
+        </button>
+        <button class="nav-btn" data-view="produtos">
+          <span class="nav-btn-left">Produtos e preço</span>
+        </button>
+        <button class="nav-btn" data-view="financeiro">
+          <span class="nav-btn-left">Financeiro</span>
+        </button>
+        <button class="nav-btn" data-view="config">
+          <span class="nav-btn-left">Configurações</span>
+        </button>
+      </nav>
+      <div class="side-footer">
+        <div class="conn-pill"><span class="conn-dot" id="connDot"></span><span id="connLabel">Modo local</span></div>
+        <a href="./index.html" target="_blank" class="btn btn-sm" style="width:100%;">Abrir vitrine pública</a>
+        <button type="button" class="btn btn-sm" id="logoutBtn" style="width:100%;display:none;">Sair da conta</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+          <h2 class="page-title" id="pageTitle">Visão geral</h2>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-sm" id="cmdOpenBtn" title="Busca global (Ctrl+K)">Buscar <span class="hide-sm" style="color:var(--text-dim);font-size:11px;">Ctrl+K</span></button>
+          <button class="btn btn-sm" id="themeBtn" title="Alternar tema">Tema</button>
+          <button class="btn btn-primary btn-sm" id="quickNewOrderBtn">+ Pedido</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="demoBanner" class="banner">
+          <span><strong>Modo demonstração local:</strong> configure suas chaves em <code>firebase-config.js</code> para sincronizar PC, tablet e iPhone em tempo real.</span>
+          <button class="btn btn-sm" id="bannerBackupBtn">Baixar backup JSON</button>
+        </div>
+        <div id="backupBanner" class="banner">
+          <span>Faz mais de 7 dias desde seu último backup local. Recomendamos baixar uma cópia de segurança.</span>
+          <button class="btn btn-sm" id="backupNowBtn">Baixar agora</button>
+        </div>
+
+        <!-- VIEW: DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="dashKpis"></div>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Atenção hoje</div>
+                  <div class="card-sub">Pendências operacionais para resolver em poucos minutos</div>
+                </div>
+                <button class="btn btn-sm btn-ok" id="releaseAllPtsBtn" style="display:none;">Liberar elegíveis</button>
+              </div>
+              <div class="att-list" id="attList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Funil de pedidos</div>
+                  <div class="card-sub">Pagamento integral antes da encomenda</div>
+                </div>
+              </div>
+              <div id="funnelBox"></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Entradas vs. saídas (6 meses)</div>
+                  <div class="card-sub">Fluxo realizado no caixa</div>
+                </div>
+              </div>
+              <div id="cashChartBox"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Mix de pagamentos</div>
+                  <div class="card-sub">Pedidos confirmados (Pix, espécie e cartão)</div>
+                </div>
+              </div>
+              <div id="payMixBox"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: PEDIDOS -->
+        <section class="view" id="view-pedidos">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="search" id="ordSearch" placeholder="Buscar cliente, peça ou código..." />
+              <select id="ordPayFilter">
+                <option value="">Todas as formas</option>
+                <option value="Pix">Pix</option>
+                <option value="Espécie">Espécie</option>
+                <option value="Cartão">Cartão</option>
+              </select>
+              <label class="switch"><input type="checkbox" id="ordShowCanceled" /> Mostrar cancelados</label>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-sm" id="ordModeKanban">Kanban</button>
+              <button class="btn btn-sm" id="ordModeTable">Tabela</button>
+              <button class="btn btn-primary btn-sm" id="newOrderBtn">+ Novo pedido</button>
+            </div>
+          </div>
+          <div id="ordersContainer"></div>
+        </section>
+
+        <!-- VIEW: CLIENTES E LEADS -->
+        <section class="view" id="view-clientes">
+          <div class="subtabs">
+            <button class="subtab active" data-ctab="crm">Clientes (CRM)</button>
+            <button class="subtab" data-ctab="leads">Leads da vitrine <span id="leadsTabCount"></span></button>
+          </div>
+          <div id="ctab-crm">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <input type="search" id="cliSearch" placeholder="Buscar nome ou WhatsApp..." />
+                <select id="cliNivelFilter">
+                  <option value="">Todos os níveis</option>
+                  <option value="Select">Select</option>
+                  <option value="Black">Black</option>
+                  <option value="Privé">Privé</option>
+                </select>
+                <select id="cliLgpdFilter">
+                  <option value="">LGPD: todos</option>
+                  <option value="sim">Autorizado</option>
+                  <option value="nao">Não autorizado</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-primary btn-sm" id="newClientBtn">+ Novo cliente</button>
+              </div>
+            </div>
+            <div id="clientsTableWrap"></div>
+          </div>
+          <div id="ctab-leads" style="display:none;">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <select id="leadStatusFilter">
+                  <option value="">Todos os status</option>
+                  <option value="novo">Novos</option>
+                  <option value="contatado">Contatados</option>
+                  <option value="convertido">Convertidos</option>
+                  <option value="arquivado">Arquivados</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-sm" id="newLeadBtn">+ Registrar lead manual</button>
+              </div>
+            </div>
+            <div id="leadsTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: HS CLUB E AFILIADOS -->
+        <section class="view" id="view-hsclub">
+          <div class="subtabs">
+            <button class="subtab active" data-htab="extrato">Extrato de pontos</button>
+            <button class="subtab" data-htab="afiliados">Afiliados</button>
+            <button class="subtab" data-htab="regras">Regras e resgates</button>
+          </div>
+          <div id="htab-extrato">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <select id="hsStatusFilter">
+                  <option value="">Todos os status</option>
+                  <option value="pendente">Pendente (carência)</option>
+                  <option value="disponivel">Disponível</option>
+                  <option value="resgate">Resgates</option>
+                  <option value="expirado">Expirados</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-ok btn-sm" id="hsReleaseBatchBtn">Liberar elegíveis</button>
+                <button class="btn btn-primary btn-sm" id="newHsMoveBtn">+ Lançar movimento</button>
+              </div>
+            </div>
+            <div id="hsTableWrap"></div>
+          </div>
+          <div id="htab-afiliados" style="display:none;">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <span class="card-sub">Afiliados são separados do HS Club. Uma venda com afiliado não acumula pontos de indicação.</span>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-primary btn-sm" id="newAffBtn">+ Novo afiliado</button>
+              </div>
+            </div>
+            <div id="affTableWrap"></div>
+          </div>
+          <div id="htab-regras" style="display:none;"></div>
+        </section>
+
+        <!-- VIEW: PRODUTOS E PRECIFICADOR -->
+        <section class="view" id="view-produtos">
+          <div class="subtabs">
+            <button class="subtab active" data-ptab="catalogo">Catálogo e vitrine</button>
+            <button class="subtab" data-ptab="precificador">Precificador inteligente</button>
+          </div>
+          <div id="ptab-catalogo">
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <input type="search" id="prodSearch" placeholder="Buscar peça ou SKU..." />
+                <select id="prodCatFilter">
+                  <option value="">Todas as categorias</option>
+                  <option value="Calçados">Calçados</option>
+                  <option value="Bolsas">Bolsas</option>
+                  <option value="Roupas">Roupas</option>
+                  <option value="Acessórios">Acessórios</option>
+                </select>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-primary btn-sm" id="newProdBtn">+ Novo produto</button>
+              </div>
+            </div>
+            <div id="prodTableWrap"></div>
+          </div>
+          <div id="ptab-precificador" style="display:none;"></div>
+        </section>
+
+        <!-- VIEW: FINANCEIRO -->
+        <section class="view" id="view-financeiro">
+          <div class="kpi-grid" id="finKpis"></div>
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <select id="finMonthFilter"></select>
+              <select id="finTypeFilter">
+                <option value="">Entradas e saídas</option>
+                <option value="entrada">Entradas</option>
+                <option value="saida">Saídas</option>
+              </select>
+              <select id="finStatusFilter">
+                <option value="">Todos status</option>
+                <option value="realizado">Realizado</option>
+                <option value="previsto">Previsto</option>
+              </select>
+              <select id="finCatFilter">
+                <option value="">Todas categorias</option>
+                <option value="Venda">Venda</option>
+                <option value="Fornecedor">Fornecedor</option>
+                <option value="Frete">Frete</option>
+                <option value="Embalagem">Embalagem</option>
+                <option value="Taxas">Taxas</option>
+                <option value="Impostos">Impostos</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Comissão Afiliado">Comissão Afiliado</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-sm" id="exportFinCsvBtn">Exportar CSV</button>
+              <button class="btn btn-primary btn-sm" id="newFinBtn">+ Lançamento</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div id="finTableWrap"></div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Saídas por categoria</div>
+                  <div class="card-sub">No filtro selecionado</div>
+                </div>
+              </div>
+              <div id="finCatChart"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CONFIGURAÇÕES -->
+        <section class="view" id="view-config"></section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Genérico -->
+  <div id="modalBg" class="modal-bg" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <div class="modal-head">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="btn btn-sm btn-icon" id="modalCloseBtn">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Busca Global (Ctrl+K) -->
+  <div id="cmdBg" class="modal-bg">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Busca rápida</h3>
+        <button class="btn btn-sm btn-icon" id="cmdCloseBtn">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="cmdInput" placeholder="Digite nome, WhatsApp, pedido ou SKU..." />
+        <div class="cmd-results" id="cmdResults"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <div id="printArea"></div>
+
+  <script src="./firebase-config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const DEMO_KEY = 'hs_v3_demo_db';
+    const BACKUP_META_KEY = 'hs_v3_last_backup';
+    const THEME_KEY = 'hs_v3_theme';
+
+    const STAGES = [
+      { key: 'interesse', label: 'Interesse' },
+      { key: 'pagamento_confirmado', label: 'Pagamento confirmado' },
+      { key: 'encomendado', label: 'Encomendado' },
+      { key: 'recebido', label: 'Recebido' },
+      { key: 'entregue', label: 'Entregue' },
+      { key: 'pos_venda', label: 'Pós-venda' }
+    ];
+    const STAGE_LABEL = Object.fromEntries(STAGES.map(s => [s.key, s.label]));
+    STAGE_LABEL.cancelado = 'Cancelado';
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const todayStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const monthStr = (dateStr) => String(dateStr || todayStr()).slice(0, 7);
+    const toDateStr = (v) => {
+      if (!v) return '';
+      if (typeof v === 'string') return v.slice(0, 10);
+      if (v.toDate) {
+        const d = v.toDate();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      if (v.seconds) {
+        const d = new Date(v.seconds * 1000);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      return '';
+    };
+    const addDays = (dateStr, days) => {
+      const base = dateStr ? new Date(`${dateStr.slice(0,10)}T12:00:00`) : new Date();
+      base.setDate(base.getDate() + Number(days || 0));
+      return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+    };
+    const addMonths = (dateStr, months) => {
+      const base = dateStr ? new Date(`${dateStr.slice(0,10)}T12:00:00`) : new Date();
+      base.setMonth(base.getMonth() + Number(months || 0));
+      return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+    };
+    const diffDays = (a, b) => {
+      const d1 = new Date(`${(a || todayStr()).slice(0,10)}T12:00:00`);
+      const d2 = new Date(`${(b || todayStr()).slice(0,10)}T12:00:00`);
+      return Math.round((d1 - d2) / 86400000);
+    };
+    const fmtDateBR = (s) => {
+      const clean = toDateStr(s);
+      if (!clean) return '—';
+      const [y, m, d] = clean.split('-');
+      return `${d}/${m}/${y}`;
+    };
+    const cleanPhone = (p) => {
+      const digits = String(p || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.startsWith('55') ? digits : `55${digits}`;
+    };
+    const openWa = (phone, text) => {
+      const p = cleanPhone(phone);
+      if (!p) { toast('WhatsApp não informado.', 'err'); return; }
+      window.open(`https://wa.me/${p}?text=${encodeURIComponent(text || '')}`, '_blank', 'noopener');
+    };
+
+    function toast(msg, type = 'ok') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3400);
+    }
+
+    // Estado global
+    const state = {
+      mode: 'demo', // 'firebase' | 'demo'
+      view: 'dashboard',
+      ordViewMode: 'kanban',
+      ctab: 'crm',
+      htab: 'extrato',
+      ptab: 'catalogo',
+      user: null,
+      configPublica: { ...(window.HS_DEFAULT_PUBLIC || {}) },
+      configPrivada: JSON.parse(JSON.stringify(window.HS_DEFAULT_PRIVATE || {})),
+      produtos: [],
+      pedidos: [],
+      clientes: [],
+      leads: [],
+      financeiro: [],
+      hs_movimentos: [],
+      afiliados: [],
+      atividades: [],
+      vitrineStats: {}
+    };
+
+    let fb = null; // { auth, db, authMod, fsMod, unsubs: [] }
+
+    // Seed inicial realista para modo demo (100% loja, peças originais/autorais, sem venda a prazo)
+    function buildDemoSeed() {
+      const today = todayStr();
+      const thisMonth = today.slice(0, 7);
+      const prev1 = addMonths(today, -1).slice(0, 7);
+      const prev2 = addMonths(today, -2).slice(0, 7);
+      return {
+        configPublica: { ...(window.HS_DEFAULT_PUBLIC || {}) },
+        configPrivada: JSON.parse(JSON.stringify(window.HS_DEFAULT_PRIVATE || {})),
+        produtos: [
+          {
+            id: 'p1', sku: 'HS-B01', nome: 'Bolsa Estruturada Couro Minimal', categoria: 'Bolsas',
+            material: 'Couro bovino legítimo com forro em sarja', acabamento: 'Ferragens níquel escovado',
+            medidas: '22 × 28 × 11 cm', cores: 'Preto fosco', tamanhos: 'Único',
+            disponibilidade: 'Pronta entrega', prazoDias: 0,
+            descricao: 'Silhueta estruturada minimalista com alça transversal removível.',
+            fotoUrl: '', custo: 310, frete: 45, embalagem: 25, precoCheio: 980, precoPix: 882, precoEspecie: 882,
+            parcelasMax: 10, visivel: true, destaque: true, ordem: 1, fornecedor: 'Ateliê Couro Sul'
+          },
+          {
+            id: 'p2', sku: 'HS-C01', nome: 'Tênis Urban Couro Off-White', categoria: 'Calçados',
+            material: 'Couro macio com sola costurada', acabamento: 'Palmilha anatômica',
+            medidas: 'Forma padrão BR', cores: 'Off-white / Cinza prata', tamanhos: '39, 40, 41, 42',
+            disponibilidade: 'Pronta entrega', prazoDias: 0,
+            descricao: 'Perfil limpo e atemporal focado em conforto.',
+            fotoUrl: '', custo: 260, frete: 40, embalagem: 20, precoCheio: 790, precoPix: 711, precoEspecie: 711,
+            parcelasMax: 10, visivel: true, destaque: true, ordem: 2, fornecedor: 'Polo Franca Autoral'
+          },
+          {
+            id: 'p3', sku: 'HS-A01', nome: 'Cinto Fivela Prata Escovada', categoria: 'Acessórios',
+            material: 'Couro vaqueta grão fechado', acabamento: 'Fivela zamak escovada',
+            medidas: 'Largura 3,2 cm', cores: 'Preto', tamanhos: '95, 100, 105, 110',
+            disponibilidade: 'Pronta entrega', prazoDias: 0,
+            descricao: 'Acabamento discreto para alfaiataria ou casual.',
+            fotoUrl: '', custo: 95, frete: 20, embalagem: 15, precoCheio: 340, precoPix: 306, precoEspecie: 306,
+            parcelasMax: 10, visivel: true, destaque: false, ordem: 3, fornecedor: 'Ateliê Couro Sul'
+          },
+          {
+            id: 'p4', sku: 'HS-R01', nome: 'Camisa Algodão Peruano Preta', categoria: 'Roupas',
+            material: '100% algodão peruano pima', acabamento: 'Gola estruturada e toque frio',
+            medidas: 'Modelagem slim', cores: 'Preto / Branco', tamanhos: 'P, M, G, GG',
+            disponibilidade: 'Sob encomenda', prazoDias: 18,
+            descricao: 'Malha densa de alta durabilidade.',
+            fotoUrl: '', custo: 110, frete: 25, embalagem: 15, precoCheio: 360, precoPix: 324, precoEspecie: 324,
+            parcelasMax: 10, visivel: true, destaque: false, ordem: 4, fornecedor: 'Confecção Lima'
+          },
+          {
+            id: 'p5', sku: 'HS-C02', nome: 'Loafer Clássico Couro Preto', categoria: 'Calçados',
+            material: 'Couro liso integral', acabamento: 'Solado laqueado antiderrapante',
+            medidas: 'Forma padrão BR', cores: 'Preto', tamanhos: '38, 39, 40, 41, 42, 43',
+            disponibilidade: 'Sob encomenda', prazoDias: 25,
+            descricao: 'Linha autoral de elegância silenciosa.',
+            fotoUrl: '', custo: 290, frete: 45, embalagem: 20, precoCheio: 890, precoPix: 801, precoEspecie: 801,
+            parcelasMax: 10, visivel: true, destaque: false, ordem: 5, fornecedor: 'Polo Franca Autoral'
+          },
+          {
+            id: 'p6', sku: 'HS-B02', nome: 'Bolsa Crossbody Compacta Grafite', categoria: 'Bolsas',
+            material: 'Couro texturizado', acabamento: 'Zíper metálico suave',
+            medidas: '15 × 22 × 7 cm', cores: 'Grafite / Preto', tamanhos: 'Único',
+            disponibilidade: 'Sob encomenda', prazoDias: 20,
+            descricao: 'Compacta para essenciais com visual sofisticado.',
+            fotoUrl: '', custo: 230, frete: 35, embalagem: 20, precoCheio: 720, precoPix: 648, precoEspecie: 648,
+            parcelasMax: 10, visivel: true, destaque: false, ordem: 6, fornecedor: 'Ateliê Couro Sul'
+          }
+        ],
+        clientes: [
+          { id: 'c1', nome: 'Camila Rocha', whatsapp: '91988112233', origem: 'Instagram', lgpd: true, obs: 'Prefere bolsas estruturadas em preto.', criadoEm: `${prev2}-10` },
+          { id: 'c2', nome: 'Rafael Mendes', whatsapp: '91987445566', origem: 'Indicação', lgpd: true, obs: 'Calça 41.', criadoEm: `${prev1}-04` },
+          { id: 'c3', nome: 'Beatriz Lima', whatsapp: '91982334455', origem: 'Vitrine', lgpd: true, obs: 'Interesse em novidades de verão.', criadoEm: `${thisMonth}-02` }
+        ],
+        leads: [
+          { id: 'l1', nome: 'Juliana Alves', whatsapp: '91991234567', interesse: 'Bolsas', observacao: 'Procura bolsa compacta preta.', lgpd: true, status: 'novo', origem: 'vitrine', criadoEm: today }
+        ],
+        afiliados: [
+          { id: 'a1', nome: 'Marina Castro', whatsapp: '91989990011', cupom: 'MARINA', comissaoPct: 6, pubAlert: true, obs: 'Criadora local — sinaliza #publi.' }
+        ],
+        pedidos: [
+          {
+            id: 'ord1', codigo: 'HS-101', data: `${prev1}-12`, clienteId: 'c1', produtoId: 'p1',
+            itemNome: 'Bolsa Estruturada Couro Minimal', tamanho: 'Único', etapa: 'entregue',
+            formaPagamento: 'Cartão', parcelas: 10, valorBruto: 980, desconto: 0,
+            taxaPct: 14.99, antecipacaoPct: 0, impostoPct: 6, custoTotal: 380,
+            pagoFornecedor: true, linkPagamento: '', rastreio: '', previsaoEntrega: `${prev1}-15`,
+            dataPagamento: `${prev1}-12`, dataEntrega: addDays(today, -12),
+            afiliadoId: '', finVendaId: 'f1', finCustoId: 'f2', hsPedidoId: 'hs1', obs: 'Entrega local realizada.'
+          },
+          {
+            id: 'ord2', codigo: 'HS-102', data: addDays(today, -4), clienteId: 'c2', produtoId: 'p2',
+            itemNome: 'Tênis Urban Couro Off-White', tamanho: '41', etapa: 'pagamento_confirmado',
+            formaPagamento: 'Pix', parcelas: 1, valorBruto: 711, desconto: 79,
+            taxaPct: 0, antecipacaoPct: 0, impostoPct: 6, custoTotal: 320,
+            pagoFornecedor: false, linkPagamento: '', rastreio: '', previsaoEntrega: addDays(today, 3),
+            dataPagamento: addDays(today, -4), dataEntrega: '',
+            afiliadoId: 'a1', finVendaId: 'f3', finCustoId: '', hsPedidoId: '', obs: 'Separar entrega em Ananindeua.'
+          },
+          {
+            id: 'ord3', codigo: 'HS-103', data: addDays(today, -1), clienteId: 'c3', produtoId: 'p5',
+            itemNome: 'Loafer Clássico Couro Preto', tamanho: '40', etapa: 'interesse',
+            formaPagamento: 'Pix', parcelas: 1, valorBruto: 801, desconto: 89,
+            taxaPct: 0, antecipacaoPct: 0, impostoPct: 6, custoTotal: 355,
+            pagoFornecedor: false, linkPagamento: '', rastreio: '', previsaoEntrega: addDays(today, 25),
+            dataPagamento: '', dataEntrega: '',
+            afiliadoId: '', finVendaId: '', finCustoId: '', hsPedidoId: '', obs: 'Aguardando confirmação integral.'
+          }
+        ],
+        financeiro: [
+          { id: 'f1', data: `${prev1}-12`, tipo: 'entrada', categoria: 'Venda', descricao: 'Pedido HS-101 · Camila Rocha (Cartão 10x)', valorBruto: 980, taxas: 205.70, valorLiquido: 774.30, status: 'realizado', pedidoId: 'ord1' },
+          { id: 'f2', data: `${prev1}-13`, tipo: 'saida', categoria: 'Fornecedor', descricao: 'Custo peça HS-101 · Ateliê Couro Sul', valorBruto: 380, taxas: 0, valorLiquido: 380, status: 'realizado', pedidoId: 'ord1' },
+          { id: 'f3', data: addDays(today, -4), tipo: 'entrada', categoria: 'Venda', descricao: 'Pedido HS-102 · Rafael Mendes (Pix)', valorBruto: 711, taxas: 42.66, valorLiquido: 668.34, status: 'realizado', pedidoId: 'ord2' },
+          { id: 'f4', data: `${thisMonth}-01`, tipo: 'saida', categoria: 'Embalagem', descricao: 'Lote caixas e papel seda preto/prata', valorBruto: 140, taxas: 0, valorLiquido: 140, status: 'realizado', pedidoId: '' }
+        ],
+        hs_movimentos: [
+          {
+            id: 'hs1', data: addDays(today, -12), clienteId: 'c1', pedidoId: 'ord1',
+            tipo: 'compra', pontos: 98, dataLiberacao: addDays(today, -5), validade: addMonths(today, 11),
+            liberado: false, descricao: 'Compra confirmada Pedido HS-101'
+          },
+          {
+            id: 'hs2', data: `${prev2}-15`, clienteId: 'c1', pedidoId: '',
+            tipo: 'ajuste', pontos: 30, dataLiberacao: `${prev2}-15`, validade: addMonths(today, 10),
+            liberado: true, descricao: 'Bônus boas-vindas fundadores HS Club'
+          }
+        ],
+        vitrineStats: { p1: 14, p2: 19, p3: 5, p4: 7, p5: 9, p6: 6 },
+        atividades: [
+          { id: 'at1', data: new Date().toISOString(), texto: 'Ambiente demonstração pronto com pagamento integral (Pix, Espécie e Cartão 10x).' }
+        ]
+      };
+    }
+
+    function persistDemo() {
+      if (state.mode !== 'demo') return;
+      const payload = {
+        configPublica: state.configPublica,
+        configPrivada: state.configPrivada,
+        produtos: state.produtos,
+        pedidos: state.pedidos,
+        clientes: state.clientes,
+        leads: state.leads,
+        financeiro: state.financeiro,
+        hs_movimentos: state.hs_movimentos,
+        afiliados: state.afiliados,
+        atividades: state.atividades.slice(0, 40),
+        vitrineStats: state.vitrineStats
+      };
+      localStorage.setItem(DEMO_KEY, JSON.stringify(payload));
+    }
+
+    function stripPrivateProduct(p) {
+      return {
+        sku: p.sku || '',
+        nome: p.nome || '',
+        categoria: p.categoria || 'Acessórios',
+        material: p.material || '',
+        acabamento: p.acabamento || '',
+        medidas: p.medidas || '',
+        cores: p.cores || '',
+        tamanhos: p.tamanhos || '',
+        disponibilidade: p.disponibilidade || 'Sob encomenda',
+        prazoDias: Number(p.prazoDias || 0),
+        descricao: p.descricao || '',
+        fotoUrl: p.fotoUrl || '',
+        precoCheio: Number(p.precoCheio || 0),
+        precoPix: Number(p.precoPix || 0),
+        precoEspecie: Number(p.precoEspecie || 0),
+        parcelasMax: Number(p.parcelasMax || state.configPublica.parcelasMax || 10),
+        visivel: p.visivel !== false,
+        destaque: Boolean(p.destaque),
+        ordem: Number(p.ordem || 99),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    async function dbSet(col, id, data) {
+      if (state.mode === 'firebase') {
+        const { doc, setDoc } = fb.fsMod;
+        await setDoc(doc(fb.db, col, id), data, { merge: false });
+      } else {
+        const arr = state[col];
+        if (Array.isArray(arr)) {
+          const i = arr.findIndex(x => x.id === id);
+          const item = { id, ...data };
+          if (i >= 0) arr[i] = item; else arr.unshift(item);
+        } else if (col === 'config_publica') {
+          state.configPublica = { ...data };
+        } else if (col === 'config_privada') {
+          state.configPrivada = { ...data };
+        }
+        persistDemo();
+      }
+    }
+
+    async function dbDelete(col, id) {
+      if (state.mode === 'firebase') {
+        const { doc, deleteDoc } = fb.fsMod;
+        await deleteDoc(doc(fb.db, col, id));
+      } else {
+        if (Array.isArray(state[col])) {
+          state[col] = state[col].filter(x => x.id !== id);
+        }
+        persistDemo();
+      }
+    }
+
+    async function syncVitrineProduct(id, prodData) {
+      if (state.mode === 'firebase') {
+        const { doc, setDoc, getDoc } = fb.fsMod;
+        if (prodData.visivel !== false) {
+          await setDoc(doc(fb.db, 'vitrine', id), stripPrivateProduct(prodData));
+          const statsRef = doc(fb.db, 'vitrine_stats', id);
+          const snap = await getDoc(statsRef);
+          if (!snap.exists()) {
+            await setDoc(statsRef, { cliques: 0, ultimoClique: null });
+          }
+        } else {
+          await setDoc(doc(fb.db, 'vitrine', id), { visivel: false, updatedAt: new Date().toISOString() }, { merge: true });
+        }
+      } else {
+        state.vitrineStats = state.vitrineStats || {};
+        if (state.vitrineStats[id] == null) state.vitrineStats[id] = 0;
+        persistDemo();
+      }
+    }
+
+    async function logActivity(texto) {
+      const id = uid('at');
+      const item = { id, data: new Date().toISOString(), texto };
+      state.atividades.unshift(item);
+      state.atividades = state.atividades.slice(0, 40);
+      if (state.mode === 'firebase') {
+        try {
+          const { doc, setDoc } = fb.fsMod;
+          await setDoc(doc(fb.db, 'atividades', id), { data: item.data, texto });
+        } catch (_) {}
+      } else {
+        persistDemo();
+      }
+    }
+
+    // Helpers de cálculo financeiro & pagamento integral
+    function getTaxaPagamentoPct(forma, parcelas) {
+      const priv = state.configPrivada;
+      if (forma === 'Pix') return Number(priv.taxaPixPct || 0);
+      if (forma === 'Espécie') return Number(priv.taxaEspeciePct || 0);
+      const key = String(parcelas || 1);
+      return Number((priv.taxasCartao && priv.taxasCartao[key]) ?? 0);
+    }
+
+    function calcOrderFinancials(o) {
+      const bruto = Number(o.valorBruto || 0);
+      const taxaPct = Number(o.taxaPct ?? getTaxaPagamentoPct(o.formaPagamento, o.parcelas));
+      const antPct = Number(o.antecipacaoPct || 0);
+      const impPct = Number(o.impostoPct ?? state.configPrivada.impostoPct ?? 0);
+      const taxaRS = bruto * (taxaPct + antPct) / 100;
+      const impRS = bruto * impPct / 100;
+      const liquido = bruto - taxaRS - impRS;
+      const custo = Number(o.custoTotal || 0);
+      const lucro = liquido - custo;
+      const margem = bruto > 0 ? (lucro / bruto) * 100 : 0;
+      return { bruto, taxaRS, impRS, totalDeducoes: taxaRS + impRS, liquido, custo, lucro, margem };
+    }
+
+    // HS Club: Nível (12 meses de pontos ganhos) SEPARADO do saldo resgatável!
+    function getMoveStatus(m) {
+      if (Number(m.pontos) < 0) return 'resgate';
+      const today = todayStr();
+      const val = toDateStr(m.validade);
+      if (val && val < today) return 'expirado';
+      const lib = toDateStr(m.dataLiberacao);
+      if (m.liberado || (lib && lib <= today && m.liberado === true)) return 'disponivel';
+      return 'pendente';
+    }
+    function isEligibleToRelease(m) {
+      if (Number(m.pontos) <= 0 || m.liberado) return false;
+      const today = todayStr();
+      const lib = toDateStr(m.dataLiberacao);
+      const val = toDateStr(m.validade);
+      return Boolean(lib && lib <= today && (!val || val >= today));
+    }
+
+    function getClientMetrics(clienteId) {
+      const today = todayStr();
+      const cut12 = addMonths(today, -12);
+      const priv = state.configPrivada;
+      const blackMin = Number(priv.hsLimiarBlack || 150);
+      const priveMin = Number(priv.hsLimiarPrive || 400);
+
+      const moves = state.hs_movimentos.filter(m => m.clienteId === clienteId);
+      let pts12m = 0;
+      let saldoDisp = 0;
+      let saldoPend = 0;
+      let totalResgatado = 0;
+
+      for (const m of moves) {
+        const pts = Number(m.pontos || 0);
+        const dt = toDateStr(m.data);
+        const val = toDateStr(m.validade);
+        if (pts > 0) {
+          if (dt >= cut12) pts12m += pts;
+          if (!val || val >= today) {
+            if (m.liberado) saldoDisp += pts;
+            else saldoPend += pts;
+          }
+        } else {
+          totalResgatado += Math.abs(pts);
+        }
+      }
+      // Saldo resgatável considera pontos liberados válidos menos resgates já efetuados
+      const saldoReal = Math.max(0, saldoDisp - totalResgatado);
+
+      let nivel = 'Select';
+      let proxNivel = 'Black';
+      let meta = blackMin;
+      let falta = Math.max(0, blackMin - pts12m);
+      let pct = Math.min(100, (pts12m / Math.max(1, blackMin)) * 100);
+      if (pts12m >= priveMin) {
+        nivel = 'Privé'; proxNivel = ''; meta = priveMin; falta = 0; pct = 100;
+      } else if (pts12m >= blackMin) {
+        nivel = 'Black'; proxNivel = 'Privé'; meta = priveMin; falta = Math.max(0, priveMin - pts12m);
+        pct = Math.min(100, ((pts12m - blackMin) / Math.max(1, priveMin - blackMin)) * 100);
+      }
+
+      const cliOrders = state.pedidos.filter(o => o.clienteId === clienteId && o.etapa !== 'interesse' && o.etapa !== 'cancelado');
+      const totalComprado12m = cliOrders
+        .filter(o => (toDateStr(o.dataPagamento) || toDateStr(o.data)) >= cut12)
+        .reduce((s, o) => s + Number(o.valorBruto || 0), 0);
+      const lastOrder = cliOrders.sort((a, b) => (b.data || '').localeCompare(a.data || ''))[0];
+
+      return { pts12m, saldoReal, saldoPend, totalResgatado, nivel, proxNivel, meta, falta, pct, totalComprado12m, lastDate: lastOrder?.data || '', qtdPedidos: cliOrders.length };
+    }
+
+    function getOrderClientName(o) {
+      const c = state.clientes.find(x => x.id === o.clienteId);
+      return c ? c.nome : (o.clienteNomeAvulso || 'Cliente');
+    }
+    function getOrderClientPhone(o) {
+      const c = state.clientes.find(x => x.id === o.clienteId);
+      return c ? c.whatsapp : '';
+    }
+
+    function buildWhatsAppMsg(templateKey, vars) {
+      let tpl = (state.configPrivada.templatesWhatsApp || {})[templateKey] || '';
+      if (!tpl) return `Olá, ${vars.cliente || ''}! Sobre seu pedido ${vars.pedido || ''} (${vars.peca || ''}).`;
+      Object.entries(vars).forEach(([k, v]) => {
+        tpl = tpl.replaceAll(`{${k}}`, v ?? '');
+      });
+      return tpl;
+    }
+
+    function openOrderWhatsApp(o) {
+      const cli = state.clientes.find(c => c.id === o.clienteId);
+      const m = cli ? getClientMetrics(cli.id) : { saldoReal: 0, nivel: 'Select' };
+      const prod = state.produtos.find(p => p.id === o.produtoId);
+      const cheia = prod ? Number(prod.precoCheio) : Number(o.valorBruto);
+      const pix = prod ? Number(prod.precoPix) : Number(o.valorBruto);
+      const parcelas = Number(o.parcelas || state.configPublica.parcelasMax || 10);
+      const formaTxt = o.formaPagamento === 'Cartão' ? `Cartão ${parcelas}x sem juros` : o.formaPagamento;
+      const tplKey = o.etapa === 'cancelado' ? 'interesse' : o.etapa;
+      const msg = buildWhatsAppMsg(tplKey, {
+        cliente: cli ? cli.nome.split(' ')[0] : 'tudo bem',
+        peca: o.itemNome,
+        pedido: o.codigo || o.id,
+        preco_pix: brl(pix),
+        preco_cheio: brl(cheia),
+        parcelas: parcelas,
+        valor_parcela: brl(cheia / parcelas),
+        link_pagamento: o.linkPagamento ? `Link para pagamento: ${o.linkPagamento}\n` : '',
+        valor_pago: brl(o.valorBruto),
+        forma_pagamento: formaTxt,
+        previsao: fmtDateBR(o.previsaoEntrega),
+        pontos_saldo: m.saldoReal,
+        nivel: m.nivel,
+        pts_stories: state.configPrivada.hsPtsStories || 15
+      });
+      openWa(cli ? cli.whatsapp : '', msg);
+    }
+
+    // Cálculo global de Caixa Disponível vs Comprometido
+    function getCaixaSnapshot() {
+      const realizadasEntradas = state.financeiro
+        .filter(f => f.status === 'realizado' && f.tipo === 'entrada')
+        .reduce((s, f) => s + Number(f.valorLiquido || 0), 0);
+      const realizadasSaidas = state.financeiro
+        .filter(f => f.status === 'realizado' && f.tipo === 'saida')
+        .reduce((s, f) => s + Number(f.valorLiquido || 0), 0);
+      const saldoCaixa = realizadasEntradas - realizadasSaidas;
+
+      // Comprometido: pedidos já pagos pelo cliente integralmente cujo fornecedor ainda NÃO foi pago
+      const comprometido = state.pedidos
+        .filter(o => ['pagamento_confirmado', 'encomendado', 'recebido'].includes(o.etapa) && !o.pagoFornecedor && !o.finCustoId)
+        .reduce((s, o) => s + Number(o.custoTotal || 0), 0);
+
+      // Soma também comissões de afiliados elegíveis não pagas
+      const affPend = getAffiliatePendingTotal();
+      return { saldoCaixa, comprometido: comprometido + affPend, disponivelLivre: saldoCaixa - (comprometido + affPend), comprometidoFornecedor: comprometido, comissoesPend: affPend };
+    }
+
+    function getAffiliateOrders(affId) {
+      return state.pedidos.filter(o => o.afiliadoId === affId && !['interesse', 'cancelado'].includes(o.etapa));
+    }
+    function getAffiliateStats(aff) {
+      const today = todayStr();
+      const carencia = Number(state.configPrivada.hsCarenciaDias || 7);
+      const pct = Number(aff.comissaoPct || 0);
+      const ords = getAffiliateOrders(aff.id);
+      let elegivel = 0, pendente = 0, pago = 0;
+      const elegiveisList = [];
+      for (const o of ords) {
+        const com = Number(o.valorBruto || 0) * pct / 100;
+        if (o.comissaoPaga) { pago += com; continue; }
+        if (o.dataEntrega && addDays(o.dataEntrega, carencia) <= today) {
+          elegivel += com;
+          elegiveisList.push({ o, com });
+        } else {
+          pendente += com;
+        }
+      }
+      return { qtd: ords.length, vendas: ords.reduce((s, o) => s + Number(o.valorBruto || 0), 0), elegivel, pendente, pago, elegiveisList };
+    }
+    function getAffiliatePendingTotal() {
+      return state.afiliados.reduce((s, a) => s + getAffiliateStats(a).elegivel, 0);
+    }
+
+    // ============ NAVIGATION & SHELL ============
+    const VIEW_TITLES = {
+      dashboard: 'Visão geral',
+      pedidos: 'Pedidos',
+      clientes: 'Clientes e leads',
+      hsclub: 'HS Club e afiliados',
+      produtos: 'Produtos e precificador',
+      financeiro: 'Financeiro',
+      config: 'Configurações e backup'
+    };
+
+    function switchView(v) {
+      state.view = v;
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(`view-${v}`);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('#navList .nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-view') === v));
+      document.getElementById('pageTitle').textContent = VIEW_TITLES[v] || 'Painel';
+      closeSidebar();
+      renderCurrent();
+    }
+
+    function openSidebar() {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('sideOverlay').classList.add('open');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sideOverlay').classList.remove('open');
+    }
+
+    document.getElementById('menuToggle').addEventListener('click', openSidebar);
+    document.getElementById('sideOverlay').addEventListener('click', closeSidebar);
+    document.getElementById('navList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-btn');
+      if (btn) switchView(btn.getAttribute('data-view'));
+    });
+
+    // Subtabs
+    document.querySelectorAll('[data-ctab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ctab = btn.getAttribute('data-ctab');
+        document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('ctab-crm').style.display = state.ctab === 'crm' ? 'block' : 'none';
+        document.getElementById('ctab-leads').style.display = state.ctab === 'leads' ? 'block' : 'none';
+        renderClientes();
+      });
+    });
+    document.querySelectorAll('[data-htab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.htab = btn.getAttribute('data-htab');
+        document.querySelectorAll('[data-htab]').forEach(b => b.classList.toggle('active', b === btn));
+        ['extrato', 'afiliados', 'regras'].forEach(t => {
+          document.getElementById(`htab-${t}`).style.display = state.htab === t ? 'block' : 'none';
+        });
+        renderHsClub();
+      });
+    });
+    document.querySelectorAll('[data-ptab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ptab = btn.getAttribute('data-ptab');
+        document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('ptab-catalogo').style.display = state.ptab === 'catalogo' ? 'block' : 'none';
+        document.getElementById('ptab-precificador').style.display = state.ptab === 'precificador' ? 'block' : 'none';
+        renderProdutos();
+      });
+    });
+
+    // Modal helpers
+    function openModal(title, bodyHtml, footHtml = '', small = false) {
+      document.getElementById('modalBox').classList.toggle('modal-sm', small);
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFoot').innerHTML = footHtml;
+      document.getElementById('modalBg').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modalBg').classList.remove('open');
+    }
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBg').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBg') closeModal();
+    });
+
+    // Theme
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem(THEME_KEY, t);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // Badges e render dispatcher
+    function updateBadges() {
+      document.getElementById('sideStoreName').textContent = state.configPublica.nomeLoja || 'Hype Select';
+      const newLeads = state.leads.filter(l => l.status === 'novo').length;
+      const bLeads = document.getElementById('badgeLeads');
+      bLeads.textContent = newLeads;
+      bLeads.style.display = newLeads > 0 ? 'inline-block' : 'none';
+      document.getElementById('leadsTabCount').textContent = newLeads > 0 ? `(${newLeads})` : '';
+
+      const attCount = buildAttentionItems().length;
+      const bAtt = document.getElementById('badgeAtt');
+      bAtt.textContent = attCount;
+      bAtt.style.display = attCount > 0 ? 'inline-block' : 'none';
+
+      // Demo & backup banners
+      const isDemo = state.mode === 'demo';
+      document.getElementById('demoBanner').classList.toggle('show', isDemo);
+      const lastBkp = localStorage.getItem(BACKUP_META_KEY);
+      const needBkp = isDemo && (!lastBkp || diffDays(todayStr(), lastBkp) >= 7);
+      document.getElementById('backupBanner').classList.toggle('show', needBkp);
+
+      document.getElementById('connDot').classList.toggle('online', !isDemo);
+      document.getElementById('connLabel').textContent = isDemo ? 'Modo demonstração local' : 'Nuvem Firebase ativa';
+      document.getElementById('logoutBtn').style.display = !isDemo ? 'inline-flex' : 'none';
+    }
+
+    function renderCurrent() {
+      updateBadges();
+      if (state.view === 'dashboard') renderDashboard();
+      else if (state.view === 'pedidos') renderPedidos();
+      else if (state.view === 'clientes') renderClientes();
+      else if (state.view === 'hsclub') renderHsClub();
+      else if (state.view === 'produtos') renderProdutos();
+      else if (state.view === 'financeiro') renderFinanceiro();
+      else if (state.view === 'config') renderConfig();
+    }
+
+    // ============ ATTENTION ITEMS ============
+    function buildAttentionItems() {
+      const today = todayStr();
+      const items = [];
+      state.leads.filter(l => l.status === 'novo').forEach(l => {
+        items.push({
+          kind: 'lead', title: `Novo lead: ${l.nome}`,
+          sub: `Interesse em ${l.interesse} · ${l.whatsapp}`,
+          btn: 'Ver leads', action: () => { state.ctab = 'leads'; switchView('clientes'); }
+        });
+      });
+      state.pedidos.filter(o => o.etapa === 'pagamento_confirmado').forEach(o => {
+        items.push({
+          kind: 'order', title: `Encomendar / separar ${o.codigo}: ${o.itemNome}`,
+          sub: `Pago integral (${o.formaPagamento}) · ${getOrderClientName(o)}`,
+          btn: 'Abrir pedido', action: () => openOrderModal(o.id)
+        });
+      });
+      state.pedidos.filter(o => ['encomendado', 'recebido'].includes(o.etapa) && o.previsaoEntrega && diffDays(o.previsaoEntrega, today) <= 3).forEach(o => {
+        const d = diffDays(o.previsaoEntrega, today);
+        items.push({
+          kind: 'prazo', title: d < 0 ? `Prazo vencido: ${o.codigo}` : `Entrega próxima (${d}d): ${o.codigo}`,
+          sub: `${o.itemNome} · Previsão ${fmtDateBR(o.previsaoEntrega)}`,
+          btn: 'Abrir', action: () => openOrderModal(o.id)
+        });
+      });
+      const elig = state.hs_movimentos.filter(isEligibleToRelease);
+      if (elig.length > 0) {
+        items.push({
+          kind: 'hs', title: `${elig.length} crédito(s) HS Club prontos para liberar`,
+          sub: 'Carência de 7 dias pós-entrega concluída.',
+          btn: 'Liberar', action: () => releaseAllEligiblePoints()
+        });
+      }
+      state.hs_movimentos.filter(m => Number(m.pontos) > 0 && m.liberado && m.validade && diffDays(toDateStr(m.validade), today) >= 0 && diffDays(toDateStr(m.validade), today) <= 30).forEach(m => {
+        const c = state.clientes.find(x => x.id === m.clienteId);
+        items.push({
+          kind: 'exp', title: `${m.pontos} pts vencem em ${diffDays(toDateStr(m.validade), today)}d`,
+          sub: `${c ? c.nome : 'Cliente'} · Validade ${fmtDateBR(m.validade)}`,
+          btn: 'Avisar', action: () => {
+            if (c) openWa(c.whatsapp, `Olá, ${c.nome.split(' ')[0]}! Você tem ${m.pontos} pontos no HS Club que vencem em ${fmtDateBR(m.validade)}. Quer consultar os benefícios disponíveis?`);
+          }
+        });
+      });
+      state.clientes.forEach(c => {
+        const m = getClientMetrics(c.id);
+        if (m.proxNivel && m.falta > 0 && m.falta <= 50 && m.pts12m > 0) {
+          items.push({
+            kind: 'tier', title: `${c.nome} está a ${m.falta} pts do ${m.proxNivel}`,
+            sub: `Nível atual: ${m.nivel} (${m.pts12m} pts em 12m)`,
+            btn: 'Ver cliente', action: () => openClientDetail(c.id)
+          });
+        }
+      });
+      state.afiliados.forEach(a => {
+        const st = getAffiliateStats(a);
+        if (st.elegivel > 0) {
+          items.push({
+            kind: 'aff', title: `Comissão elegível: ${a.nome} (${brl(st.elegivel)})`,
+            sub: `${st.elegiveisList.length} venda(s) com mais de ${state.configPrivada.hsCarenciaDias || 7} dias da entrega.`,
+            btn: 'Afiliados', action: () => { state.htab = 'afiliados'; switchView('hsclub'); }
+          });
+        }
+      });
+      return items;
+    }
+
+    async function releaseAllEligiblePoints() {
+      const elig = state.hs_movimentos.filter(isEligibleToRelease);
+      if (!elig.length) { toast('Nenhum ponto elegível no momento.', 'ok'); return; }
+      for (const m of elig) {
+        const updated = { ...m, liberado: true };
+        delete updated.id;
+        await dbSet('hs_movimentos', m.id, updated);
+      }
+      await logActivity(`Liberados ${elig.length} créditos HS Club em lote.`);
+      toast(`${elig.length} crédito(s) liberado(s) no HS Club!`);
+      renderCurrent();
+    }
+
+    // ============ DASHBOARD ============
+    function renderDashboard() {
+      const thisMonth = todayStr().slice(0, 7);
+      const validOrdersMonth = state.pedidos.filter(o => !['interesse', 'cancelado'].includes(o.etapa) && monthStr(o.dataPagamento || o.data) === thisMonth);
+      const faturamentoMes = validOrdersMonth.reduce((s, o) => s + Number(o.valorBruto || 0), 0);
+      const lucroMes = validOrdersMonth.reduce((s, o) => s + calcOrderFinancials(o).lucro, 0);
+      const ticket = validOrdersMonth.length ? faturamentoMes / validOrdersMonth.length : 0;
+      const ativos = state.pedidos.filter(o => ['pagamento_confirmado', 'encomendado', 'recebido'].includes(o.etapa)).length;
+      const caixa = getCaixaSnapshot();
+      const meta = Number(state.configPrivada.metaMensal || 0);
+      const metaPct = meta > 0 ? Math.min(100, Math.round((faturamentoMes / meta) * 100)) : 0;
+
+      document.getElementById('dashKpis').innerHTML = `
+        <div class="kpi">
+          <div class="kpi-label"><span>Faturamento do mês</span><span>${metaPct}% da meta</span></div>
+          <div class="kpi-val">${brl(faturamentoMes)}</div>
+          <div class="prog"><i style="width:${metaPct}%"></i></div>
+          <div class="kpi-hint">${validOrdersMonth.length} pedido(s) · Ticket médio ${brl(ticket)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>Lucro líquido estimado</span></div>
+          <div class="kpi-val ${lucroMes >= 0 ? 'kpi-ok' : 'kpi-bad'}">${brl(lucroMes)}</div>
+          <div class="kpi-hint">Pós-taxas, imposto e custo real</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>Caixa disponível livre</span></div>
+          <div class="kpi-val ${caixa.disponivelLivre >= 0 ? 'kpi-ok' : 'kpi-bad'}">${brl(caixa.disponivelLivre)}</div>
+          <div class="kpi-hint">Saldo total em conta: ${brl(caixa.saldoCaixa)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span>Caixa comprometido</span></div>
+          <div class="kpi-val kpi-warn">${brl(caixa.comprometido)}</div>
+          <div class="kpi-hint">${ativos} ativo(s) · Fornec. ${brl(caixa.comprometidoFornecedor)} · Afil. ${brl(caixa.comissoesPend)}</div>
+        </div>
+      `;
+
+      const eligCount = state.hs_movimentos.filter(isEligibleToRelease).length;
+      const relBtn = document.getElementById('releaseAllPtsBtn');
+      relBtn.style.display = eligCount > 0 ? 'inline-flex' : 'none';
+      relBtn.onclick = releaseAllEligiblePoints;
+
+      const attItems = buildAttentionItems();
+      const attEl = document.getElementById('attList');
+      if (!attItems.length) {
+        attEl.innerHTML = `<div class="att-item"><div><strong>Tudo em dia</strong><span>Nenhuma pendência operacional agora.</span></div></div>`;
+      } else {
+        attEl.innerHTML = attItems.slice(0, 8).map((it, i) => `
+          <div class="att-item">
+            <div><strong>${esc(it.title)}</strong><span>${esc(it.sub)}</span></div>
+            <button class="btn btn-sm" data-att="${i}">${esc(it.btn)}</button>
+          </div>
+        `).join('');
+        attEl.querySelectorAll('[data-att]').forEach(btn => {
+          btn.addEventListener('click', () => attItems[Number(btn.getAttribute('data-att'))].action());
+        });
+      }
+
+      // Funnel
+      const maxQtd = Math.max(1, ...STAGES.map(s => state.pedidos.filter(o => o.etapa === s.key).length));
+      document.getElementById('funnelBox').innerHTML = STAGES.map(s => {
+        const list = state.pedidos.filter(o => o.etapa === s.key);
+        const tot = list.reduce((acc, o) => acc + Number(o.valorBruto || 0), 0);
+        const w = Math.max(4, Math.round((list.length / maxQtd) * 100));
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+              <span>${esc(s.label)}</span>
+              <span style="color:var(--text-muted);">${list.length} · ${brl(tot)}</span>
+            </div>
+            <div class="prog"><i style="width:${list.length ? w : 0}%;${s.key==='pagamento_confirmado'?'background:var(--ok);':''}"></i></div>
+          </div>
+        `;
+      }).join('');
+
+      // Cash SVG Chart (6 months)
+      const months = [];
+      for (let i = 5; i >= 0; i--) months.push(addMonths(todayStr(), -i).slice(0, 7));
+      const series = months.map(m => ({
+        m, label: m.slice(5) + '/' + m.slice(2, 4),
+        ent: state.financeiro.filter(f => f.status === 'realizado' && f.tipo === 'entrada' && monthStr(f.data) === m).reduce((s, f) => s + Number(f.valorLiquido || 0), 0),
+        sai: state.financeiro.filter(f => f.status === 'realizado' && f.tipo === 'saida' && monthStr(f.data) === m).reduce((s, f) => s + Number(f.valorLiquido || 0), 0)
+      }));
+      const maxVal = Math.max(100, ...series.flatMap(x => [x.ent, x.sai]));
+      const bars = series.map((x, idx) => {
+        const xBase = 24 + idx * 78;
+        const hEnt = Math.round((x.ent / maxVal) * 120);
+        const hSai = Math.round((x.sai / maxVal) * 120);
+        return `
+          <rect x="${xBase}" y="${138 - hEnt}" width="22" height="${hEnt}" rx="4" fill="#34d399" opacity="0.88"><title>${x.label} Entradas: ${brl(x.ent)}</title></rect>
+          <rect x="${xBase + 26}" y="${138 - hSai}" width="22" height="${hSai}" rx="4" fill="#a1a1aa" opacity="0.65"><title>${x.label} Saídas: ${brl(x.sai)}</title></rect>
+          <text x="${xBase + 24}" y="158" text-anchor="middle" fill="currentColor" opacity="0.55" font-size="11">${x.label}</text>
+        `;
+      }).join('');
+      document.getElementById('cashChartBox').innerHTML = `
+        <svg viewBox="0 0 500 172" style="width:100%;height:auto;display:block;">
+          <line x1="16" y1="138" x2="484" y2="138" stroke="currentColor" stroke-opacity="0.14" />
+          ${bars}
+        </svg>
+        <div style="display:flex;gap:16px;font-size:12px;color:var(--text-muted);margin-top:6px;">
+          <span><i style="display:inline-block;width:9px;height:9px;background:#34d399;border-radius:2px;margin-right:5px;"></i>Entradas líquidas</span>
+          <span><i style="display:inline-block;width:9px;height:9px;background:#a1a1aa;border-radius:2px;margin-right:5px;"></i>Saídas realizadas</span>
+        </div>
+      `;
+
+      // Payment Mix
+      const confirmed = state.pedidos.filter(o => !['interesse', 'cancelado'].includes(o.etapa));
+      const totalC = confirmed.reduce((s, o) => s + Number(o.valorBruto || 0), 0) || 1;
+      const mix = ['Pix', 'Espécie', 'Cartão'].map(f => {
+        const list = confirmed.filter(o => o.formaPagamento === f);
+        const val = list.reduce((s, o) => s + Number(o.valorBruto || 0), 0);
+        return { f, qtd: list.length, val, pct: Math.round((val / totalC) * 100) };
+      });
+      document.getElementById('payMixBox').innerHTML = mix.map(x => `
+        <div style="margin-bottom:13px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+            <strong>${x.f}</strong>
+            <span style="color:var(--text-muted);">${x.qtd} pedido(s) · ${brl(x.val)} (${x.pct}%)</span>
+          </div>
+          <div class="prog"><i style="width:${x.pct}%;background:${x.f==='Pix'?'#34d399':(x.f==='Espécie'?'#d4d7de':'#93c5fd')};"></i></div>
+        </div>
+      `).join('');
+    }
+
+    // ============ PEDIDOS ============
+    document.getElementById('ordModeKanban').addEventListener('click', () => { state.ordViewMode = 'kanban'; renderPedidos(); });
+    document.getElementById('ordModeTable').addEventListener('click', () => { state.ordViewMode = 'table'; renderPedidos(); });
+    ['ordSearch', 'ordPayFilter', 'ordShowCanceled'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderPedidos);
+      document.getElementById(id).addEventListener('change', renderPedidos);
+    });
+    document.getElementById('newOrderBtn').addEventListener('click', () => openOrderModal(null));
+    document.getElementById('quickNewOrderBtn').addEventListener('click', () => openOrderModal(null));
+
+    function getFilteredOrders() {
+      const q = document.getElementById('ordSearch').value.trim().toLowerCase();
+      const pay = document.getElementById('ordPayFilter').value;
+      const showCan = document.getElementById('ordShowCanceled').checked;
+      return state.pedidos
+        .filter(o => showCan || o.etapa !== 'cancelado')
+        .filter(o => !pay || o.formaPagamento === pay)
+        .filter(o => {
+          if (!q) return true;
+          return `${o.codigo} ${o.itemNome} ${getOrderClientName(o)} ${o.rastreio}`.toLowerCase().includes(q);
+        })
+        .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+    }
+
+    function nextStage(stage) {
+      const idx = STAGES.findIndex(s => s.key === stage);
+      return idx >= 0 && idx < STAGES.length - 1 ? STAGES[idx + 1].key : null;
+    }
+
+    function renderPedidos() {
+      const orders = getFilteredOrders();
+      const wrap = document.getElementById('ordersContainer');
+      document.getElementById('ordModeKanban').classList.toggle('btn-primary', state.ordViewMode === 'kanban');
+      document.getElementById('ordModeTable').classList.toggle('btn-primary', state.ordViewMode === 'table');
+
+      if (state.ordViewMode === 'kanban') {
+        wrap.innerHTML = `<div class="kanban-wrap">${STAGES.map(s => {
+          const cols = orders.filter(o => o.etapa === s.key);
+          return `
+            <div class="kb-col">
+              <div class="kb-head">
+                <span>${esc(s.label)}</span>
+                <span class="badge">${cols.length}</span>
+              </div>
+              ${cols.length ? cols.map(o => {
+                const fin = calcOrderFinancials(o);
+                const nx = nextStage(o.etapa);
+                const payTag = o.etapa === 'interesse'
+                  ? `<span class="badge warn">Aguard. pgto integral</span>`
+                  : `<span class="badge ok">Pago · ${esc(o.formaPagamento)}${o.formaPagamento==='Cartão'?` ${o.parcelas}x`:''}</span>`;
+                return `
+                  <div class="kb-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-dim);">
+                      <span>${esc(o.codigo || '—')}</span>
+                      <span>${fmtDateBR(o.data)}</span>
+                    </div>
+                    <div class="kb-title" data-edit-ord="${esc(o.id)}">${esc(o.itemNome)}</div>
+                    <div class="kb-meta">${esc(getOrderClientName(o))}${o.tamanho ? ` · Tam. ${esc(o.tamanho)}` : ''}</div>
+                    <div>${payTag}</div>
+                    <div class="kb-meta" style="display:flex;justify-content:space-between;">
+                      <strong style="color:var(--text);">${brl(o.valorBruto)}</strong>
+                      <span style="color:${fin.lucro>=0?'var(--ok)':'var(--bad)'};">Lucro ${brl(fin.lucro)}</span>
+                    </div>
+                    ${o.previsaoEntrega && !['entregue','pos_venda'].includes(o.etapa) ? `<div class="kb-meta">Prev.: ${fmtDateBR(o.previsaoEntrega)}</div>` : ''}
+                    <div class="kb-foot">
+                      <button class="btn btn-xs" data-wa-ord="${esc(o.id)}">WhatsApp</button>
+                      <div style="display:flex;gap:4px;">
+                        <button class="btn btn-xs" data-edit-ord="${esc(o.id)}">Editar</button>
+                        ${nx ? `<button class="btn btn-xs btn-ok" data-adv-ord="${esc(o.id)}" title="Avançar para ${STAGE_LABEL[nx]}">→</button>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<div style="font-size:12px;color:var(--text-dim);padding:12px 4px;text-align:center;">Sem pedidos</div>`}
+            </div>
+          `;
+        }).join('')}</div>`;
+      } else {
+        wrap.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Pedido</th><th>Data</th><th>Cliente</th><th>Peça</th><th>Etapa</th>
+            <th>Pagamento integral</th><th class="num">Valor</th><th class="num">Lucro est.</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${orders.length ? orders.map(o => {
+            const fin = calcOrderFinancials(o);
+            return `<tr>
+              <td><strong>${esc(o.codigo)}</strong></td>
+              <td>${fmtDateBR(o.data)}</td>
+              <td>${esc(getOrderClientName(o))}</td>
+              <td>${esc(o.itemNome)}</td>
+              <td><span class="badge ${o.etapa==='cancelado'?'bad':(o.etapa==='interesse'?'warn':'info')}">${esc(STAGE_LABEL[o.etapa] || o.etapa)}</span></td>
+              <td>${esc(o.formaPagamento)}${o.formaPagamento==='Cartão'?` ${o.parcelas}x`:''}${o.etapa==='interesse'?' (pendente)':' (quitado)'}</td>
+              <td class="num">${brl(o.valorBruto)}</td>
+              <td class="num" style="color:${fin.lucro>=0?'var(--ok)':'var(--bad)'};">${brl(fin.lucro)} (${fin.margem.toFixed(0)}%)</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-xs" data-wa-ord="${esc(o.id)}">WhatsApp</button>
+                <button class="btn btn-xs" data-edit-ord="${esc(o.id)}">Editar</button>
+              </td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="9" style="text-align:center;color:var(--text-dim);padding:24px;">Nenhum pedido encontrado.</td></tr>`}</tbody>
+        </table></div>`;
+      }
+
+      wrap.querySelectorAll('[data-edit-ord]').forEach(el => el.addEventListener('click', () => openOrderModal(el.getAttribute('data-edit-ord'))));
+      wrap.querySelectorAll('[data-wa-ord]').forEach(el => el.addEventListener('click', () => {
+        const o = state.pedidos.find(x => x.id === el.getAttribute('data-wa-ord'));
+        if (o) openOrderWhatsApp(o);
+      }));
+      wrap.querySelectorAll('[data-adv-ord]').forEach(el => el.addEventListener('click', async () => {
+        const o = state.pedidos.find(x => x.id === el.getAttribute('data-adv-ord'));
+        if (!o) return;
+        const nx = nextStage(o.etapa);
+        if (!nx) return;
+        const upd = { ...o, etapa: nx };
+        if (nx === 'pagamento_confirmado' && !upd.dataPagamento) upd.dataPagamento = todayStr();
+        if (nx === 'entregue' && !upd.dataEntrega) upd.dataEntrega = todayStr();
+        delete upd.id;
+        await dbSet('pedidos', o.id, upd);
+        await logActivity(`Pedido ${o.codigo} avançou para ${STAGE_LABEL[nx]}.`);
+        toast(`${o.codigo} → ${STAGE_LABEL[nx]}`);
+        renderCurrent();
+      }));
+    }
+
+    function openOrderModal(orderId) {
+      const existing = orderId ? state.pedidos.find(o => o.id === orderId) : null;
+      const nextCodeNum = 101 + state.pedidos.length;
+      const o = existing ? { ...existing } : {
+        id: null, codigo: `HS-${nextCodeNum}`, data: todayStr(), clienteId: state.clientes[0]?.id || '',
+        produtoId: '', itemNome: '', tamanho: '', etapa: 'interesse',
+        formaPagamento: 'Pix', parcelas: 1, valorBruto: 0, desconto: 0,
+        taxaPct: state.configPrivada.taxaPixPct || 0, antecipacaoPct: 0,
+        impostoPct: state.configPrivada.impostoPct || 6, custoTotal: 0,
+        pagoFornecedor: false, linkPagamento: '', rastreio: '', previsaoEntrega: addDays(todayStr(), 20),
+        dataPagamento: '', dataEntrega: '', afiliadoId: '', finVendaId: '', finCustoId: '', hsPedidoId: '', obs: ''
+      };
+
+      const cliOpts = state.clientes.map(c => `<option value="${esc(c.id)}" ${c.id===o.clienteId?'selected':''}>${esc(c.nome)}</option>`).join('');
+      const prodOpts = `<option value="">— Item sob consulta / manual —</option>` + state.produtos.map(p =>
+        `<option value="${esc(p.id)}" ${p.id===o.produtoId?'selected':''}>${esc(p.nome)} (${brl(p.precoPix)} Pix / ${brl(p.precoCheio)} 10x)</option>`
+      ).join('');
+      const affOpts = `<option value="">— Sem afiliado —</option>` + state.afiliados.map(a =>
+        `<option value="${esc(a.id)}" ${a.id===o.afiliadoId?'selected':''}>${esc(a.nome)} (${a.cupom} · ${a.comissaoPct}%)</option>`
+      ).join('');
+      const stageOpts = [...STAGES, { key: 'cancelado', label: 'Cancelado / Reembolsado' }].map(s =>
+        `<option value="${s.key}" ${s.key===o.etapa?'selected':''}>${s.label}</option>`
+      ).join('');
+
+      const body = `
+        <div class="form-grid">
+          <div><label class="fl">Código do pedido</label><input type="text" id="mOrdCod" value="${esc(o.codigo)}" /></div>
+          <div><label class="fl">Data do pedido</label><input type="date" id="mOrdData" value="${esc(toDateStr(o.data))}" /></div>
+          <div>
+            <label class="fl">Cliente</label>
+            <select id="mOrdCli">${cliOpts || '<option value="">Cadastre um cliente primeiro</option>'}</select>
+          </div>
+          <div><label class="fl">Etapa</label><select id="mOrdEtapa">${stageOpts}</select></div>
+          <div class="full"><label class="fl">Produto do catálogo</label><select id="mOrdProd">${prodOpts}</select></div>
+          <div><label class="fl">Descrição da peça</label><input type="text" id="mOrdItem" value="${esc(o.itemNome)}" placeholder="Nome da peça" /></div>
+          <div><label class="fl">Tamanho / cor</label><input type="text" id="mOrdTam" value="${esc(o.tamanho)}" placeholder="Ex.: 40 / Preto" /></div>
+        </div>
+
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:12.5px;font-weight:600;">Pagamento integral (100% no ato — sem venda a prazo)</div>
+          <div class="form-grid-3">
+            <div>
+              <label class="fl">Forma</label>
+              <select id="mOrdForma">
+                <option value="Pix" ${o.formaPagamento==='Pix'?'selected':''}>Pix</option>
+                <option value="Espécie" ${o.formaPagamento==='Espécie'?'selected':''}>Espécie</option>
+                <option value="Cartão" ${o.formaPagamento==='Cartão'?'selected':''}>Cartão sem juros</option>
+              </select>
+            </div>
+            <div>
+              <label class="fl">Parcelas</label>
+              <select id="mOrdParc">
+                ${Array.from({length: 10}, (_, i) => i+1).map(n => `<option value="${n}" ${Number(o.parcelas)===n?'selected':''}>${n}x sem juros</option>`).join('')}
+              </select>
+            </div>
+            <div><label class="fl">Valor total (R$)</label><input type="number" step="0.01" id="mOrdValor" value="${o.valorBruto}" /></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="fl">Desconto à vista (R$)</label><input type="number" step="0.01" id="mOrdDesc" value="${o.desconto || 0}" /></div>
+            <div><label class="fl">Taxa pgto (%)</label><input type="number" step="0.01" id="mOrdTaxa" value="${o.taxaPct ?? 0}" /></div>
+            <div><label class="fl">Antecipação (%) + Imp. (%)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" step="0.01" id="mOrdAnt" value="${o.antecipacaoPct || 0}" placeholder="Ant." title="Taxa de antecipação extra %" />
+                <input type="number" step="0.01" id="mOrdImp" value="${o.impostoPct ?? 6}" placeholder="Imp." title="Imposto %" />
+              </div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div><label class="fl">Custo total da peça (peça+frete+emb.)</label><input type="number" step="0.01" id="mOrdCusto" value="${o.custoTotal || 0}" /></div>
+            <div><label class="fl">Link de pagamento (opcional)</label><input type="url" id="mOrdLink" value="${esc(o.linkPagamento || '')}" placeholder="https://..." /></div>
+          </div>
+          <div class="calc-summary" id="mOrdCalcBox"></div>
+        </div>
+
+        <div class="form-grid-3">
+          <div><label class="fl">Data pgto integral</label><input type="date" id="mOrdDtPgto" value="${esc(toDateStr(o.dataPagamento))}" /></div>
+          <div><label class="fl">Previsão de entrega</label><input type="date" id="mOrdPrev" value="${esc(toDateStr(o.previsaoEntrega))}" /></div>
+          <div><label class="fl">Data entregue</label><input type="date" id="mOrdDtEnt" value="${esc(toDateStr(o.dataEntrega))}" /></div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="fl">Código ou link de rastreio</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="mOrdRastreio" value="${esc(o.rastreio || '')}" placeholder="Ex.: AA123456789BR ou URL" />
+              <button type="button" class="btn btn-sm" id="mOrdTrackBtn">Abrir</button>
+            </div>
+          </div>
+          <div><label class="fl">Afiliado (opcional)</label><select id="mOrdAff">${affOpts}</select></div>
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+          <label class="switch"><input type="checkbox" id="mOrdPagoForn" ${o.pagoFornecedor?'checked':''} /> Fornecedor já foi pago (sai do caixa comprometido)</label>
+        </div>
+        <div><label class="fl">Observações</label><textarea id="mOrdObs">${esc(o.obs || '')}</textarea></div>
+
+        ${existing ? `
+        <div style="padding:12px;border-radius:12px;border:1px dashed var(--border-strong);display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-ok" id="mActFinVenda" ${existing.finVendaId?'disabled':''}>${existing.finVendaId?'Venda já lançada ✓':'Lançar venda no financeiro'}</button>
+          <button type="button" class="btn btn-sm" id="mActFinCusto" ${existing.finCustoId?'disabled':''}>${existing.finCustoId?'Custo já lançado ✓':'Lançar custo no financeiro'}</button>
+          <button type="button" class="btn btn-sm" id="mActHsPts" ${existing.hsPedidoId?'disabled':''}>${existing.hsPedidoId?'Pontos HS já creditados ✓':'Creditar pontos HS Club'}</button>
+          <button type="button" class="btn btn-sm" id="mActWa">WhatsApp etapa</button>
+          <button type="button" class="btn btn-sm" id="mActPdfRecibo">Comprovante (PDF)</button>
+          <button type="button" class="btn btn-sm" id="mActPdfCard">Cartão garantia (PDF)</button>
+        </div>` : ''}
+      `;
+
+      const foot = `
+        <div>${existing ? `<button type="button" class="btn btn-danger btn-sm" id="mOrdDel">Excluir</button>` : ''}</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-sm" id="mOrdCancel">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="mOrdSave">Salvar pedido</button>
+        </div>
+      `;
+      openModal(existing ? `Pedido ${o.codigo}` : 'Novo pedido', body, foot);
+
+      const refreshCalc = () => {
+        const tmp = {
+          valorBruto: Number(document.getElementById('mOrdValor').value || 0),
+          formaPagamento: document.getElementById('mOrdForma').value,
+          parcelas: Number(document.getElementById('mOrdParc').value || 1),
+          taxaPct: Number(document.getElementById('mOrdTaxa').value || 0),
+          antecipacaoPct: Number(document.getElementById('mOrdAnt').value || 0),
+          impostoPct: Number(document.getElementById('mOrdImp').value || 0),
+          custoTotal: Number(document.getElementById('mOrdCusto').value || 0)
+        };
+        const f = calcOrderFinancials(tmp);
+        document.getElementById('mOrdCalcBox').innerHTML = `
+          <div><span>Taxas + imposto</span><strong>${brl(f.totalDeducoes)}</strong></div>
+          <div><span>Valor líquido</span><strong>${brl(f.liquido)}</strong></div>
+          <div><span>Lucro líquido</span><strong style="color:${f.lucro>=0?'var(--ok)':'var(--bad)'};">${brl(f.lucro)}</strong></div>
+          <div><span>Margem real</span><strong>${f.margem.toFixed(1)}%</strong></div>
+        `;
+        document.getElementById('mOrdParc').disabled = tmp.formaPagamento !== 'Cartão';
+      };
+
+      const applyProductPricing = () => {
+        const pid = document.getElementById('mOrdProd').value;
+        const p = state.produtos.find(x => x.id === pid);
+        const forma = document.getElementById('mOrdForma').value;
+        const parc = Number(document.getElementById('mOrdParc').value || 1);
+        document.getElementById('mOrdTaxa').value = getTaxaPagamentoPct(forma, parc);
+        if (p) {
+          document.getElementById('mOrdItem').value = p.nome;
+          document.getElementById('mOrdCusto').value = Number(p.custo || 0) + Number(p.frete || 0) + Number(p.embalagem || 0);
+          if (forma === 'Pix') {
+            document.getElementById('mOrdValor').value = p.precoPix;
+            document.getElementById('mOrdDesc').value = Math.max(0, Number(p.precoCheio) - Number(p.precoPix));
+          } else if (forma === 'Espécie') {
+            document.getElementById('mOrdValor').value = p.precoEspecie;
+            document.getElementById('mOrdDesc').value = Math.max(0, Number(p.precoCheio) - Number(p.precoEspecie));
+          } else {
+            document.getElementById('mOrdValor').value = p.precoCheio;
+            document.getElementById('mOrdDesc').value = 0;
+          }
+          if (p.disponibilidade === 'Sob encomenda' && !existing) {
+            document.getElementById('mOrdPrev').value = addDays(todayStr(), p.prazoDias || 25);
+          }
+        }
+        refreshCalc();
+      };
+
+      document.getElementById('mOrdProd').addEventListener('change', applyProductPricing);
+      document.getElementById('mOrdForma').addEventListener('change', () => {
+        const f = document.getElementById('mOrdForma').value;
+        if (f !== 'Cartão') document.getElementById('mOrdParc').value = '1';
+        else document.getElementById('mOrdParc').value = String(state.configPublica.parcelasMax || 10);
+        applyProductPricing();
+      });
+      document.getElementById('mOrdParc').addEventListener('change', () => {
+        document.getElementById('mOrdTaxa').value = getTaxaPagamentoPct(document.getElementById('mOrdForma').value, document.getElementById('mOrdParc').value);
+        refreshCalc();
+      });
+      ['mOrdValor', 'mOrdTaxa', 'mOrdAnt', 'mOrdImp', 'mOrdCusto'].forEach(id => {
+        document.getElementById(id).addEventListener('input', refreshCalc);
+      });
+      document.getElementById('mOrdEtapa').addEventListener('change', () => {
+        const et = document.getElementById('mOrdEtapa').value;
+        if (et === 'pagamento_confirmado' && !document.getElementById('mOrdDtPgto').value) document.getElementById('mOrdDtPgto').value = todayStr();
+        if (et === 'entregue' && !document.getElementById('mOrdDtEnt').value) document.getElementById('mOrdDtEnt').value = todayStr();
+      });
+      document.getElementById('mOrdTrackBtn').addEventListener('click', () => {
+        const val = document.getElementById('mOrdRastreio').value.trim();
+        if (!val) return toast('Informe um código ou link de rastreio.', 'err');
+        const url = val.startsWith('http') ? val : `https://t.17track.net/pt#nums=${encodeURIComponent(val)}`;
+        window.open(url, '_blank', 'noopener');
+      });
+
+      refreshCalc();
+
+      const collect = () => {
+        const etapa = document.getElementById('mOrdEtapa').value;
+        return {
+          codigo: document.getElementById('mOrdCod').value.trim() || `HS-${nextCodeNum}`,
+          data: document.getElementById('mOrdData').value || todayStr(),
+          clienteId: document.getElementById('mOrdCli').value,
+          produtoId: document.getElementById('mOrdProd').value,
+          itemNome: document.getElementById('mOrdItem').value.trim() || 'Peça curadoria',
+          tamanho: document.getElementById('mOrdTam').value.trim(),
+          etapa,
+          formaPagamento: document.getElementById('mOrdForma').value,
+          parcelas: document.getElementById('mOrdForma').value === 'Cartão' ? Number(document.getElementById('mOrdParc').value || 1) : 1,
+          valorBruto: Number(document.getElementById('mOrdValor').value || 0),
+          desconto: Number(document.getElementById('mOrdDesc').value || 0),
+          taxaPct: Number(document.getElementById('mOrdTaxa').value || 0),
+          antecipacaoPct: Number(document.getElementById('mOrdAnt').value || 0),
+          impostoPct: Number(document.getElementById('mOrdImp').value || 0),
+          custoTotal: Number(document.getElementById('mOrdCusto').value || 0),
+          pagoFornecedor: document.getElementById('mOrdPagoForn').checked,
+          linkPagamento: document.getElementById('mOrdLink').value.trim(),
+          rastreio: document.getElementById('mOrdRastreio').value.trim(),
+          previsaoEntrega: document.getElementById('mOrdPrev').value,
+          dataPagamento: document.getElementById('mOrdDtPgto').value || (etapa !== 'interesse' && etapa !== 'cancelado' ? todayStr() : ''),
+          dataEntrega: document.getElementById('mOrdDtEnt').value || (etapa === 'entregue' ? todayStr() : ''),
+          afiliadoId: document.getElementById('mOrdAff').value,
+          finVendaId: o.finVendaId || '',
+          finCustoId: o.finCustoId || '',
+          hsPedidoId: o.hsPedidoId || '',
+          comissaoPaga: Boolean(o.comissaoPaga),
+          obs: document.getElementById('mOrdObs').value.trim()
+        };
+      };
+
+      document.getElementById('mOrdCancel').addEventListener('click', closeModal);
+      document.getElementById('mOrdSave').addEventListener('click', async () => {
+        const data = collect();
+        if (!data.itemNome) return toast('Informe o nome da peça.', 'err');
+        const id = existing ? existing.id : uid('ord');
+        await dbSet('pedidos', id, data);
+        await logActivity(`${existing ? 'Atualizado' : 'Criado'} pedido ${data.codigo} (${STAGE_LABEL[data.etapa]}).`);
+        toast('Pedido salvo!');
+        closeModal();
+        renderCurrent();
+      });
+
+      if (existing) {
+        document.getElementById('mOrdDel').addEventListener('click', async () => {
+          if (!confirm(`Excluir pedido ${existing.codigo}?`)) return;
+          await dbDelete('pedidos', existing.id);
+          await logActivity(`Excluído pedido ${existing.codigo}.`);
+          toast('Pedido excluído.');
+          closeModal();
+          renderCurrent();
+        });
+        document.getElementById('mActFinVenda').addEventListener('click', async () => {
+          const data = collect();
+          if (data.etapa === 'interesse') return toast('Confirme o pagamento integral antes de lançar a entrada.', 'err');
+          const f = calcOrderFinancials(data);
+          const fid = uid('fin');
+          await dbSet('financeiro', fid, {
+            data: data.dataPagamento || todayStr(), tipo: 'entrada', categoria: 'Venda',
+            descricao: `Pedido ${data.codigo} · ${getOrderClientName(data)} (${data.formaPagamento}${data.formaPagamento==='Cartão'?` ${data.parcelas}x`:''})`,
+            valorBruto: f.bruto, taxas: Number(f.totalDeducoes.toFixed(2)), valorLiquido: Number(f.liquido.toFixed(2)),
+            status: 'realizado', pedidoId: existing.id
+          });
+          data.finVendaId = fid;
+          await dbSet('pedidos', existing.id, data);
+          await logActivity(`Entrada financeira lançada para ${data.codigo} (${brl(f.liquido)} líquido).`);
+          toast('Venda lançada no financeiro!');
+          openOrderModal(existing.id);
+          renderDashboard();
+        });
+        document.getElementById('mActFinCusto').addEventListener('click', async () => {
+          const data = collect();
+          if (data.custoTotal <= 0) return toast('Informe o custo total da peça primeiro.', 'err');
+          const fid = uid('fin');
+          await dbSet('financeiro', fid, {
+            data: todayStr(), tipo: 'saida', categoria: 'Fornecedor',
+            descricao: `Custo pedido ${data.codigo} · ${data.itemNome}`,
+            valorBruto: data.custoTotal, taxas: 0, valorLiquido: data.custoTotal,
+            status: 'realizado', pedidoId: existing.id
+          });
+          data.finCustoId = fid;
+          data.pagoFornecedor = true;
+          await dbSet('pedidos', existing.id, data);
+          await logActivity(`Custo do pedido ${data.codigo} lançado (${brl(data.custoTotal)}).`);
+          toast('Custo lançado e baixado do caixa comprometido!');
+          openOrderModal(existing.id);
+        });
+        document.getElementById('mActHsPts').addEventListener('click', async () => {
+          const data = collect();
+          if (!data.clienteId) return toast('Vincule um cliente ao pedido.', 'err');
+          if (['interesse', 'cancelado'].includes(data.etapa)) return toast('O pedido precisa estar pago para gerar pontos.', 'err');
+          const base = Number(state.configPrivada.hsReaisPorPonto || 10);
+          const mult = Number(state.configPrivada.hsMultEncomenda || 1);
+          const pts = Math.max(1, Math.floor((data.valorBruto / base) * mult));
+          const dtRef = data.dataEntrega || data.dataPagamento || todayStr();
+          const libDate = addDays(dtRef, state.configPrivada.hsCarenciaDias || 7);
+          const valDate = addMonths(dtRef, state.configPrivada.hsValidadeMeses || 12);
+          const hid = uid('hs');
+          await dbSet('hs_movimentos', hid, {
+            data: dtRef, clienteId: data.clienteId, pedidoId: existing.id,
+            tipo: 'compra', pontos: pts, dataLiberacao: libDate, validade: valDate,
+            liberado: false, descricao: `Compra integral ${data.codigo} (${data.itemNome})`
+          });
+          data.hsPedidoId = hid;
+          await dbSet('pedidos', existing.id, data);
+          await logActivity(`Creditados +${pts} pts HS Club pendentes para ${data.codigo}.`);
+          toast(`+${pts} pontos lançados (liberação em ${fmtDateBR(libDate)}).`);
+          openOrderModal(existing.id);
+        });
+        document.getElementById('mActWa').addEventListener('click', () => openOrderWhatsApp({ ...existing, ...collect() }));
+        document.getElementById('mActPdfRecibo').addEventListener('click', () => printOrderReceipt({ ...existing, ...collect() }));
+        document.getElementById('mActPdfCard').addEventListener('click', () => printWarrantyCard({ ...existing, ...collect() }));
+      }
+    }
+
+    // ============ CLIENTES & LEADS ============
+    ['cliSearch', 'cliNivelFilter', 'cliLgpdFilter', 'leadStatusFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderClientes);
+      document.getElementById(id).addEventListener('change', renderClientes);
+    });
+    document.getElementById('newClientBtn').addEventListener('click', () => openClientModal(null));
+    document.getElementById('newLeadBtn').addEventListener('click', () => openLeadModal());
+
+    function renderClientes() {
+      if (state.ctab === 'crm') {
+        const q = document.getElementById('cliSearch').value.trim().toLowerCase();
+        const niv = document.getElementById('cliNivelFilter').value;
+        const lg = document.getElementById('cliLgpdFilter').value;
+        const rows = state.clientes
+          .map(c => ({ c, m: getClientMetrics(c.id) }))
+          .filter(({ c }) => !q || `${c.nome} ${c.whatsapp}`.toLowerCase().includes(q))
+          .filter(({ m }) => !niv || m.nivel === niv)
+          .filter(({ c }) => !lg || (lg === 'sim' ? c.lgpd : !c.lgpd));
+
+        document.getElementById('clientsTableWrap').innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Cliente</th><th>WhatsApp</th><th>Nível (12m)</th><th class="num">Saldo pts</th>
+            <th class="num">Total 12m</th><th>LGPD</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${rows.length ? rows.map(({ c, m }) => `<tr>
+            <td><strong>${esc(c.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(c.origem || '—')}</div></td>
+            <td>${esc(c.whatsapp)}</td>
+            <td>
+              <span class="badge ${m.nivel==='Privé'?'prive':(m.nivel==='Black'?'black':'')}">${m.nivel}</span>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${m.proxNivel ? `${m.pts12m}/${m.meta} pts p/ ${m.proxNivel}` : `${m.pts12m} pts (nível máx.)`}</div>
+              <div class="prog" style="max-width:120px;"><i style="width:${m.pct}%"></i></div>
+            </td>
+            <td class="num"><strong>${m.saldoReal}</strong>${m.saldoPend ? `<div style="font-size:11px;color:var(--warn);">+${m.saldoPend} pend.</div>` : ''}</td>
+            <td class="num">${brl(m.totalComprado12m)}</td>
+            <td><span class="badge ${c.lgpd?'ok':'bad'}">${c.lgpd?'Sim':'Não'}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-xs" data-cli-det="${esc(c.id)}">Ficha</button>
+              <button class="btn btn-xs" data-cli-edit="${esc(c.id)}">Editar</button>
+              <button class="btn btn-xs" data-cli-wa="${esc(c.id)}">WhatsApp</button>
+            </td>
+          </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum cliente encontrado.</td></tr>`}</tbody>
+        </table></div>`;
+
+        document.querySelectorAll('[data-cli-det]').forEach(b => b.addEventListener('click', () => openClientDetail(b.getAttribute('data-cli-det'))));
+        document.querySelectorAll('[data-cli-edit]').forEach(b => b.addEventListener('click', () => openClientModal(b.getAttribute('data-cli-edit'))));
+        document.querySelectorAll('[data-cli-wa]').forEach(b => b.addEventListener('click', () => {
+          const c = state.clientes.find(x => x.id === b.getAttribute('data-cli-wa'));
+          if (!c) return;
+          const m = getClientMetrics(c.id);
+          const msg = buildWhatsAppMsg('aviso_pontos', {
+            cliente: c.nome.split(' ')[0], pontos_saldo: m.saldoReal, nivel: m.nivel,
+            status_nivel: m.proxNivel ? `Faltam ${m.falta} pontos para você subir ao nível ${m.proxNivel}.` : 'Você está no nível máximo Privé com atendimento concierge dedicado.'
+          });
+          openWa(c.whatsapp, msg);
+        }));
+      } else {
+        const st = document.getElementById('leadStatusFilter').value;
+        const rows = state.leads.filter(l => !st || l.status === st);
+        document.getElementById('leadsTableWrap').innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Data</th><th>Nome</th><th>WhatsApp</th><th>Interesse</th><th>LGPD</th><th>Status</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${rows.length ? rows.map(l => `<tr>
+            <td>${fmtDateBR(l.criadoEm)}</td>
+            <td><strong>${esc(l.nome)}</strong>${l.observacao?`<div style="font-size:11.5px;color:var(--text-dim);">${esc(l.observacao)}</div>`:''}</td>
+            <td>${esc(l.whatsapp)}</td>
+            <td>${esc(l.interesse)}</td>
+            <td><span class="badge ok">${l.lgpd?'Sim':'Não'}</span></td>
+            <td><span class="badge ${l.status==='novo'?'warn':(l.status==='convertido'?'ok':'')}">${esc(l.status)}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-xs" data-lead-wa="${esc(l.id)}">WhatsApp</button>
+              ${l.status!=='convertido'?`<button class="btn btn-xs btn-ok" data-lead-conv="${esc(l.id)}">Virar cliente</button>`:''}
+              ${l.status!=='arquivado'&&l.status!=='convertido'?`<button class="btn btn-xs" data-lead-arq="${esc(l.id)}">Arquivar</button>`:''}
+              <button class="btn btn-xs btn-danger" data-lead-del="${esc(l.id)}">×</button>
+            </td>
+          </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum lead nesta visualização.</td></tr>`}</tbody>
+        </table></div>`;
+
+        document.querySelectorAll('[data-lead-wa]').forEach(b => b.addEventListener('click', async () => {
+          const l = state.leads.find(x => x.id === b.getAttribute('data-lead-wa'));
+          if (!l) return;
+          if (l.status === 'novo') {
+            const u = { ...l, status: 'contatado' }; delete u.id;
+            await dbSet('leads', l.id, u);
+            renderClientes();
+          }
+          openWa(l.whatsapp, buildWhatsAppMsg('lead_novo', { cliente: l.nome.split(' ')[0], interesse: l.interesse }));
+        }));
+        document.querySelectorAll('[data-lead-conv]').forEach(b => b.addEventListener('click', async () => {
+          const l = state.leads.find(x => x.id === b.getAttribute('data-lead-conv'));
+          if (!l) return;
+          const cid = uid('cli');
+          await dbSet('clientes', cid, { nome: l.nome, whatsapp: l.whatsapp, origem: 'Vitrine', lgpd: Boolean(l.lgpd), obs: `Interesse: ${l.interesse}. ${l.observacao || ''}`.trim(), criadoEm: todayStr() });
+          const u = { ...l, status: 'convertido' }; delete u.id;
+          await dbSet('leads', l.id, u);
+          await logActivity(`Lead ${l.nome} convertido em cliente.`);
+          toast(`${l.nome} adicionado ao CRM!`);
+          renderCurrent();
+        }));
+        document.querySelectorAll('[data-lead-arq]').forEach(b => b.addEventListener('click', async () => {
+          const l = state.leads.find(x => x.id === b.getAttribute('data-lead-arq'));
+          if (!l) return;
+          const u = { ...l, status: 'arquivado' }; delete u.id;
+          await dbSet('leads', l.id, u);
+          renderCurrent();
+        }));
+        document.querySelectorAll('[data-lead-del]').forEach(b => b.addEventListener('click', async () => {
+          if (!confirm('Excluir lead?')) return;
+          await dbDelete('leads', b.getAttribute('data-lead-del'));
+          renderCurrent();
+        }));
+      }
+    }
+
+    function openClientModal(cliId) {
+      const ex = cliId ? state.clientes.find(c => c.id === cliId) : null;
+      const c = ex || { nome: '', whatsapp: '', origem: 'Instagram', lgpd: true, obs: '', criadoEm: todayStr() };
+      openModal(ex ? `Editar ${c.nome}` : 'Novo cliente', `
+        <div class="form-grid">
+          <div class="full"><label class="fl">Nome completo</label><input type="text" id="mCliNome" value="${esc(c.nome)}" /></div>
+          <div><label class="fl">WhatsApp</label><input type="tel" id="mCliWa" value="${esc(c.whatsapp)}" placeholder="(91) 99999-9999" /></div>
+          <div><label class="fl">Origem</label>
+            <select id="mCliOrig">
+              ${['Instagram','Vitrine','Indicação','WhatsApp','Outro'].map(o => `<option ${c.origem===o?'selected':''}>${o}</option>`).join('')}
+            </select>
+          </div>
+          <div class="full"><label class="switch"><input type="checkbox" id="mCliLgpd" ${c.lgpd?'checked':''} /> Autorização LGPD para contato e novidades</label></div>
+          <div class="full"><label class="fl">Observações</label><textarea id="mCliObs">${esc(c.obs || '')}</textarea></div>
+        </div>
+      `, `
+        <div>${ex ? `<button class="btn btn-danger btn-sm" id="mCliDel">Excluir</button>` : ''}</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="mCliCan">Cancelar</button>
+          <button class="btn btn-primary btn-sm" id="mCliSave">Salvar</button>
+        </div>
+      `, true);
+      document.getElementById('mCliCan').addEventListener('click', closeModal);
+      document.getElementById('mCliSave').addEventListener('click', async () => {
+        const nome = document.getElementById('mCliNome').value.trim();
+        if (!nome) return toast('Informe o nome.', 'err');
+        const id = ex ? ex.id : uid('cli');
+        await dbSet('clientes', id, {
+          nome, whatsapp: document.getElementById('mCliWa').value.trim(),
+          origem: document.getElementById('mCliOrig').value,
+          lgpd: document.getElementById('mCliLgpd').checked,
+          obs: document.getElementById('mCliObs').value.trim(),
+          criadoEm: c.criadoEm || todayStr()
+        });
+        toast('Cliente salvo!');
+        closeModal();
+        renderCurrent();
+      });
+      if (ex) {
+        document.getElementById('mCliDel').addEventListener('click', async () => {
+          if (!confirm(`Excluir ${ex.nome}?`)) return;
+          await dbDelete('clientes', ex.id);
+          toast('Cliente removido.');
+          closeModal();
+          renderCurrent();
+        });
+      }
+    }
+
+    function openLeadModal() {
+      openModal('Novo lead manual', `
+        <div class="form-grid">
+          <div class="full"><label class="fl">Nome</label><input type="text" id="mLdNome" /></div>
+          <div><label class="fl">WhatsApp</label><input type="tel" id="mLdWa" /></div>
+          <div><label class="fl">Interesse</label><select id="mLdInt"><option>Geral</option><option>Calçados</option><option>Bolsas</option><option>Roupas</option><option>Acessórios</option></select></div>
+          <div class="full"><label class="fl">Observação</label><input type="text" id="mLdObs" /></div>
+        </div>
+      `, `<button class="btn btn-sm" id="mLdCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mLdSave">Salvar lead</button>`, true);
+      document.getElementById('mLdCan').addEventListener('click', closeModal);
+      document.getElementById('mLdSave').addEventListener('click', async () => {
+        const nome = document.getElementById('mLdNome').value.trim();
+        if (!nome) return toast('Informe o nome.', 'err');
+        await dbSet('leads', uid('lead'), {
+          nome, whatsapp: document.getElementById('mLdWa').value.trim(),
+          interesse: document.getElementById('mLdInt').value,
+          observacao: document.getElementById('mLdObs').value.trim(),
+          lgpd: true, status: 'novo', origem: 'manual', criadoEm: todayStr()
+        });
+        toast('Lead registrado!');
+        closeModal();
+        renderCurrent();
+      });
+    }
+
+    function openClientDetail(cliId) {
+      const c = state.clientes.find(x => x.id === cliId);
+      if (!c) return;
+      const m = getClientMetrics(c.id);
+      const ords = state.pedidos.filter(o => o.clienteId === c.id);
+      const moves = state.hs_movimentos.filter(x => x.clienteId === c.id).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+      openModal(`Ficha VIP · ${c.nome}`, `
+        <div class="calc-summary">
+          <div><span>Nível (12m)</span><strong>${m.nivel}</strong></div>
+          <div><span>Saldo disponível</span><strong>${m.saldoReal} pts</strong></div>
+          <div><span>Pendentes (+7d)</span><strong>${m.saldoPend} pts</strong></div>
+          <div><span>Total 12m</span><strong>${brl(m.totalComprado12m)}</strong></div>
+        </div>
+        <div style="font-size:13px;"><strong>Pedidos (${ords.length})</strong></div>
+        ${ords.length ? ords.map(o => `<div class="att-item"><div><strong>${esc(o.codigo)} · ${esc(o.itemNome)}</strong><span>${fmtDateBR(o.data)} · ${esc(STAGE_LABEL[o.etapa])} · ${brl(o.valorBruto)}</span></div></div>`).join('') : '<div style="color:var(--text-dim);font-size:12.5px;">Sem pedidos ainda.</div>'}
+        <div style="font-size:13px;"><strong>Extrato HS Club</strong></div>
+        ${moves.length ? moves.map(x => `<div class="att-item"><div><strong>${x.pontos > 0 ? '+' : ''}${x.pontos} pts · ${esc(x.descricao)}</strong><span>${fmtDateBR(x.data)} · ${x.liberado ? 'Liberado' : 'Pendente'}</span></div></div>`).join('') : '<div style="color:var(--text-dim);font-size:12.5px;">Sem movimentos.</div>'}
+      `, `
+        <button class="btn btn-sm" id="cdPrintBtn">Extrato VIP (PDF)</button>
+        <button class="btn btn-primary btn-sm" id="cdCloseBtn">Fechar</button>
+      `);
+      document.getElementById('cdCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('cdPrintBtn').addEventListener('click', () => printVipExtract(c, m, moves));
+    }
+
+    // ============ HS CLUB & AFILIADOS ============
+    document.getElementById('hsStatusFilter').addEventListener('change', renderHsClub);
+    document.getElementById('hsReleaseBatchBtn').addEventListener('click', releaseAllEligiblePoints);
+    document.getElementById('newHsMoveBtn').addEventListener('click', () => openHsMoveModal());
+    document.getElementById('newAffBtn').addEventListener('click', () => openAffModal(null));
+
+    function renderHsClub() {
+      if (state.htab === 'extrato') {
+        const stF = document.getElementById('hsStatusFilter').value;
+        const rows = state.hs_movimentos
+          .map(m => ({ m, st: getMoveStatus(m), elig: isEligibleToRelease(m) }))
+          .filter(x => !stF || x.st === stF)
+          .sort((a, b) => (b.m.data || '').localeCompare(a.m.data || ''));
+
+        document.getElementById('hsTableWrap').innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Data</th><th>Cliente</th><th>Tipo</th><th>Descrição</th><th class="num">Pontos</th><th>Liberação / Validade</th><th>Status</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${rows.length ? rows.map(({ m, st, elig }) => {
+            const c = state.clientes.find(x => x.id === m.clienteId);
+            const bdg = st === 'disponivel' ? 'ok' : (st === 'pendente' ? 'warn' : (st === 'expirado' ? 'bad' : 'info'));
+            return `<tr>
+              <td>${fmtDateBR(m.data)}</td>
+              <td>${esc(c ? c.nome : '—')}</td>
+              <td>${esc(m.tipo)}</td>
+              <td>${esc(m.descricao || '')}</td>
+              <td class="num" style="font-weight:600;color:${m.pontos>0?'var(--ok)':'var(--bad)'};">${m.pontos > 0 ? '+' : ''}${m.pontos}</td>
+              <td style="font-size:12px;">Lib.: ${fmtDateBR(m.dataLiberacao)}<br/>Val.: ${fmtDateBR(m.validade)}</td>
+              <td><span class="badge ${bdg}">${elig ? 'Pronto p/ liberar' : st}</span></td>
+              <td style="white-space:nowrap;">
+                ${elig ? `<button class="btn btn-xs btn-ok" data-hs-lib="${esc(m.id)}">Liberar</button>` : ''}
+                <button class="btn btn-xs btn-danger" data-hs-del="${esc(m.id)}">×</button>
+              </td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum movimento registrado.</td></tr>`}</tbody>
+        </table></div>`;
+
+        document.querySelectorAll('[data-hs-lib]').forEach(b => b.addEventListener('click', async () => {
+          const m = state.hs_movimentos.find(x => x.id === b.getAttribute('data-hs-lib'));
+          if (!m) return;
+          const u = { ...m, liberado: true }; delete u.id;
+          await dbSet('hs_movimentos', m.id, u);
+          toast('Pontos liberados!');
+          renderCurrent();
+        }));
+        document.querySelectorAll('[data-hs-del]').forEach(b => b.addEventListener('click', async () => {
+          if (!confirm('Remover movimento de pontos?')) return;
+          await dbDelete('hs_movimentos', b.getAttribute('data-hs-del'));
+          renderCurrent();
+        }));
+      } else if (state.htab === 'afiliados') {
+        document.getElementById('affTableWrap').innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Afiliado</th><th>Cupom</th><th class="num">Comissão</th><th class="num">Vendas</th>
+            <th class="num">Pendente</th><th class="num">Elegível (+7d)</th><th class="num">Pago</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${state.afiliados.length ? state.afiliados.map(a => {
+            const st = getAffiliateStats(a);
+            return `<tr>
+              <td><strong>${esc(a.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.whatsapp)} ${a.pubAlert?'· #publi ok':''}</div></td>
+              <td><span class="badge">${esc(a.cupom)}</span></td>
+              <td class="num">${a.comissaoPct}%</td>
+              <td class="num">${st.qtd} · ${brl(st.vendas)}</td>
+              <td class="num">${brl(st.pendente)}</td>
+              <td class="num" style="color:var(--warn);font-weight:600;">${brl(st.elegivel)}</td>
+              <td class="num">${brl(st.pago)}</td>
+              <td style="white-space:nowrap;">
+                ${st.elegivel > 0 ? `<button class="btn btn-xs btn-ok" data-aff-pay="${esc(a.id)}">Pagar elegível</button>` : ''}
+                <button class="btn btn-xs" data-aff-edit="${esc(a.id)}">Editar</button>
+              </td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum afiliado cadastrado.</td></tr>`}</tbody>
+        </table></div>`;
+
+        document.querySelectorAll('[data-aff-edit]').forEach(b => b.addEventListener('click', () => openAffModal(b.getAttribute('data-aff-edit'))));
+        document.querySelectorAll('[data-aff-pay]').forEach(b => b.addEventListener('click', async () => {
+          const a = state.afiliados.find(x => x.id === b.getAttribute('data-aff-pay'));
+          if (!a) return;
+          const st = getAffiliateStats(a);
+          if (!st.elegivel || !confirm(`Registrar pagamento de ${brl(st.elegivel)} para ${a.nome} e lançar no Financeiro?`)) return;
+          await dbSet('financeiro', uid('fin'), {
+            data: todayStr(), tipo: 'saida', categoria: 'Comissão Afiliado',
+            descricao: `Comissão afiliado ${a.nome} (${st.elegiveisList.length} venda(s))`,
+            valorBruto: Number(st.elegivel.toFixed(2)), taxas: 0, valorLiquido: Number(st.elegivel.toFixed(2)),
+            status: 'realizado', pedidoId: ''
+          });
+          for (const item of st.elegiveisList) {
+            const u = { ...item.o, comissaoPaga: true }; delete u.id;
+            await dbSet('pedidos', item.o.id, u);
+          }
+          await logActivity(`Comissão paga para afiliado ${a.nome}: ${brl(st.elegivel)}.`);
+          toast('Comissão paga e registrada no financeiro!');
+          renderCurrent();
+        }));
+      } else {
+        const p = state.configPrivada;
+        document.getElementById('htab-regras').innerHTML = `
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Parâmetros do HS Club</div><div class="card-sub">Nível baseado em pontos ganhos nos últimos 12 meses; resgate não rebaixa o cliente.</div></div>
+              <button class="btn btn-sm" id="printRegBtn">Imprimir regulamento (1 página PDF)</button>
+            </div>
+            <div class="form-grid-3">
+              <div><label class="fl">R$ por 1 ponto</label><input type="number" id="hsCfgReais" value="${p.hsReaisPorPonto || 10}" /></div>
+              <div><label class="fl">Limiar Black (pts/12m)</label><input type="number" id="hsCfgBlack" value="${p.hsLimiarBlack || 150}" /></div>
+              <div><label class="fl">Limiar Privé (pts/12m)</label><input type="number" id="hsCfgPrive" value="${p.hsLimiarPrive || 400}" /></div>
+              <div><label class="fl">Carência pós-entrega (dias)</label><input type="number" id="hsCfgCar" value="${p.hsCarenciaDias || 7}" /></div>
+              <div><label class="fl">Validade por lote (meses)</label><input type="number" id="hsCfgVal" value="${p.hsValidadeMeses || 12}" /></div>
+              <div><label class="fl">Pedido mínimo voucher (R$)</label><input type="number" id="hsCfgVmin" value="${p.hsVoucherMinimo || 500}" /></div>
+              <div><label class="fl">Bônus indicação (pts)</label><input type="number" id="hsCfgInd" value="${p.hsPtsIndicacao || 50}" /></div>
+              <div><label class="fl">Bônus Stories (pts, 1x/pedido)</label><input type="number" id="hsCfgSto" value="${p.hsPtsStories || 15}" /></div>
+              <div><label class="fl">Multiplicador encomenda</label><input type="number" step="0.1" id="hsCfgMult" value="${p.hsMultEncomenda || 1}" /></div>
+            </div>
+            <div style="margin-top:16px;font-weight:600;font-size:13.5px;margin-bottom:8px;">Tabela de resgates</div>
+            <div id="rewardsList">${(p.recompensas || []).map((r, i) => `
+              <div class="att-item" style="margin-bottom:6px;">
+                <div><strong>${esc(r.nome)}</strong><span>${esc(r.detalhe)}</span></div>
+                <span class="badge ok">${r.pontos} pts</span>
+              </div>
+            `).join('')}</div>
+            <div style="margin-top:14px;"><button class="btn btn-primary btn-sm" id="saveHsCfgBtn">Salvar regras do clube</button></div>
+          </div>
+        `;
+        document.getElementById('saveHsCfgBtn').addEventListener('click', async () => {
+          state.configPrivada.hsReaisPorPonto = Number(document.getElementById('hsCfgReais').value || 10);
+          state.configPrivada.hsLimiarBlack = Number(document.getElementById('hsCfgBlack').value || 150);
+          state.configPrivada.hsLimiarPrive = Number(document.getElementById('hsCfgPrive').value || 400);
+          state.configPrivada.hsCarenciaDias = Number(document.getElementById('hsCfgCar').value || 7);
+          state.configPrivada.hsValidadeMeses = Number(document.getElementById('hsCfgVal').value || 12);
+          state.configPrivada.hsVoucherMinimo = Number(document.getElementById('hsCfgVmin').value || 500);
+          state.configPrivada.hsPtsIndicacao = Number(document.getElementById('hsCfgInd').value || 50);
+          state.configPrivada.hsPtsStories = Number(document.getElementById('hsCfgSto').value || 15);
+          state.configPrivada.hsMultEncomenda = Number(document.getElementById('hsCfgMult').value || 1);
+          await dbSet('config_privada', 'loja', state.configPrivada);
+          toast('Regras do HS Club atualizadas!');
+        });
+        document.getElementById('printRegBtn').addEventListener('click', printClubRules);
+      }
+    }
+
+    function openHsMoveModal() {
+      const cliOpts = state.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (saldo ${getClientMetrics(c.id).saldoReal} pts)</option>`).join('');
+      const ordOpts = `<option value="">— Nenhum pedido vinculado —</option>` + state.pedidos.map(o => `<option value="${esc(o.id)}">${esc(o.codigo)} · ${esc(o.itemNome)}</option>`).join('');
+      openModal('Novo movimento HS Club', `
+        <div class="form-grid">
+          <div class="full"><label class="fl">Cliente</label><select id="mHsCli">${cliOpts}</select></div>
+          <div><label class="fl">Tipo</label>
+            <select id="mHsTipo">
+              <option value="compra">Compra (+)</option>
+              <option value="indicacao">Indicação convertida (+${state.configPrivada.hsPtsIndicacao || 50})</option>
+              <option value="stories">Stories @hypeselect.br (+${state.configPrivada.hsPtsStories || 15})</option>
+              <option value="ajuste">Ajuste / bônus (+)</option>
+              <option value="resgate">Resgate (−)</option>
+            </select>
+          </div>
+          <div><label class="fl">Pontos (positivo)</label><input type="number" id="mHsPts" min="1" value="15" /></div>
+          <div class="full"><label class="fl">Pedido relacionado (para trava antifraude)</label><select id="mHsOrd">${ordOpts}</select></div>
+          <div class="full"><label class="fl">Descrição</label><input type="text" id="mHsDesc" placeholder="Ex.: Resgate frete expresso local" /></div>
+          <div class="full"><label class="switch"><input type="checkbox" id="mHsLib" /> Já liberar imediatamente (para resgates ou ajustes)</label></div>
+        </div>
+      `, `<button class="btn btn-sm" id="mHsCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mHsSave">Registrar</button>`, true);
+
+      document.getElementById('mHsTipo').addEventListener('change', () => {
+        const t = document.getElementById('mHsTipo').value;
+        if (t === 'indicacao') document.getElementById('mHsPts').value = state.configPrivada.hsPtsIndicacao || 50;
+        if (t === 'stories') document.getElementById('mHsPts').value = state.configPrivada.hsPtsStories || 15;
+        if (t === 'resgate') document.getElementById('mHsLib').checked = true;
+      });
+      document.getElementById('mHsCan').addEventListener('click', closeModal);
+      document.getElementById('mHsSave').addEventListener('click', async () => {
+        const clienteId = document.getElementById('mHsCli').value;
+        const tipo = document.getElementById('mHsTipo').value;
+        const rawPts = Math.abs(Number(document.getElementById('mHsPts').value || 0));
+        const pedidoId = document.getElementById('mHsOrd').value;
+        if (!clienteId || rawPts <= 0) return toast('Preencha cliente e pontos.', 'err');
+
+        // Validações reais do clube
+        if (tipo === 'resgate') {
+          const saldo = getClientMetrics(clienteId).saldoReal;
+          if (rawPts > saldo) return toast(`Saldo insuficiente (${saldo} pts disponíveis).`, 'err');
+        }
+        if (tipo === 'stories' && pedidoId) {
+          const dup = state.hs_movimentos.some(m => m.tipo === 'stories' && m.pedidoId === pedidoId);
+          if (dup) return toast('Este pedido já recebeu o bônus de Stories (limite de 1 por pedido).', 'err');
+        }
+        if (tipo === 'indicacao' && pedidoId) {
+          const o = state.pedidos.find(x => x.id === pedidoId);
+          if (o && o.afiliadoId) return toast('Venda vinculada a afiliado não acumula pontos de indicação.', 'err');
+        }
+
+        const libNow = tipo === 'resgate' || document.getElementById('mHsLib').checked;
+        const dt = todayStr();
+        await dbSet('hs_movimentos', uid('hs'), {
+          data: dt, clienteId, pedidoId, tipo,
+          pontos: tipo === 'resgate' ? -rawPts : rawPts,
+          dataLiberacao: libNow ? dt : addDays(dt, state.configPrivada.hsCarenciaDias || 7),
+          validade: addMonths(dt, state.configPrivada.hsValidadeMeses || 12),
+          liberado: libNow,
+          descricao: document.getElementById('mHsDesc').value.trim() || tipo
+        });
+        toast('Movimento registrado!');
+        closeModal();
+        renderCurrent();
+      });
+    }
+
+    function openAffModal(affId) {
+      const ex = affId ? state.afiliados.find(a => a.id === affId) : null;
+      const a = ex || { nome: '', whatsapp: '', cupom: '', comissaoPct: state.configPrivada.comissaoAfiliadoPadrao || 6, pubAlert: true, obs: '' };
+      openModal(ex ? `Editar afiliado ${a.nome}` : 'Novo afiliado', `
+        <div class="form-grid">
+          <div class="full"><label class="fl">Nome</label><input type="text" id="mAfNome" value="${esc(a.nome)}" /></div>
+          <div><label class="fl">WhatsApp</label><input type="tel" id="mAfWa" value="${esc(a.whatsapp)}" /></div>
+          <div><label class="fl">Cupom / código</label><input type="text" id="mAfCup" value="${esc(a.cupom)}" placeholder="EX.: MARINA" /></div>
+          <div><label class="fl">Comissão (%)</label><input type="number" step="0.5" id="mAfPct" value="${a.comissaoPct}" /></div>
+          <div style="display:flex;align-items:flex-end;"><label class="switch"><input type="checkbox" id="mAfPub" ${a.pubAlert?'checked':''} /> Sinaliza #publi</label></div>
+          <div class="full"><label class="fl">Observações</label><textarea id="mAfObs">${esc(a.obs || '')}</textarea></div>
+        </div>
+      `, `
+        <div>${ex ? `<button class="btn btn-danger btn-sm" id="mAfDel">Excluir</button>` : ''}</div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-sm" id="mAfCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mAfSave">Salvar</button></div>
+      `, true);
+      document.getElementById('mAfCan').addEventListener('click', closeModal);
+      document.getElementById('mAfSave').addEventListener('click', async () => {
+        const nome = document.getElementById('mAfNome').value.trim();
+        if (!nome) return toast('Informe o nome.', 'err');
+        await dbSet('afiliados', ex ? ex.id : uid('aff'), {
+          nome, whatsapp: document.getElementById('mAfWa').value.trim(),
+          cupom: document.getElementById('mAfCup').value.trim(),
+          comissaoPct: Number(document.getElementById('mAfPct').value || 6),
+          pubAlert: document.getElementById('mAfPub').checked,
+          obs: document.getElementById('mAfObs').value.trim()
+        });
+        toast('Afiliado salvo!');
+        closeModal();
+        renderCurrent();
+      });
+      if (ex) {
+        document.getElementById('mAfDel').addEventListener('click', async () => {
+          if (!confirm(`Excluir afiliado ${ex.nome}?`)) return;
+          await dbDelete('afiliados', ex.id);
+          closeModal();
+          renderCurrent();
+        });
+      }
+    }
+
+    // ============ PRODUTOS & PRECIFICADOR ============
+    document.getElementById('prodSearch').addEventListener('input', renderProdutos);
+    document.getElementById('prodCatFilter').addEventListener('change', renderProdutos);
+    document.getElementById('newProdBtn').addEventListener('click', () => openProductModal(null));
+
+    function renderProdutos() {
+      if (state.ptab === 'catalogo') {
+        const q = document.getElementById('prodSearch').value.trim().toLowerCase();
+        const cat = document.getElementById('prodCatFilter').value;
+        const rows = state.produtos
+          .filter(p => !cat || p.categoria === cat)
+          .filter(p => !q || `${p.nome} ${p.sku} ${p.fornecedor}`.toLowerCase().includes(q));
+
+        document.getElementById('prodTableWrap').innerHTML = `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Peça</th><th>Categoria</th><th>Disponibilidade</th><th class="num">Custo total</th>
+            <th class="num">Pix / Espécie</th><th class="num">Cartão 10x</th><th class="num">Cliques</th><th>Vitrine</th><th>Ações</th>
+          </tr></thead>
+          <tbody>${rows.length ? rows.map(p => {
+            const custo = Number(p.custo || 0) + Number(p.frete || 0) + Number(p.embalagem || 0);
+            const clicks = state.vitrineStats[p.id] || 0;
+            const mPix = calcOrderFinancials({ valorBruto: p.precoPix, formaPagamento: 'Pix', parcelas: 1, custoTotal: custo }).margem;
+            const m10 = calcOrderFinancials({ valorBruto: p.precoCheio, formaPagamento: 'Cartão', parcelas: 10, custoTotal: custo }).margem;
+            return `<tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${p.fotoUrl ? `<img class="thumb" src="${esc(p.fotoUrl)}" alt="" />` : `<div class="thumb">HS</div>`}
+                  <div><strong>${esc(p.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(p.sku || '—')} · ${esc(p.fornecedor || '')}</div></div>
+                </div>
+              </td>
+              <td>${esc(p.categoria)}</td>
+              <td><span class="badge ${p.disponibilidade==='Pronta entrega'?'ok':''}">${p.disponibilidade==='Pronta entrega'?'Pronta entrega':`Encom. ${p.prazoDias}d`}</span></td>
+              <td class="num">${brl(custo)}</td>
+              <td class="num"><strong>${brl(p.precoPix)}</strong><div style="font-size:11px;color:var(--ok);">${mPix.toFixed(0)}% margem</div></td>
+              <td class="num">${brl(p.precoCheio)}<div style="font-size:11px;color:var(--text-dim);">${m10.toFixed(0)}% margem</div></td>
+              <td class="num">${clicks}</td>
+              <td><button class="btn btn-xs ${p.visivel!==false?'btn-ok':''}" data-toggle-vis="${esc(p.id)}">${p.visivel!==false?'No ar':'Oculta'}</button></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-xs" data-edit-prod="${esc(p.id)}">Editar</button>
+              </td>
+            </tr>`;
+          }).join('') : `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum produto cadastrado.</td></tr>`}</tbody>
+        </table></div>`;
+
+        document.querySelectorAll('[data-edit-prod]').forEach(b => b.addEventListener('click', () => openProductModal(b.getAttribute('data-edit-prod'))));
+        document.querySelectorAll('[data-toggle-vis]').forEach(b => b.addEventListener('click', async () => {
+          const p = state.produtos.find(x => x.id === b.getAttribute('data-toggle-vis'));
+          if (!p) return;
+          const upd = { ...p, visivel: p.visivel === false };
+          delete upd.id;
+          await dbSet('produtos', p.id, upd);
+          await syncVitrineProduct(p.id, upd);
+          toast(upd.visivel ? 'Peça publicada na vitrine!' : 'Peça ocultada da vitrine.');
+          renderProdutos();
+        }));
+      } else {
+        renderPrecificador();
+      }
+    }
+
+    function compressImageFile(file, maxDim = 720, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/webp', quality);
+            if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl);
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openProductModal(prodId, prefill = null) {
+      const ex = prodId ? state.produtos.find(p => p.id === prodId) : null;
+      const dPix = Number(state.configPublica.descontoPixPct || 10);
+      const dEsp = Number(state.configPublica.descontoEspeciePct || 10);
+      const p = ex ? { ...ex } : {
+        sku: `HS-${Math.floor(100 + Math.random()*899)}`, nome: '', categoria: 'Bolsas',
+        material: '', acabamento: '', medidas: '', cores: '', tamanhos: 'Único',
+        disponibilidade: 'Pronta entrega', prazoDias: 0, descricao: '', fotoUrl: '',
+        custo: prefill?.custo || 0, frete: prefill?.frete || 0, embalagem: prefill?.embalagem || 20,
+        precoCheio: prefill?.precoCheio || 0, precoPix: prefill?.precoPix || 0, precoEspecie: prefill?.precoEspecie || 0,
+        parcelasMax: state.configPublica.parcelasMax || 10, visivel: true, destaque: false, ordem: 99, fornecedor: ''
+      };
+
+      openModal(ex ? `Editar ${p.nome}` : 'Novo produto', `
+        <div class="form-grid">
+          <div><label class="fl">Nome da peça</label><input type="text" id="mPrNome" value="${esc(p.nome)}" /></div>
+          <div><label class="fl">SKU / código</label><input type="text" id="mPrSku" value="${esc(p.sku)}" /></div>
+          <div><label class="fl">Categoria</label>
+            <select id="mPrCat">${['Bolsas','Calçados','Roupas','Acessórios'].map(c => `<option ${p.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
+          </div>
+          <div><label class="fl">Disponibilidade</label>
+            <select id="mPrDisp">
+              <option value="Pronta entrega" ${p.disponibilidade==='Pronta entrega'?'selected':''}>Pronta entrega</option>
+              <option value="Sob encomenda" ${p.disponibilidade==='Sob encomenda'?'selected':''}>Sob encomenda</option>
+            </select>
+          </div>
+          <div><label class="fl">Prazo encomenda (dias)</label><input type="number" id="mPrPrazo" value="${p.prazoDias || 0}" /></div>
+          <div><label class="fl">Tamanhos (separados por vírgula)</label><input type="text" id="mPrTam" value="${esc(p.tamanhos)}" placeholder="39, 40, 41, 42" /></div>
+          <div><label class="fl">Material</label><input type="text" id="mPrMat" value="${esc(p.material)}" /></div>
+          <div><label class="fl">Fornecedor (privado)</label><input type="text" id="mPrForn" value="${esc(p.fornecedor || '')}" /></div>
+          <div><label class="fl">Acabamento</label><input type="text" id="mPrAcab" value="${esc(p.acabamento || '')}" /></div>
+          <div><label class="fl">Medidas / Cores</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="mPrMed" value="${esc(p.medidas || '')}" placeholder="Medidas" />
+              <input type="text" id="mPrCor" value="${esc(p.cores || '')}" placeholder="Cores" />
+            </div>
+          </div>
+          <div class="full"><label class="fl">Descrição para vitrine</label><textarea id="mPrDesc">${esc(p.descricao || '')}</textarea></div>
+        </div>
+
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:600;">Foto (100% compatível com Firebase gratuito)</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="file" id="mPrFile" accept="image/*" style="max-width:250px;padding:6px;" />
+            <span style="font-size:11.5px;color:var(--text-dim);">Comprime automaticamente para WebP/JPEG leve.</span>
+          </div>
+          <input type="text" id="mPrFoto" value="${esc(p.fotoUrl || '')}" placeholder="Ou cole URL pública https://..." />
+        </div>
+
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong style="font-size:12.5px;">Custos privados (nunca vão para a vitrine)</strong>
+            <button type="button" class="btn btn-xs" id="mPrRateioBtn">Ratear frete de lote</button>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="fl">Custo peça (R$)</label><input type="number" step="0.01" id="mPrCusto" value="${p.custo || 0}" /></div>
+            <div><label class="fl">Frete unit. (R$)</label><input type="number" step="0.01" id="mPrFrete" value="${p.frete || 0}" /></div>
+            <div><label class="fl">Embalagem (R$)</label><input type="number" step="0.01" id="mPrEmb" value="${p.embalagem || 0}" /></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="fl">Preço cheio 10x (R$)</label><input type="number" step="0.01" id="mPrCheio" value="${p.precoCheio || 0}" /></div>
+            <div><label class="fl">Pix (−${dPix}% sugerido)</label><input type="number" step="0.01" id="mPrPix" value="${p.precoPix || 0}" /></div>
+            <div><label class="fl">Espécie (−${dEsp}% sugerido)</label><input type="number" step="0.01" id="mPrEsp" value="${p.precoEspecie || 0}" /></div>
+          </div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;">
+            <label class="switch"><input type="checkbox" id="mPrVis" ${p.visivel!==false?'checked':''} /> Publicar na vitrine (Link na Bio)</label>
+            <label class="switch"><input type="checkbox" id="mPrDest" ${p.destaque?'checked':''} /> Destacar no topo</label>
+          </div>
+        </div>
+      `, `
+        <div>${ex ? `<button class="btn btn-danger btn-sm" id="mPrDel">Excluir</button>` : ''}</div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-sm" id="mPrCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mPrSave">Salvar e sincronizar</button></div>
+      `);
+
+      document.getElementById('mPrCheio').addEventListener('input', () => {
+        const ch = Number(document.getElementById('mPrCheio').value || 0);
+        if (ch > 0) {
+          document.getElementById('mPrPix').value = Math.round(ch * (1 - dPix / 100));
+          document.getElementById('mPrEsp').value = Math.round(ch * (1 - dEsp / 100));
+        }
+      });
+      document.getElementById('mPrRateioBtn').addEventListener('click', () => {
+        const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
+        const qtd = Number(prompt('Quantidade de peças nesse lote:', '5') || 0);
+        if (total > 0 && qtd > 0) {
+          document.getElementById('mPrFrete').value = (total / qtd).toFixed(2);
+          toast(`Frete unitário definido em ${brl(total / qtd)}.`);
+        }
+      });
+      document.getElementById('mPrFile').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          if (dataUrl.length > 260000) {
+            toast('Imagem ainda grande; tentando compressão extra...', 'ok');
+            document.getElementById('mPrFoto').value = await compressImageFile(file, 560, 0.56);
+          } else {
+            document.getElementById('mPrFoto').value = dataUrl;
+          }
+          toast('Foto comprimida e pronta!');
+        } catch (_) { toast('Não foi possível ler a imagem.', 'err'); }
+      });
+
+      document.getElementById('mPrCan').addEventListener('click', closeModal);
+      document.getElementById('mPrSave').addEventListener('click', async () => {
+        const nome = document.getElementById('mPrNome').value.trim();
+        if (!nome) return toast('Informe o nome da peça.', 'err');
+        const id = ex ? ex.id : uid('prod');
+        const obj = {
+          sku: document.getElementById('mPrSku').value.trim(),
+          nome,
+          categoria: document.getElementById('mPrCat').value,
+          disponibilidade: document.getElementById('mPrDisp').value,
+          prazoDias: Number(document.getElementById('mPrPrazo').value || 0),
+          tamanhos: document.getElementById('mPrTam').value.trim(),
+          material: document.getElementById('mPrMat').value.trim(),
+          fornecedor: document.getElementById('mPrForn').value.trim(),
+          acabamento: document.getElementById('mPrAcab').value.trim(),
+          medidas: document.getElementById('mPrMed').value.trim(),
+          cores: document.getElementById('mPrCor').value.trim(),
+          descricao: document.getElementById('mPrDesc').value.trim(),
+          fotoUrl: document.getElementById('mPrFoto').value.trim(),
+          custo: Number(document.getElementById('mPrCusto').value || 0),
+          frete: Number(document.getElementById('mPrFrete').value || 0),
+          embalagem: Number(document.getElementById('mPrEmb').value || 0),
+          precoCheio: Number(document.getElementById('mPrCheio').value || 0),
+          precoPix: Number(document.getElementById('mPrPix').value || 0),
+          precoEspecie: Number(document.getElementById('mPrEsp').value || 0),
+          parcelasMax: Number(state.configPublica.parcelasMax || 10),
+          visivel: document.getElementById('mPrVis').checked,
+          destaque: document.getElementById('mPrDest').checked,
+          ordem: p.ordem || 99
+        };
+        await dbSet('produtos', id, obj);
+        await syncVitrineProduct(id, obj);
+        await logActivity(`Produto ${obj.nome} salvo (${obj.visivel?'na vitrine':'oculto'}).`);
+        toast('Produto salvo e sincronizado com a vitrine!');
+        closeModal();
+        renderCurrent();
+      });
+      if (ex) {
+        document.getElementById('mPrDel').addEventListener('click', async () => {
+          if (!confirm(`Excluir ${ex.nome}?`)) return;
+          await dbDelete('produtos', ex.id);
+          if (state.mode === 'firebase') { try { await dbDelete('vitrine', ex.id); await dbDelete('vitrine_stats', ex.id); } catch (_) {} }
+          toast('Produto excluído.');
+          closeModal();
+          renderCurrent();
+        });
+      }
+    }
+
+    function renderPrecificador() {
+      const priv = state.configPrivada;
+      const pub = state.configPublica;
+      document.getElementById('ptab-precificador').innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Calculadora de preço (integral)</div><div class="card-sub">Compare Pix, espécie e cartão até 10x sem juros com antecipação opcional.</div></div>
+            </div>
+            <div class="form-grid">
+              <div><label class="fl">Modo</label>
+                <select id="prMode">
+                  <option value="direto">Direto (informo custo e margem desejada)</option>
+                  <option value="inverso">Inverso (informo preço cheio e vejo margem)</option>
+                </select>
+              </div>
+              <div><label class="fl">Imposto (%)</label><input type="number" step="0.1" id="prImp" value="${priv.impostoPct || 6}" /></div>
+              <div><label class="fl">Custo peça (R$)</label><input type="number" step="0.01" id="prCusto" value="250" /></div>
+              <div><label class="fl">Frete unitário (R$)</label><input type="number" step="0.01" id="prFrete" value="40" /></div>
+              <div><label class="fl">Embalagem (R$)</label><input type="number" step="0.01" id="prEmb" value="20" /></div>
+              <div><label class="fl">Antecipação extra (%)</label><input type="number" step="0.1" id="prAnt" value="${priv.taxaAntecipacaoPct || 0}" /></div>
+              <div id="prMargemWrap"><label class="fl">Margem líquida alvo no 10x (%)</label><input type="number" step="0.5" id="prMargem" value="35" /></div>
+              <div id="prCheioWrap" style="display:none;"><label class="fl">Preço cheio desejado 10x (R$)</label><input type="number" step="1" id="prCheio" value="980" /></div>
+              <div><label class="fl">Desconto Pix (%)</label><input type="number" step="0.5" id="prDiscPix" value="${pub.descontoPixPct || 10}" /></div>
+              <div><label class="fl">Desconto Espécie (%)</label><input type="number" step="0.5" id="prDiscEsp" value="${pub.descontoEspeciePct || 10}" /></div>
+            </div>
+            <div style="margin-top:14px;">
+              <button class="btn btn-primary btn-sm" id="prSaveAsProdBtn">Criar produto com estes valores</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Comparativo por forma de pagamento</div><div class="card-sub">Valor líquido, lucro real e margem</div></div></div>
+            <div id="prResultBox"></div>
+          </div>
+        </div>
+      `;
+
+      const calc = () => {
+        const mode = document.getElementById('prMode').value;
+        document.getElementById('prMargemWrap').style.display = mode === 'direto' ? 'block' : 'none';
+        document.getElementById('prCheioWrap').style.display = mode === 'inverso' ? 'block' : 'none';
+        const custo = Number(document.getElementById('prCusto').value || 0);
+        const frete = Number(document.getElementById('prFrete').value || 0);
+        const emb = Number(document.getElementById('prEmb').value || 0);
+        const custoTot = custo + frete + emb;
+        const imp = Number(document.getElementById('prImp').value || 0);
+        const ant = Number(document.getElementById('prAnt').value || 0);
+        const dPix = Number(document.getElementById('prDiscPix').value || 0);
+        const dEsp = Number(document.getElementById('prDiscEsp').value || 0);
+        const tx10 = getTaxaPagamentoPct('Cartão', 10);
+
+        let precoCheio = Number(document.getElementById('prCheio').value || 0);
+        if (mode === 'direto') {
+          const m = Number(document.getElementById('prMargem').value || 0);
+          const denom = 1 - (tx10 + ant + imp + m) / 100;
+          precoCheio = denom > 0.05 ? Math.ceil(custoTot / denom) : 0;
+        }
+        const precoPix = Math.round(precoCheio * (1 - dPix / 100));
+        const precoEsp = Math.round(precoCheio * (1 - dEsp / 100));
+
+        const scenarios = [
+          { label: `Pix (−${dPix}%)`, valor: precoPix, tx: getTaxaPagamentoPct('Pix', 1), ant: 0 },
+          { label: `Espécie (−${dEsp}%)`, valor: precoEsp, tx: getTaxaPagamentoPct('Espécie', 1), ant: 0 },
+          { label: 'Cartão 1x', valor: precoCheio, tx: getTaxaPagamentoPct('Cartão', 1), ant },
+          { label: 'Cartão 5x sem juros', valor: precoCheio, tx: getTaxaPagamentoPct('Cartão', 5), ant },
+          { label: 'Cartão 10x sem juros', valor: precoCheio, tx: tx10, ant }
+        ];
+
+        const rows = scenarios.map(s => {
+          const ded = s.valor * (s.tx + s.ant + imp) / 100;
+          const liq = s.valor - ded;
+          const luc = liq - custoTot;
+          const mar = s.valor > 0 ? (luc / s.valor) * 100 : 0;
+          return `<tr>
+            <td><strong>${s.label}</strong></td>
+            <td class="num">${brl(s.valor)}</td>
+            <td class="num">${brl(ded)}</td>
+            <td class="num" style="color:${luc>=0?'var(--ok)':'var(--bad)'};font-weight:600;">${brl(luc)}</td>
+            <td class="num">${mar.toFixed(1)}%</td>
+          </tr>`;
+        }).join('');
+
+        document.getElementById('prResultBox').innerHTML = `
+          <div class="calc-summary" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+            <div><span>Custo total</span><strong>${brl(custoTot)}</strong></div>
+            <div><span>Preço Pix sugerido</span><strong style="color:var(--ok);">${brl(precoPix)}</strong></div>
+            <div><span>10x sem juros</span><strong>${brl(precoCheio)}</strong></div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Forma</th><th class="num">Preço</th><th class="num">Taxas+Imp.</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+        `;
+        return { custo, frete, embalagem: emb, precoCheio, precoPix, precoEspecie: precoEsp };
+      };
+
+      ['prMode','prImp','prCusto','prFrete','prEmb','prAnt','prMargem','prCheio','prDiscPix','prDiscEsp'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calc);
+        document.getElementById(id).addEventListener('change', calc);
+      });
+      document.getElementById('prSaveAsProdBtn').addEventListener('click', () => {
+        const res = calc();
+        openProductModal(null, res);
+      });
+      calc();
+    }
+
+    // ============ FINANCEIRO ============
+    ['finMonthFilter','finTypeFilter','finStatusFilter','finCatFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderFinanceiro);
+    });
+    document.getElementById('newFinBtn').addEventListener('click', () => openFinModal(null));
+    document.getElementById('exportFinCsvBtn').addEventListener('click', () => exportCsv('financeiro'));
+
+    function populateFinMonths() {
+      const sel = document.getElementById('finMonthFilter');
+      const cur = sel.value;
+      const set = new Set([todayStr().slice(0, 7)]);
+      state.financeiro.forEach(f => { if (f.data) set.add(monthStr(f.data)); });
+      const opts = ['<option value="">Todos os meses</option>', ...Array.from(set).sort().reverse().map(m => `<option value="${m}">${m.slice(5)}/${m.slice(0,4)}</option>`)];
+      sel.innerHTML = opts.join('');
+      sel.value = cur;
+    }
+
+    function renderFinanceiro() {
+      populateFinMonths();
+      const mf = document.getElementById('finMonthFilter').value;
+      const tf = document.getElementById('finTypeFilter').value;
+      const sf = document.getElementById('finStatusFilter').value;
+      const cf = document.getElementById('finCatFilter').value;
+
+      const rows = state.financeiro
+        .filter(f => !mf || monthStr(f.data) === mf)
+        .filter(f => !tf || f.tipo === tf)
+        .filter(f => !sf || f.status === sf)
+        .filter(f => !cf || f.categoria === cf)
+        .sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+
+      const ent = rows.filter(f => f.tipo === 'entrada').reduce((s, f) => s + Number(f.valorLiquido || 0), 0);
+      const sai = rows.filter(f => f.tipo === 'saida').reduce((s, f) => s + Number(f.valorLiquido || 0), 0);
+      const taxas = rows.reduce((s, f) => s + Number(f.taxas || 0), 0);
+      const caixa = getCaixaSnapshot();
+
+      document.getElementById('finKpis').innerHTML = `
+        <div class="kpi"><div class="kpi-label"><span>Saldo realizado total</span></div><div class="kpi-val ${caixa.saldoCaixa>=0?'':'kpi-bad'}">${brl(caixa.saldoCaixa)}</div><div class="kpi-hint">Caixa livre: ${brl(caixa.disponivelLivre)}</div></div>
+        <div class="kpi"><div class="kpi-label"><span>Entradas (filtro)</span></div><div class="kpi-val kpi-ok">${brl(ent)}</div><div class="kpi-hint">Líquido após taxas/imposto</div></div>
+        <div class="kpi"><div class="kpi-label"><span>Saídas (filtro)</span></div><div class="kpi-val">${brl(sai)}</div><div class="kpi-hint">Resultado do filtro: ${brl(ent - sai)}</div></div>
+        <div class="kpi"><div class="kpi-label"><span>Taxas e impostos</span></div><div class="kpi-val kpi-warn">${brl(taxas)}</div><div class="kpi-hint">Comprometido aberto: ${brl(caixa.comprometido)}</div></div>
+      `;
+
+      document.getElementById('finTableWrap').innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Categoria</th><th>Descrição</th><th class="num">Bruto</th><th class="num">Líquido</th><th>Status</th><th></th></tr></thead>
+        <tbody>${rows.length ? rows.map(f => `<tr>
+          <td>${fmtDateBR(f.data)}</td>
+          <td><span class="badge ${f.tipo==='entrada'?'ok':'bad'}">${f.tipo==='entrada'?'Entrada':'Saída'}</span></td>
+          <td>${esc(f.categoria)}</td>
+          <td>${esc(f.descricao)}</td>
+          <td class="num">${brl(f.valorBruto)}</td>
+          <td class="num" style="font-weight:600;">${brl(f.valorLiquido)}</td>
+          <td><span class="badge">${esc(f.status)}</span></td>
+          <td><button class="btn btn-xs" data-edit-fin="${esc(f.id)}">Editar</button></td>
+        </tr>`).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Sem lançamentos neste filtro.</td></tr>`}</tbody>
+      </table></div>`;
+
+      document.querySelectorAll('[data-edit-fin]').forEach(b => b.addEventListener('click', () => openFinModal(b.getAttribute('data-edit-fin'))));
+
+      // Saídas por categoria
+      const map = {};
+      rows.filter(f => f.tipo === 'saida').forEach(f => { map[f.categoria] = (map[f.categoria] || 0) + Number(f.valorLiquido || 0); });
+      const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+      const totS = entries.reduce((s, [, v]) => s + v, 0) || 1;
+      document.getElementById('finCatChart').innerHTML = entries.length ? entries.map(([cat, v]) => `
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;">
+            <span>${esc(cat)}</span><span>${brl(v)} (${Math.round(v/totS*100)}%)</span>
+          </div>
+          <div class="prog"><i style="width:${Math.round(v/totS*100)}%;"></i></div>
+        </div>
+      `).join('') : `<div style="font-size:12.5px;color:var(--text-dim);">Nenhuma saída no filtro atual.</div>`;
+    }
+
+    function openFinModal(finId) {
+      const ex = finId ? state.financeiro.find(f => f.id === finId) : null;
+      const f = ex || { data: todayStr(), tipo: 'saida', categoria: 'Outros', descricao: '', valorBruto: 0, taxas: 0, valorLiquido: 0, status: 'realizado', pedidoId: '' };
+      openModal(ex ? 'Editar lançamento' : 'Novo lançamento', `
+        <div class="form-grid">
+          <div><label class="fl">Data</label><input type="date" id="mFnData" value="${esc(toDateStr(f.data))}" /></div>
+          <div><label class="fl">Tipo</label><select id="mFnTipo"><option value="entrada" ${f.tipo==='entrada'?'selected':''}>Entrada</option><option value="saida" ${f.tipo==='saida'?'selected':''}>Saída</option></select></div>
+          <div><label class="fl">Categoria</label>
+            <select id="mFnCat">${['Venda','Fornecedor','Frete','Embalagem','Taxas','Impostos','Marketing','Comissão Afiliado','Outros'].map(c => `<option ${f.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
+          </div>
+          <div><label class="fl">Status</label><select id="mFnSt"><option value="realizado" ${f.status==='realizado'?'selected':''}>Realizado</option><option value="previsto" ${f.status==='previsto'?'selected':''}>Previsto</option></select></div>
+          <div class="full"><label class="fl">Descrição</label><input type="text" id="mFnDesc" value="${esc(f.descricao)}" /></div>
+          <div><label class="fl">Valor bruto (R$)</label><input type="number" step="0.01" id="mFnBruto" value="${f.valorBruto}" /></div>
+          <div><label class="fl">Taxas / imposto (R$)</label><input type="number" step="0.01" id="mFnTaxa" value="${f.taxas || 0}" /></div>
+        </div>
+      `, `
+        <div>${ex ? `<button class="btn btn-danger btn-sm" id="mFnDel">Excluir</button>` : ''}</div>
+        <div style="display:flex;gap:8px;"><button class="btn btn-sm" id="mFnCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mFnSave">Salvar</button></div>
+      `, true);
+      document.getElementById('mFnCan').addEventListener('click', closeModal);
+      document.getElementById('mFnSave').addEventListener('click', async () => {
+        const bruto = Number(document.getElementById('mFnBruto').value || 0);
+        const taxa = Number(document.getElementById('mFnTaxa').value || 0);
+        const tipo = document.getElementById('mFnTipo').value;
+        await dbSet('financeiro', ex ? ex.id : uid('fin'), {
+          data: document.getElementById('mFnData').value || todayStr(),
+          tipo, categoria: document.getElementById('mFnCat').value,
+          descricao: document.getElementById('mFnDesc').value.trim() || 'Lançamento',
+          valorBruto: bruto, taxas: taxa,
+          valorLiquido: Number((tipo === 'entrada' ? bruto - taxa : bruto + taxa).toFixed(2)),
+          status: document.getElementById('mFnSt').value,
+          pedidoId: f.pedidoId || ''
+        });
+        toast('Lançamento salvo!');
+        closeModal();
+        renderCurrent();
+      });
+      if (ex) {
+        document.getElementById('mFnDel').addEventListener('click', async () => {
+          if (!confirm('Excluir lançamento?')) return;
+          await dbDelete('financeiro', ex.id);
+          closeModal();
+          renderCurrent();
+        });
+      }
+    }
+
+    // ============ CONFIGURAÇÕES & BACKUP ============
+    function renderConfig() {
+      const pub = state.configPublica;
+      const priv = state.configPrivada;
+      const cardRateInputs = Array.from({length: 10}, (_, i) => i + 1).map(n => `
+        <div><label class="fl">${n}x (%)</label><input type="number" step="0.01" data-rate="${n}" value="${(priv.taxasCartao && priv.taxasCartao[String(n)]) ?? 0}" /></div>
+      `).join('');
+
+      document.getElementById('view-config').innerHTML = `
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Dados públicos da loja (Vitrine / Link na Bio)</div><div class="card-sub">Atualiza o index.html em tempo real</div></div></div>
+            <div class="form-grid">
+              <div><label class="fl">Nome da loja</label><input type="text" id="cfgNome" value="${esc(pub.nomeLoja || '')}" /></div>
+              <div><label class="fl">Arroba Instagram</label><input type="text" id="cfgArr" value="${esc(pub.arroba || '')}" /></div>
+              <div><label class="fl">WhatsApp (somente DDD+número)</label><input type="text" id="cfgWa" value="${esc(pub.whatsapp || '')}" /></div>
+              <div><label class="fl">WhatsApp exibido</label><input type="text" id="cfgWaD" value="${esc(pub.whatsappDisplay || '')}" /></div>
+              <div><label class="fl">Desconto Pix (%)</label><input type="number" step="0.5" id="cfgDiscPix" value="${pub.descontoPixPct ?? 10}" /></div>
+              <div><label class="fl">Desconto Espécie (%)</label><input type="number" step="0.5" id="cfgDiscEsp" value="${pub.descontoEspeciePct ?? 10}" /></div>
+              <div class="full"><label class="fl">Subtítulo da vitrine</label><input type="text" id="cfgSub" value="${esc(pub.subtitulo || '')}" /></div>
+              <div class="full"><label class="fl">Política de pagamento</label><textarea id="cfgPgto">${esc(pub.pagamentoResumo || '')}</textarea></div>
+              <div class="full"><label class="fl">Prazo padrão</label><textarea id="cfgPrazo">${esc(pub.prazoPadrao || '')}</textarea></div>
+              <div class="full"><label class="fl">Regras de troca / 7 dias</label><textarea id="cfgTroca">${esc(pub.regrasTroca || '')}</textarea></div>
+            </div>
+            <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="savePubBtn">Salvar dados públicos</button></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Taxas e metas (privado)</div><div class="card-sub">Usadas nos cálculos de lucro e precificador</div></div></div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div><label class="fl">Imposto (%)</label><input type="number" step="0.1" id="cfgImp" value="${priv.impostoPct ?? 6}" /></div>
+              <div><label class="fl">Meta mensal (R$)</label><input type="number" id="cfgMeta" value="${priv.metaMensal ?? 12000}" /></div>
+              <div><label class="fl">Taxa Pix (%)</label><input type="number" step="0.01" id="cfgTxPix" value="${priv.taxaPixPct ?? 0}" /></div>
+              <div><label class="fl">Taxa Espécie (%)</label><input type="number" step="0.01" id="cfgTxEsp" value="${priv.taxaEspeciePct ?? 0}" /></div>
+            </div>
+            <div class="form-grid" style="margin-bottom:10px;">
+              <div><label class="fl">Antecipação extra (%)</label><input type="number" step="0.1" id="cfgAnt" value="${priv.taxaAntecipacaoPct ?? 0}" /></div>
+              <div><label class="fl">Comissão afiliado padrão (%)</label><input type="number" step="0.5" id="cfgAfPad" value="${priv.comissaoAfiliadoPadrao ?? 6}" /></div>
+            </div>
+            <div style="font-size:12px;font-weight:600;margin:8px 0 6px;">Taxas de cartão por parcela (1x a 10x sem juros)</div>
+            <div class="form-grid-3" style="grid-template-columns:repeat(5,1fr);">${cardRateInputs}</div>
+            <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="savePrivBtn">Salvar taxas e metas</button></div>
+          </div>
+        </div>
+
+        <div class="grid-even" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Backup e exportação</div><div class="card-sub">JSON completo e planilhas CSV (UTF-8)</div></div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <button class="btn btn-primary btn-sm" id="dlJsonBtn">Baixar backup JSON</button>
+              <label class="btn btn-sm" style="cursor:pointer;">Importar JSON<input type="file" id="impJsonInput" accept=".json" style="display:none;" /></label>
+              ${state.mode === 'firebase' ? `<button class="btn btn-ok btn-sm" id="migLocalBtn">Subir dados locais p/ Firebase</button>` : ''}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" data-csv="pedidos">CSV Pedidos</button>
+              <button class="btn btn-sm" data-csv="clientes">CSV Clientes</button>
+              <button class="btn btn-sm" data-csv="produtos">CSV Produtos</button>
+              <button class="btn btn-sm" data-csv="financeiro">CSV Financeiro</button>
+              <button class="btn btn-sm" data-csv="hs_movimentos">CSV HS Club</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Atividades recentes</div></div></div>
+            <div style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+              ${state.atividades.slice(0, 15).map(a => `<div style="font-size:12px;border-bottom:1px solid var(--border);padding-bottom:5px;">
+                <span style="color:var(--text-dim);">${fmtDateBR(a.data)} ·</span> ${esc(a.texto)}
+              </div>`).join('') || '<span style="font-size:12px;color:var(--text-dim);">Sem registros.</span>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><div class="card-title">Mensagens rápidas do WhatsApp</div><div class="card-sub">Variáveis: {cliente}, {peca}, {pedido}, {preco_pix}, {preco_cheio}, {parcelas}, {valor_parcela}, {valor_pago}, {forma_pagamento}, {previsao}, {pontos_saldo}, {nivel}</div></div></div>
+          <div class="form-grid">
+            ${Object.entries(priv.templatesWhatsApp || {}).map(([k, v]) => `
+              <div><label class="fl">${esc(k.replaceAll('_',' '))}</label><textarea data-tpl="${esc(k)}" style="min-height:86px;">${esc(v)}</textarea></div>
+            `).join('')}
+          </div>
+          <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="saveTplsBtn">Salvar mensagens</button></div>
+        </div>
+      `;
+
+      document.getElementById('savePubBtn').addEventListener('click', async () => {
+        const pubData = {
+          ...state.configPublica,
+          nomeLoja: document.getElementById('cfgNome').value.trim(),
+          arroba: document.getElementById('cfgArr').value.trim(),
+          whatsapp: document.getElementById('cfgWa').value.trim(),
+          whatsappDisplay: document.getElementById('cfgWaD').value.trim(),
+          descontoPixPct: Number(document.getElementById('cfgDiscPix').value || 0),
+          descontoEspeciePct: Number(document.getElementById('cfgDiscEsp').value || 0),
+          subtitulo: document.getElementById('cfgSub').value.trim(),
+          pagamentoResumo: document.getElementById('cfgPgto').value.trim(),
+          prazoPadrao: document.getElementById('cfgPrazo').value.trim(),
+          regrasTroca: document.getElementById('cfgTroca').value.trim()
+        };
+        state.configPublica = pubData;
+        await dbSet('config_publica', 'loja', pubData);
+        toast('Configurações públicas salvas e enviadas à vitrine!');
+        updateBadges();
+      });
+
+      document.getElementById('savePrivBtn').addEventListener('click', async () => {
+        const rates = {};
+        document.querySelectorAll('[data-rate]').forEach(inp => { rates[inp.getAttribute('data-rate')] = Number(inp.value || 0); });
+        state.configPrivada = {
+          ...state.configPrivada,
+          impostoPct: Number(document.getElementById('cfgImp').value || 0),
+          taxaPixPct: Number(document.getElementById('cfgTxPix').value || 0),
+          taxaEspeciePct: Number(document.getElementById('cfgTxEsp').value || 0),
+          taxaAntecipacaoPct: Number(document.getElementById('cfgAnt').value || 0),
+          metaMensal: Number(document.getElementById('cfgMeta').value || 0),
+          comissaoAfiliadoPadrao: Number(document.getElementById('cfgAfPad').value || 6),
+          taxasCartao: rates
+        };
+        await dbSet('config_privada', 'loja', state.configPrivada);
+        toast('Taxas e metas salvas!');
+      });
+
+      document.getElementById('saveTplsBtn').addEventListener('click', async () => {
+        const tpls = { ...(state.configPrivada.templatesWhatsApp || {}) };
+        document.querySelectorAll('[data-tpl]').forEach(t => { tpls[t.getAttribute('data-tpl')] = t.value; });
+        state.configPrivada.templatesWhatsApp = tpls;
+        await dbSet('config_privada', 'loja', state.configPrivada);
+        toast('Mensagens salvas!');
+      });
+
+      document.getElementById('dlJsonBtn').addEventListener('click', downloadBackupJson);
+      document.getElementById('impJsonInput').addEventListener('change', importBackupJson);
+      document.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click', () => exportCsv(b.getAttribute('data-csv'))));
+      const migBtn = document.getElementById('migLocalBtn');
+      if (migBtn) migBtn.addEventListener('click', migrateLocalToFirebase);
+    }
+
+    function downloadBackupJson() {
+      const data = {
+        exportedAt: new Date().toISOString(),
+        configPublica: state.configPublica,
+        configPrivada: state.configPrivada,
+        produtos: state.produtos,
+        pedidos: state.pedidos,
+        clientes: state.clientes,
+        leads: state.leads,
+        financeiro: state.financeiro,
+        hs_movimentos: state.hs_movimentos,
+        afiliados: state.afiliados
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hype-select-backup-${todayStr()}.json`;
+      a.click();
+      localStorage.setItem(BACKUP_META_KEY, todayStr());
+      toast('Backup JSON baixado!');
+      updateBadges();
+    }
+    document.getElementById('bannerBackupBtn').addEventListener('click', downloadBackupJson);
+    document.getElementById('backupNowBtn').addEventListener('click', downloadBackupJson);
+
+    async function importBackupJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!confirm('Restaurar backup JSON? Registros com o mesmo ID serão sobrescritos.')) return;
+        if (parsed.configPublica) { state.configPublica = parsed.configPublica; await dbSet('config_publica', 'loja', parsed.configPublica); }
+        if (parsed.configPrivada) { state.configPrivada = parsed.configPrivada; await dbSet('config_privada', 'loja', parsed.configPrivada); }
+        for (const col of ['produtos','clientes','leads','afiliados','pedidos','financeiro','hs_movimentos']) {
+          if (Array.isArray(parsed[col])) {
+            for (const item of parsed[col]) {
+              const id = item.id || uid(col.slice(0,3));
+              const copy = { ...item }; delete copy.id;
+              await dbSet(col, id, copy);
+              if (col === 'produtos') await syncVitrineProduct(id, copy);
+            }
+          }
+        }
+        toast('Backup restaurado com sucesso!');
+        renderCurrent();
+      } catch (err) { toast('Arquivo JSON inválido.', 'err'); }
+      e.target.value = '';
+    }
+
+    async function migrateLocalToFirebase() {
+      const raw = localStorage.getItem(DEMO_KEY);
+      if (!raw) return toast('Nenhum dado local encontrado neste navegador.', 'err');
+      if (!confirm('Subir todos os dados locais para a nuvem Firebase?')) return;
+      const d = JSON.parse(raw);
+      if (d.configPublica) await dbSet('config_publica', 'loja', d.configPublica);
+      if (d.configPrivada) await dbSet('config_privada', 'loja', d.configPrivada);
+      for (const col of ['produtos','clientes','leads','afiliados','pedidos','financeiro','hs_movimentos']) {
+        for (const item of (d[col] || [])) {
+          const id = item.id || uid(col.slice(0,3));
+          const copy = { ...item }; delete copy.id;
+          await dbSet(col, id, copy);
+          if (col === 'produtos') await syncVitrineProduct(id, copy);
+        }
+      }
+      toast('Dados locais sincronizados com o Firebase!');
+    }
+
+    function exportCsv(col) {
+      const arr = state[col] || [];
+      if (!arr.length) return toast('Sem dados para exportar.', 'err');
+      const keys = Array.from(new Set(arr.flatMap(o => Object.keys(o))));
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [keys.map(escCsv).join(';'), ...arr.map(o => keys.map(k => escCsv(o[k])).join(';'))];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hype-select-${col}-${todayStr()}.csv`;
+      a.click();
+      toast(`CSV de ${col} exportado!`);
+    }
+
+    // ============ IMPRESSÃO / PDF ============
+    function triggerPrint(html) {
+      document.getElementById('printArea').innerHTML = html;
+      setTimeout(() => window.print(), 100);
+    }
+
+    function printOrderReceipt(o) {
+      const cli = state.clientes.find(c => c.id === o.clienteId);
+      const formaTxt = o.formaPagamento === 'Cartão' ? `Cartão em ${o.parcelas}x sem juros` : o.formaPagamento;
+      triggerPrint(`
+        <div class="p-box">
+          <div class="p-head">
+            <div class="p-brand"><h1>${esc(state.configPublica.nomeLoja || 'Hype Select')}</h1></div>
+            <div style="text-align:right;font-size:12px;">Comprovante de pedido<br/><strong>${esc(o.codigo)}</strong> · ${fmtDateBR(o.data)}</div>
+          </div>
+          <div class="p-row"><span>Cliente</span><strong>${esc(cli ? cli.nome : 'Cliente')}</strong></div>
+          <div class="p-row"><span>Peça</span><strong>${esc(o.itemNome)}${o.tamanho ? ` (${esc(o.tamanho)})` : ''}</strong></div>
+          <div class="p-row"><span>Status</span><strong>${esc(STAGE_LABEL[o.etapa] || o.etapa)}</strong></div>
+          <div class="p-row"><span>Forma de pagamento</span><strong>${esc(formaTxt)}</strong></div>
+          <div class="p-row"><span>Situação financeira</span><strong>${o.etapa==='interesse'?'Aguardando pagamento integral':'Pagamento integral confirmado'}</strong></div>
+          ${o.previsaoEntrega ? `<div class="p-row"><span>Previsão estimada</span><strong>${fmtDateBR(o.previsaoEntrega)}</strong></div>` : ''}
+          ${o.rastreio ? `<div class="p-row"><span>Rastreio</span><strong>${esc(o.rastreio)}</strong></div>` : ''}
+          <div class="p-row p-total"><span>Valor total</span><span>${brl(o.valorBruto)}</span></div>
+          <p class="p-note">${esc(state.configPublica.regrasTroca || '')}<br/>${esc(state.configPublica.arroba || '@hypeselect.br')} · ${esc(state.configPublica.whatsappDisplay || '')}</p>
+        </div>
+      `);
+    }
+
+    function printWarrantyCard(o) {
+      const cli = state.clientes.find(c => c.id === o.clienteId);
+      const m = cli ? getClientMetrics(cli.id) : { nivel: 'Select', saldoReal: 0 };
+      triggerPrint(`
+        <div class="p-box" style="max-width:460px;text-align:center;border:1.5px solid #18181b;">
+          <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;margin-bottom:4px;">Hype Select</h1>
+          <div style="font-size:12px;color:#52525b;margin-bottom:18px;">Certificado de curadoria e garantia · ${esc(o.codigo)}</div>
+          <p style="font-size:14px;margin-bottom:10px;">Obrigado, <strong>${esc(cli ? cli.nome : 'cliente')}</strong>.</p>
+          <p style="font-size:13px;color:#3f3f46;margin-bottom:16px;">Sua peça <strong>${esc(o.itemNome)}</strong> passou por conferência individual de acabamento antes da entrega.</p>
+          <div style="padding:12px;background:#f4f4f5;border-radius:10px;font-size:12.5px;margin-bottom:14px;">
+            <strong>HS Club · Nível ${esc(m.nivel)}</strong><br/>
+            Saldo disponível: ${m.saldoReal} pontos
+          </div>
+          <p class="p-note" style="margin-top:0;">${esc(state.configPublica.regrasTroca || '')}<br/>WhatsApp: ${esc(state.configPublica.whatsappDisplay || '')}</p>
+        </div>
+      `);
+    }
+
+    function printVipExtract(c, m, moves) {
+      triggerPrint(`
+        <div class="p-box">
+          <div class="p-head">
+            <div class="p-brand"><h1>HS Club</h1></div>
+            <div style="text-align:right;font-size:12px;">Extrato VIP · ${fmtDateBR(todayStr())}<br/><strong>${esc(c.nome)}</strong></div>
+          </div>
+          <div class="p-row"><span>Nível atual (últimos 12 meses)</span><strong>${esc(m.nivel)} (${m.pts12m} pts)</strong></div>
+          <div class="p-row"><span>Saldo disponível para resgate</span><strong>${m.saldoReal} pts</strong></div>
+          <div class="p-row"><span>Pontos em carência (+7 dias pós-entrega)</span><strong>${m.saldoPend} pts</strong></div>
+          <h3 style="font-size:13.5px;margin:14px 0 8px;">Movimentações</h3>
+          ${moves.slice(0, 20).map(x => `<div class="p-row"><span>${fmtDateBR(x.data)} · ${esc(x.descricao)}</span><strong>${x.pontos>0?'+':''}${x.pontos} pts</strong></div>`).join('')}
+        </div>
+      `);
+    }
+
+    function printClubRules() {
+      const p = state.configPrivada;
+      triggerPrint(`
+        <div class="p-box">
+          <div class="p-head">
+            <div class="p-brand"><h1>HS Club — Regulamento</h1></div>
+            <div style="font-size:12px;">${esc(state.configPublica.nomeLoja || 'Hype Select')}</div>
+          </div>
+          <p class="p-note" style="margin-top:0;font-size:13px;color:#111;">
+            <strong>1. Acúmulo:</strong> 1 ponto a cada R$ ${p.hsReaisPorPonto || 10} em pedidos com pagamento integral confirmado e entregues.<br/><br/>
+            <strong>2. Liberação e validade:</strong> os pontos ficam disponíveis ${p.hsCarenciaDias || 7} dias após a entrega confirmada. Cada crédito tem validade individual de ${p.hsValidadeMeses || 12} meses.<br/><br/>
+            <strong>3. Níveis:</strong> Select (0 a ${(p.hsLimiarBlack||150)-1} pts em 12m), Black (${p.hsLimiarBlack||150} a ${(p.hsLimiarPrive||400)-1} pts em 12m) e Privé (${p.hsLimiarPrive||400}+ pts em 12m). Resgatar pontos não rebaixa o nível.<br/><br/>
+            <strong>4. Ações bônus:</strong> Indicação convertida (+${p.hsPtsIndicacao||50} pts, não cumulativo com comissão de afiliado) e Stories marcando ${esc(state.configPublica.arroba||'@hypeselect.br')} (+${p.hsPtsStories||15} pts, limite 1 por pedido).<br/><br/>
+            <strong>5. Resgates disponíveis:</strong>
+          </p>
+          ${(p.recompensas || []).map(r => `<div class="p-row"><span><strong>${esc(r.nome)}</strong> — ${esc(r.detalhe)}</span><strong>${r.pontos} pts</strong></div>`).join('')}
+        </div>
+      `);
+    }
+
+    // ============ GLOBAL SEARCH (Ctrl+K) ============
+    const cmdBg = document.getElementById('cmdBg');
+    const cmdInput = document.getElementById('cmdInput');
+    function openCmd() {
+      cmdBg.classList.add('open');
+      cmdInput.value = '';
+      renderCmd('');
+      setTimeout(() => cmdInput.focus(), 60);
+    }
+    function closeCmd() { cmdBg.classList.remove('open'); }
+    document.getElementById('cmdOpenBtn').addEventListener('click', openCmd);
+    document.getElementById('cmdCloseBtn').addEventListener('click', closeCmd);
+    cmdBg.addEventListener('click', (e) => { if (e.target.id === 'cmdBg') closeCmd(); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+      if (e.key === 'Escape') { closeCmd(); closeModal(); }
+    });
+    cmdInput.addEventListener('input', () => renderCmd(cmdInput.value));
+
+    function renderCmd(query) {
+      const q = query.trim().toLowerCase();
+      const res = [];
+      state.pedidos.forEach(o => {
+        if (!q || `${o.codigo} ${o.itemNome} ${getOrderClientName(o)}`.toLowerCase().includes(q)) {
+          res.push({ tag: 'Pedido', title: `${o.codigo} · ${o.itemNome}`, sub: `${getOrderClientName(o)} · ${brl(o.valorBruto)}`, go: () => { closeCmd(); openOrderModal(o.id); } });
+        }
+      });
+      state.clientes.forEach(c => {
+        if (!q || `${c.nome} ${c.whatsapp}`.toLowerCase().includes(q)) {
+          res.push({ tag: 'Cliente', title: c.nome, sub: c.whatsapp, go: () => { closeCmd(); openClientDetail(c.id); } });
+        }
+      });
+      state.produtos.forEach(p => {
+        if (!q || `${p.nome} ${p.sku}`.toLowerCase().includes(q)) {
+          res.push({ tag: 'Produto', title: p.nome, sub: `${p.sku || ''} · ${brl(p.precoPix)} Pix`, go: () => { closeCmd(); openProductModal(p.id); } });
+        }
+      });
+      state.leads.forEach(l => {
+        if (!q || `${l.nome} ${l.whatsapp} ${l.interesse}`.toLowerCase().includes(q)) {
+          res.push({ tag: 'Lead', title: l.nome, sub: `${l.interesse} · ${l.status}`, go: () => { closeCmd(); state.ctab = 'leads'; switchView('clientes'); } });
+        }
+      });
+      const el = document.getElementById('cmdResults');
+      el.innerHTML = res.slice(0, 12).map((r, i) => `
+        <div class="cmd-item" data-cmd="${i}">
+          <div><strong style="font-size:13px;">${esc(r.title)}</strong><div style="font-size:11.5px;color:var(--text-muted);">${esc(r.sub)}</div></div>
+          <span class="badge">${r.tag}</span>
+        </div>
+      `).join('') || `<div style="text-align:center;color:var(--text-dim);padding:16px;">Nenhum resultado.</div>`;
+      el.querySelectorAll('[data-cmd]').forEach(node => node.addEventListener('click', () => res[Number(node.getAttribute('data-cmd'))].go()));
+    }
+
+    // ============ BOOTSTRAP (FIREBASE / DEMO) ============
+    function startDemoMode() {
+      state.mode = 'demo';
+      let db = null;
+      try { const raw = localStorage.getItem(DEMO_KEY); if (raw) db = JSON.parse(raw); } catch (_) {}
+      if (!db || !Array.isArray(db.produtos)) {
+        db = buildDemoSeed();
+        localStorage.setItem(DEMO_KEY, JSON.stringify(db));
+      }
+      state.configPublica = { ...(window.HS_DEFAULT_PUBLIC || {}), ...(db.configPublica || {}) };
+      state.configPrivada = { ...JSON.parse(JSON.stringify(window.HS_DEFAULT_PRIVATE || {})), ...(db.configPrivada || {}) };
+      ['produtos','pedidos','clientes','leads','financeiro','hs_movimentos','afiliados','atividades'].forEach(k => {
+        state[k] = Array.isArray(db[k]) ? db[k] : [];
+      });
+      state.vitrineStats = db.vitrineStats || {};
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      renderCurrent();
+    }
+
+    function bindFirebaseStreams() {
+      const { collection, doc, onSnapshot } = fb.fsMod;
+      const unsubs = [];
+      ['produtos','pedidos','clientes','leads','financeiro','hs_movimentos','afiliados','atividades'].forEach(col => {
+        unsubs.push(onSnapshot(collection(fb.db, col), (snap) => {
+          state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (col === 'atividades') state.atividades.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+          renderCurrent();
+        }, (err) => console.error(col, err)));
+      });
+      unsubs.push(onSnapshot(collection(fb.db, 'vitrine_stats'), (snap) => {
+        const map = {};
+        snap.docs.forEach(d => { map[d.id] = Number(d.data().cliques || 0); });
+        state.vitrineStats = map;
+        if (state.view === 'produtos') renderProdutos();
+      }));
+      unsubs.push(onSnapshot(doc(fb.db, 'config_publica', 'loja'), (snap) => {
+        if (snap.exists()) {
+          state.configPublica = { ...(window.HS_DEFAULT_PUBLIC || {}), ...snap.data() };
+          updateBadges();
+        }
+      }));
+      unsubs.push(onSnapshot(doc(fb.db, 'config_privada', 'loja'), (snap) => {
+        if (snap.exists()) {
+          state.configPrivada = { ...JSON.parse(JSON.stringify(window.HS_DEFAULT_PRIVATE || {})), ...snap.data() };
+          renderCurrent();
+        }
+      }));
+      fb.unsubs = unsubs;
+    }
+
+    function clearFirebaseStreams() {
+      if (fb && fb.unsubs) { fb.unsubs.forEach(u => { try { u(); } catch (_) {} }); fb.unsubs = []; }
+    }
+
+    async function init() {
+      if (window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY()) {
+        state.mode = 'firebase';
+        try {
+          const ver = window.HS_FIREBASE_SDK_VERSION || '10.14.1';
+          const appMod = await import(`https://www.gstatic.com/firebasejs/${ver}/firebase-app.js`);
+          const authMod = await import(`https://www.gstatic.com/firebasejs/${ver}/firebase-auth.js`);
+          const fsMod = await import(`https://www.gstatic.com/firebasejs/${ver}/firebase-firestore.js`);
+          const app = appMod.initializeApp(window.HS_FIREBASE_CONFIG);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+          fb = { auth, db, authMod, fsMod, unsubs: [] };
+
+          document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('authErr');
+            const okEl = document.getElementById('authOk');
+            errEl.classList.remove('show'); okEl.classList.remove('show');
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true; btn.textContent = 'Entrando...';
+            try {
+              await authMod.signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value.trim(), document.getElementById('loginPass').value);
+            } catch (err) {
+              errEl.textContent = 'E-mail ou senha inválidos.';
+              errEl.classList.add('show');
+            } finally {
+              btn.disabled = false; btn.textContent = 'Entrar no painel';
+            }
+          });
+
+          document.getElementById('forgotPassBtn').addEventListener('click', async () => {
+            const email = document.getElementById('loginEmail').value.trim();
+            const errEl = document.getElementById('authErr');
+            const okEl = document.getElementById('authOk');
+            errEl.classList.remove('show'); okEl.classList.remove('show');
+            if (!email) { errEl.textContent = 'Digite seu e-mail acima primeiro.'; errEl.classList.add('show'); return; }
+            try {
+              await authMod.sendPasswordResetEmail(auth, email);
+              okEl.textContent = 'Link de redefinição enviado para seu e-mail.';
+              okEl.classList.add('show');
+            } catch (_) {
+              errEl.textContent = 'Não foi possível enviar o link.';
+              errEl.classList.add('show');
+            }
+          });
+
+          document.getElementById('logoutBtn').addEventListener('click', () => authMod.signOut(auth));
+
+          authMod.onAuthStateChanged(auth, (user) => {
+            clearFirebaseStreams();
+            if (user) {
+              state.user = user;
+              document.getElementById('authScreen').classList.add('hidden');
+              document.getElementById('appShell').classList.remove('hidden');
+              bindFirebaseStreams();
+              renderCurrent();
+            } else {
+              state.user = null;
+              document.getElementById('appShell').classList.add('hidden');
+              document.getElementById('authScreen').classList.remove('hidden');
+            }
+          });
+        } catch (err) {
+          console.error('Erro inicializando Firebase:', err);
+          startDemoMode();
+          toast('Falha ao conectar no Firebase. Aberto em modo demonstração local.', 'err');
+        }
+      } else {
+        startDemoMode();
+      }
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
