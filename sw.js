@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hs-v3-shell-2';
+const CACHE_NAME = 'hs-v3-shell-3';
 const APP_SHELL = ['./', './index.html', './admin.html', './firebase-config.js', './icon.svg', './manifest.json', './manifest-vitrine.json'];
 
 self.addEventListener('install', (event) => {

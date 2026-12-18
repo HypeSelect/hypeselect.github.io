@@ -1277,6 +1277,7 @@
         prazoDias: Number(p.prazoDias || 0),
         descricao: p.descricao || '',
         fotoUrl: p.fotoUrl || '',
+        fotos: Array.isArray(p.fotos) ? p.fotos.slice(0, 5) : [],
         precoCheio: Number(p.precoCheio || 0),
         precoPix: Number(p.precoPix || 0),
         precoEspecie: Number(p.precoEspecie || 0),
@@ -2886,12 +2887,16 @@
         </div>
 
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:12.5px;font-weight:600;">Foto (100% compatível com Firebase gratuito)</div>
+          <div style="font-size:12.5px;font-weight:600;">Fotos do produto (até 5; a primeira é a capa)</div>
+          <div id="mPrGal" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="file" id="mPrFile" accept="image/*" style="max-width:250px;padding:6px;" />
-            <span style="font-size:11.5px;color:var(--text-dim);">Comprime automaticamente para WebP/JPEG leve.</span>
+            <input type="file" id="mPrFile" accept="image/*" multiple style="max-width:250px;padding:6px;" />
+            <span style="font-size:11.5px;color:var(--text-dim);">Pode escolher várias de uma vez. Comprime automaticamente.</span>
           </div>
-          <input type="text" id="mPrFoto" value="${esc(p.fotoUrl || '')}" placeholder="Ou cole URL pública https://..." />
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="mPrFoto" value="" placeholder="Ou cole URL pública https://..." />
+            <button type="button" class="btn btn-sm" id="mPrAddUrl">Adicionar</button>
+          </div>
         </div>
 
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;">
@@ -2934,19 +2939,45 @@
           toast(`Frete unitário definido em ${brl(total / qtd)}.`);
         }
       });
+      window.__prFotos = (Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : [])).slice(0, 5);
+      const MAX_FOTOS = 5, MAX_TOTAL = 800000; // limite de ~1MB por documento no Firestore
+      const renderGal = () => {
+        const box = document.getElementById('mPrGal');
+        if (!box) return;
+        box.innerHTML = window.__prFotos.map((src, i) => `
+          <div style="width:84px;text-align:center;">
+            <img src="${esc(src)}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--border);" />
+            <div style="font-size:10.5px;margin:3px 0;">${i === 0 ? 'Capa' : 'Foto ' + (i + 1)}</div>
+            <div style="display:flex;gap:4px;justify-content:center;">
+              ${i > 0 ? `<button type="button" class="btn btn-sm" data-cover="${i}" style="padding:2px 6px;">Capa</button>` : ''}
+              <button type="button" class="btn btn-sm" data-del="${i}" style="padding:2px 6px;">Excluir</button>
+            </div>
+          </div>`).join('') || '<span style="font-size:12px;color:var(--text-dim);">Nenhuma foto ainda.</span>';
+        box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { window.__prFotos.splice(Number(b.dataset.del), 1); renderGal(); });
+        box.querySelectorAll('[data-cover]').forEach((b) => b.onclick = () => { const [x] = window.__prFotos.splice(Number(b.dataset.cover), 1); window.__prFotos.unshift(x); renderGal(); });
+      };
+      const totalFotos = () => window.__prFotos.reduce((s, x) => s + x.length, 0);
+      renderGal();
       document.getElementById('mPrFile').addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-          const dataUrl = await compressImageFile(file);
-          if (dataUrl.length > 260000) {
-            toast('Imagem ainda grande; tentando compressão extra...', 'ok');
-            document.getElementById('mPrFoto').value = await compressImageFile(file, 560, 0.56);
-          } else {
-            document.getElementById('mPrFoto').value = dataUrl;
-          }
-          toast('Foto comprimida e pronta!');
-        } catch (_) { toast('Não foi possível ler a imagem.', 'err'); }
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        for (const file of files) {
+          if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 5 fotos por produto.', 'err'); break; }
+          try {
+            let dataUrl = await compressImageFile(file, 640, 0.62);
+            if (dataUrl.length > 180000) dataUrl = await compressImageFile(file, 520, 0.5);
+            if (totalFotos() + dataUrl.length > MAX_TOTAL) { toast('Fotos pesadas demais juntas. Remova alguma ou use URL.', 'err'); break; }
+            window.__prFotos.push(dataUrl);
+            renderGal();
+          } catch (_) { toast('Não foi possível ler a imagem.', 'err'); }
+        }
+      });
+      document.getElementById('mPrAddUrl').addEventListener('click', () => {
+        const inp = document.getElementById('mPrFoto');
+        const u = inp.value.trim();
+        if (!/^https:\/\//i.test(u)) { toast('Cole uma URL que comece com https://', 'err'); return; }
+        if (window.__prFotos.length >= MAX_FOTOS) { toast('Limite de 5 fotos por produto.', 'err'); return; }
+        window.__prFotos.push(u); inp.value = ''; renderGal();
       });
 
       document.getElementById('mPrCan').addEventListener('click', closeModal);
@@ -2967,7 +2998,8 @@
           medidas: document.getElementById('mPrMed').value.trim(),
           cores: document.getElementById('mPrCor').value.trim(),
           descricao: document.getElementById('mPrDesc').value.trim(),
-          fotoUrl: document.getElementById('mPrFoto').value.trim(),
+          fotos: (window.__prFotos || []).slice(0, 5),
+          fotoUrl: (window.__prFotos || [])[0] || '',
           custo: Number(document.getElementById('mPrCusto').value || 0),
           frete: Number(document.getElementById('mPrFrete').value || 0),
           embalagem: Number(document.getElementById('mPrEmb').value || 0),

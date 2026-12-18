@@ -696,6 +696,18 @@
     /* iPhone (PWA): respeita a área do relógio, da câmera e da barra inferior */
     body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
     .wa-float { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+
+    /* Galeria de fotos (deslizar) */
+    .gal { position: relative; width: 100%; height: 420px; }
+    @media (max-width: 640px) { .gal { height: 320px; } }
+    .gal-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .gal-track::-webkit-scrollbar { display: none; }
+    .gal-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
+    .gal-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+    .gal-prev { left: 8px; } .gal-next { right: 8px; }
+    .gal-dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 6px; justify-content: center; }
+    .gal-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.45); }
+    .gal-dots i.on { background: #fff; }
   </style>
 </head>
 <body>
@@ -1036,9 +1048,37 @@
         return { cheio, pix, esp, parcelas, valorParcela: cheio / parcelas, pctPixReal, pctEspReal };
       }
 
+      function fotosDe(p) {
+        const l = Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : []);
+        return l.filter(Boolean);
+      }
+
+      function renderGallery(p) {
+        const fs = fotosDe(p);
+        if (fs.length < 2) return renderMedia(p);
+        return `<div class="gal" id="gal"><div class="gal-track">${fs.map((s, i) => `<img src="${esc(s)}" alt="${esc(p.nome)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} />`).join('')}</div>
+          <button type="button" class="gal-btn gal-prev" aria-label="Foto anterior">&#8249;</button>
+          <button type="button" class="gal-btn gal-next" aria-label="Próxima foto">&#8250;</button>
+          <div class="gal-dots">${fs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`;
+      }
+
+      function wireGallery() {
+        const g = document.getElementById('gal');
+        if (!g) return;
+        const t = g.querySelector('.gal-track'), dots = g.querySelectorAll('.gal-dots i');
+        const go = (d) => t.scrollBy({ left: d * t.clientWidth, behavior: 'smooth' });
+        g.querySelector('.gal-prev').onclick = () => go(-1);
+        g.querySelector('.gal-next').onclick = () => go(1);
+        t.addEventListener('scroll', () => {
+          const i = Math.round(t.scrollLeft / t.clientWidth);
+          dots.forEach((d, k) => d.classList.toggle('on', k === i));
+        }, { passive: true });
+      }
+
       function renderMedia(p) {
-        if (p.fotoUrl) {
-          return `<img src="${esc(p.fotoUrl)}" alt="${esc(p.nome)}" loading="lazy" />`;
+        if (p.fotoUrl || fotosDe(p).length) {
+          const first = fotosDe(p)[0] || p.fotoUrl;
+          return `<img src="${esc(first)}" alt="${esc(p.nome)}" loading="lazy" />`;
         }
         return `<div class="placeholder-art"><b>HS</b><span>${esc(p.categoria || 'Curadoria')}</span></div>`;
       }
@@ -1183,7 +1223,8 @@
         currentModalProduct = p;
         selectedPay = 'Pix';
 
-        document.getElementById('modalImgWrap').innerHTML = renderMedia(p);
+        document.getElementById('modalImgWrap').innerHTML = renderGallery(p);
+        wireGallery();
         const ready = p.disponibilidade === 'Pronta entrega';
         document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${ready ? 'Pronta entrega' : `Sob encomenda · ${p.prazoDias || 25} dias`}</span>`;
         document.getElementById('modalTitle').textContent = p.nome;
