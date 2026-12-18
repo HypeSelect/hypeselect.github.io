@@ -3368,6 +3368,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         return byQ;
       };
       const F = n(r.frete), T = n(r.taxas), D = n(r.dit);
+      r.modoFrete = 'peso'; r.modoDit = 'igual';
       const rows = L.map(x => {
         const fTot = F * share(x, r.modoFrete), tTot = T * share(x, r.modoFrete), dTot = D * share(x, r.modoDit);
         const fu = fTot / x.q, tu = tTot / x.q, du = dTot / x.q;
@@ -3396,8 +3397,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
             <div><label class="fl">Outras taxas do agente (R$, opcional)</label><input type="number" step="0.01" id="remTaxas" value="${esc(r.taxas)}" /></div>
             <div><label class="fl">DIT total pago (R$)</label><input type="number" step="0.01" id="remDit" value="${esc(r.dit)}" /></div>
             <div></div>
-            <div><label class="fl">Ratear frete e taxas</label><select id="remModoFrete">${modos(r.modoFrete)}</select></div>
-            <div><label class="fl">Ratear DIT</label><select id="remModoDit">${modos(r.modoDit)}</select></div>
+            <div class="full" style="font-size:12px;color:var(--text-dim);">Regra: <b>frete (e taxas do agente)</b> dividido pelo <b>peso</b> de cada peça (mais pesada paga mais). <b>DIT</b> dividido igualmente entre as peças do pacote.</div>
           </div>
           <div style="margin-top:12px;font-size:12.5px;font-weight:600;">Peças que vieram neste pacote</div>
           <div id="remItens" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
@@ -3434,7 +3434,6 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
       const upd = () => remResult();
       const bindTop = (id, k) => document.getElementById(id).addEventListener('input', (e) => { r[k] = e.target.value; upd(); });
       bindTop('remNome', 'nome'); bindTop('remData', 'data'); bindTop('remFrete', 'frete'); bindTop('remTaxas', 'taxas'); bindTop('remDit', 'dit');
-      bindTop('remModoFrete', 'modoFrete'); bindTop('remModoDit', 'modoDit');
       box.querySelectorAll('[data-ri]').forEach(el => el.addEventListener('input', () => {
         const it = r.itens[Number(el.dataset.ri)]; it[el.dataset.rk] = el.value;
         if (el.dataset.rk === 'pid') {
