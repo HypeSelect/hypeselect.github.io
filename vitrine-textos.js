@@ -36,6 +36,7 @@ window.HS_TEXTOS = [
   ['besBtn', 'Pedido sob medida', 'Botão', 'Solicitar curadoria no WhatsApp'],
 
   ['comoTitulo', 'Como funciona', 'Título', 'Como funciona'],
+  ['comoSub', 'Como funciona', 'Frase abaixo do título (política de pagamento)', 'Pagamento integral na confirmação do pedido via Pix com desconto, espécie ou cartão em até 10x sem juros. Não trabalhamos com venda a prazo.', 'area'],
   ['como1t', 'Como funciona', 'Passo 1: título', 'Escolha sua peça'],
   ['como1d', 'Como funciona', 'Passo 1: texto', 'Toque em "Pedir" para abrir o WhatsApp com tamanho e forma de pagamento já selecionados.', 'area'],
   ['como2t', 'Como funciona', 'Passo 2: título', 'Pagamento integral no ato'],
@@ -64,6 +65,9 @@ window.HS_TEXTOS = [
   ['faqQ1', 'Perguntas frequentes', 'Pergunta 1', 'Vocês fazem venda a prazo ou por sinal?'],
   ['faqA1', 'Perguntas frequentes', 'Resposta 1', 'Não. Trabalhamos exclusivamente com pagamento integral na confirmação do pedido para garantir reserva imediata junto ao fornecedor, agilidade no processo e transparência total. Você pode pagar via Pix com desconto, espécie ou cartão em até 10x sem juros.', 'area'],
   ['faqQ2', 'Perguntas frequentes', 'Pergunta 2', 'Qual o prazo de entrega?'],
+  ['faqA2', 'Perguntas frequentes', 'Resposta 2 (prazo de entrega)', 'Pronta entrega local (Belém/Ananindeua) ou sob encomenda de 15 a 35 dias úteis após confirmação.', 'area'],
   ['faqQ3', 'Perguntas frequentes', 'Pergunta 3', 'Como funcionam trocas e arrependimento?'],
-  ['faqQ4', 'Perguntas frequentes', 'Pergunta 4', 'As peças têm procedência e nota fiscal?']
+  ['faqA3', 'Perguntas frequentes', 'Resposta 3 (trocas e arrependimento)', 'Em compras online, você conta com 7 dias após o recebimento para desistência (peça sem uso e com embalagem intacta). Defeitos de fabricação têm suporte integral.', 'area'],
+  ['faqQ4', 'Perguntas frequentes', 'Pergunta 4', 'As peças têm procedência e nota fiscal?'],
+  ['faqA4', 'Perguntas frequentes', 'Resposta 4 (procedência e nota fiscal)', 'Sim. Nossa curadoria trabalha exclusivamente com peças originais e marcas autorais, com procedência verificada e nota fiscal.', 'area']
 ];

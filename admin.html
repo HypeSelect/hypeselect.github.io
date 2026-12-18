@@ -3735,11 +3735,14 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
       `).join('');
 
       const TX = window.HS_TEXTOS || []; const txSaved = (pub.textos || {});
+      const TXLINK = { comoSub: 'pagamentoResumo', faqA2: 'prazoPadrao', faqA3: 'regrasTroca' };
+      const txDefault = (k, d) => k === 'faqA4' ? 'Sim. ' + (pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.') : d;
+      const txValue = (t) => TXLINK[t[0]] ? (pub[TXLINK[t[0]]] || t[3]) : (txSaved[t[0]] !== undefined && txSaved[t[0]] !== '' ? txSaved[t[0]] : txDefault(t[0], t[3]));
       const txGroups = [...new Set(TX.map(t => t[1]))];
       const txHtml = txGroups.map(g => `<details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;">
           <summary style="cursor:pointer;font-weight:600;font-size:13px;">${esc(g)}</summary>
           <div class="form-grid" style="margin-top:10px;">${TX.filter(t => t[1] === g).map(t => {
-            const v = txSaved[t[0]] !== undefined && txSaved[t[0]] !== '' ? txSaved[t[0]] : t[3];
+            const v = txValue(t);
             return t[4] === 'area'
               ? `<div class="full"><label class="fl">${esc(t[2])}</label><textarea rows="2" data-tx="${t[0]}">${esc(v)}</textarea></div>`
               : `<div class="full"><label class="fl">${esc(t[2])}</label><input type="text" data-tx="${t[0]}" value="${esc(v)}" /></div>`;
@@ -3764,9 +3767,6 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
               <div class="full"><label class="fl">Subtítulo da vitrine</label><input type="text" id="cfgSub" value="${esc(pub.subtitulo || '')}" /></div>
               <div class="full"><label class="fl">Frase de procedência (topo da vitrine e perguntas frequentes)</label><input type="text" id="cfgProv" value="${esc(pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.')}" /></div>
               <div class="full"><label class="fl">Frase de cidade e envios (topo da vitrine)</label><input type="text" id="cfgLocal" value="${esc(pub.avisoLocal || 'Belém / Ananindeua e envios')}" /></div>
-              <div class="full"><label class="fl">Política de pagamento</label><textarea id="cfgPgto">${esc(pub.pagamentoResumo || '')}</textarea></div>
-              <div class="full"><label class="fl">Prazo padrão</label><textarea id="cfgPrazo">${esc(pub.prazoPadrao || '')}</textarea></div>
-              <div class="full"><label class="fl">Regras de troca / 7 dias</label><textarea id="cfgTroca">${esc(pub.regrasTroca || '')}</textarea></div>
             </div>
             <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="savePubBtn">Salvar dados públicos</button></div>
           </div>
@@ -3827,13 +3827,14 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
       `;
 
       document.getElementById('saveTxBtn').addEventListener('click', async () => {
-        const out = {};
+        const out = {}; const linked = {};
         document.querySelectorAll('[data-tx]').forEach(el => {
-          const def = (TX.find(t => t[0] === el.dataset.tx) || [])[3];
+          const k = el.dataset.tx; const def = txDefault(k, (TX.find(t => t[0] === k) || [])[3]);
           const v = el.value.trim();
-          if (v && v !== def) out[el.dataset.tx] = v;
+          if (TXLINK[k]) { linked[TXLINK[k]] = v; return; }
+          if (v && v !== def) out[k] = v;
         });
-        state.configPublica = { ...state.configPublica, textos: out };
+        state.configPublica = { ...state.configPublica, ...linked, textos: out };
         await dbSet('config_publica', 'loja', state.configPublica);
         toast('Textos salvos e enviados à vitrine!');
       });
@@ -3854,10 +3855,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           descontoEspeciePct: Number(document.getElementById('cfgDiscEsp').value || 0),
           subtitulo: document.getElementById('cfgSub').value.trim(),
           avisoProcedencia: document.getElementById('cfgProv').value.trim(),
-          avisoLocal: document.getElementById('cfgLocal').value.trim(),
-          pagamentoResumo: document.getElementById('cfgPgto').value.trim(),
-          prazoPadrao: document.getElementById('cfgPrazo').value.trim(),
-          regrasTroca: document.getElementById('cfgTroca').value.trim()
+          avisoLocal: document.getElementById('cfgLocal').value.trim()
         };
         state.configPublica = pubData;
         await dbSet('config_publica', 'loja', pubData);
