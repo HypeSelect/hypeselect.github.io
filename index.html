@@ -729,7 +729,7 @@
       <p class="brand-sub" id="storeSub">Curadoria de peças originais e autorais, selecionadas sob medida.</p>
       <div class="trust-row">
         <span class="pill-info"><span class="pill-dot"></span><span id="storeProv">Peças originais com procedência e nota fiscal.</span></span>
-        <span class="pill-info"><span class="pill-dot"></span>Belém / Ananindeua e envios</span>
+        <span class="pill-info"><span class="pill-dot"></span><span id="storeLocal">Belém / Ananindeua e envios</span></span>
       </div>
       <div class="hero-actions">
         <a href="#catalogo" class="btn btn-primary">Ver catálogo</a>
@@ -1016,6 +1016,7 @@
         document.getElementById('storeHandle').textContent = storeConfig.arroba || '@hypeselect.br';
         document.getElementById('storeSub').textContent = storeConfig.subtitulo || '';
         document.getElementById('storeProv').textContent = storeConfig.avisoProcedencia || 'Peças originais com procedência e nota fiscal.';
+        document.getElementById('storeLocal').textContent = storeConfig.avisoLocal || 'Belém / Ananindeua e envios';
         document.getElementById('payPixTitle').textContent = Number(storeConfig.descontoPixPct) > 0
           ? `Pix com ${storeConfig.descontoPixPct}% de desconto` : 'Pix à vista';
         document.getElementById('payCashTitle').textContent = Number(storeConfig.descontoEspeciePct) > 0

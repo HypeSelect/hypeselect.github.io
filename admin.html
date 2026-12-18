@@ -3745,6 +3745,8 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
               <div><label class="fl">Desconto Pix (%)</label><input type="number" step="0.5" id="cfgDiscPix" value="${pub.descontoPixPct ?? 10}" /></div>
               <div><label class="fl">Desconto Espécie (%)</label><input type="number" step="0.5" id="cfgDiscEsp" value="${pub.descontoEspeciePct ?? 10}" /></div>
               <div class="full"><label class="fl">Subtítulo da vitrine</label><input type="text" id="cfgSub" value="${esc(pub.subtitulo || '')}" /></div>
+              <div class="full"><label class="fl">Frase de procedência (topo da vitrine e perguntas frequentes)</label><input type="text" id="cfgProv" value="${esc(pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.')}" /></div>
+              <div class="full"><label class="fl">Frase de cidade e envios (topo da vitrine)</label><input type="text" id="cfgLocal" value="${esc(pub.avisoLocal || 'Belém / Ananindeua e envios')}" /></div>
               <div class="full"><label class="fl">Política de pagamento</label><textarea id="cfgPgto">${esc(pub.pagamentoResumo || '')}</textarea></div>
               <div class="full"><label class="fl">Prazo padrão</label><textarea id="cfgPrazo">${esc(pub.prazoPadrao || '')}</textarea></div>
               <div class="full"><label class="fl">Regras de troca / 7 dias</label><textarea id="cfgTroca">${esc(pub.regrasTroca || '')}</textarea></div>
@@ -3817,6 +3819,8 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           descontoPixPct: Number(document.getElementById('cfgDiscPix').value || 0),
           descontoEspeciePct: Number(document.getElementById('cfgDiscEsp').value || 0),
           subtitulo: document.getElementById('cfgSub').value.trim(),
+          avisoProcedencia: document.getElementById('cfgProv').value.trim(),
+          avisoLocal: document.getElementById('cfgLocal').value.trim(),
           pagamentoResumo: document.getElementById('cfgPgto').value.trim(),
           prazoPadrao: document.getElementById('cfgPrazo').value.trim(),
           regrasTroca: document.getElementById('cfgTroca').value.trim()
