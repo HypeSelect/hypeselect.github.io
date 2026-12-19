@@ -421,6 +421,9 @@
     .badge.bad { color: var(--bad); background: var(--bad-bg); border-color: rgba(248,113,113,0.28); }
     .badge.info { color: var(--info); background: var(--info-bg); border-color: rgba(147,197,253,0.28); }
     .badge.black { background: #18181b; color: #e4e4e7; border-color: rgba(212,215,222,0.35); }
+    .tp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tp-chip { padding: 5px 10px; border-radius: 9px; font-size: 12.5px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); cursor: pointer; }
+    .tp-chip.on { border-color: rgba(52,211,153,0.6); background: var(--ok-bg); color: var(--ok); font-weight: 600; }
     .badge.prive { background: linear-gradient(135deg, #27272f, #111115); color: #ffffff; border-color: rgba(255,255,255,0.45); }
 
     /* Attention List */
@@ -1278,6 +1281,7 @@
         medidas: p.medidas || '',
         cores: p.cores || '',
         tamanhos: p.tamanhos || '',
+        tamProntos: Array.isArray(p.tamProntos) ? p.tamProntos.map(String).filter(Boolean).slice(0, 40) : [],
         disponibilidade: p.disponibilidade || 'Sob encomenda',
         prazoDias: Number(p.prazoDias || 0),
         descricao: p.descricao || '',
@@ -2848,7 +2852,7 @@
                 </div>
               </td>
               <td>${esc(p.categoria)}</td>
-              <td><span class="badge ${p.disponibilidade==='Pronta entrega'?'ok':''}">${p.disponibilidade==='Pronta entrega'?'Pronta entrega':`Encom. ${p.prazoDias}d`}</span></td>
+              <td><span class="badge ${p.disponibilidade==='Pronta entrega'?'ok':''}">${p.disponibilidade==='Pronta entrega'?'Pronta entrega':`Encom. ${p.prazoDias}d`}</span>${Array.isArray(p.tamProntos) && p.tamProntos.length ? `<div style="font-size:11px;color:var(--ok);margin-top:3px;">Em mãos: nº ${esc(p.tamProntos.join(', '))}</div>` : ''}</td>
               <td class="num">${brl(custo)}</td>
               <td class="num"><strong>${brl(p.precoPix)}</strong><div style="font-size:11px;color:var(--ok);">${mPix.toFixed(0)}% margem</div></td>
               <td class="num">${brl(p.precoCheio)}<div style="font-size:11px;color:var(--text-dim);">${m10.toFixed(0)}% margem</div></td>
@@ -3232,7 +3236,15 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
             </select>
           </div>
           <div><label class="fl">Prazo encomenda (dias)</label><input type="number" id="mPrPrazo" value="${p.prazoDias || 0}" /></div>
-          <div><label class="fl">Tamanhos (separados por vírgula)</label><input type="text" id="mPrTam" value="${esc(p.tamanhos)}" placeholder="39, 40, 41, 42" /></div>
+          <div><label class="fl">Tamanhos / números (vírgula ou faixa, ex.: 35 ao 42)</label><input type="text" id="mPrTam" value="${esc(p.tamanhos)}" placeholder="39, 40, 41, 42  ou  35 ao 42" /></div>
+          <div class="full" id="mPrTPBox" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+              <strong style="font-size:12.5px;">Números em pronta entrega desta cor</strong>
+              <span style="font-size:11.5px;color:var(--text-dim);" id="mPrTPResumo"></span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-dim);margin-top:3px;">Toque nos números que você tem em mãos. Na vitrine eles aparecem destacados em verde como pronta entrega; os demais aparecem como sob encomenda, com o prazo acima.</div>
+            <div class="tp-chips" id="mPrTP"></div>
+          </div>
           <div><label class="fl">Material</label><textarea id="mPrMat" rows="4" placeholder="Um item por linha">${esc(p.material)}</textarea></div>
           <div><label class="fl">Fornecedor (privado)</label><input type="text" id="mPrForn" value="${esc(p.fornecedor || '')}" /></div>
           <div><label class="fl">Acabamento</label><textarea id="mPrAcab" rows="4" placeholder="Um item por linha">${esc(p.acabamento || '')}</textarea></div>
@@ -3304,6 +3316,28 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           toast(`Frete unitário definido em ${brl(total / qtd)}.`);
         }
       });
+      // Números em pronta entrega (por cor/produto)
+      window.__prTP = (Array.isArray(p.tamProntos) ? p.tamProntos : []).map(String);
+      const tpLista = () => (window.hsTamanhosLista ? window.hsTamanhosLista(document.getElementById('mPrTam').value) : [])
+        .filter(t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') !== 'unico');
+      const renderTP = () => {
+        const box = document.getElementById('mPrTP'); if (!box) return;
+        const lista = tpLista();
+        const extras = window.__prTP.filter(t => !lista.some(x => x.toLowerCase() === t.toLowerCase()));
+        box.innerHTML = [...lista, ...extras].map(t => `<button type="button" class="tp-chip ${window.__prTP.some(x => x.toLowerCase() === t.toLowerCase()) ? 'on' : ''}" data-tp="${esc(t)}">${esc(t)}</button>`).join('')
+          || '<span style="font-size:12px;color:var(--text-dim);">Preencha os tamanhos acima para marcar os de pronta entrega.</span>';
+        document.getElementById('mPrTPResumo').textContent = window.__prTP.length ? `Pronta entrega: ${window.__prTP.join(', ')}` : 'Nenhum em mãos';
+        box.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => {
+          const t = b.dataset.tp;
+          const i = window.__prTP.findIndex(x => x.toLowerCase() === t.toLowerCase());
+          if (i >= 0) window.__prTP.splice(i, 1); else window.__prTP.push(t);
+          const ord = [...tpLista(), ...window.__prTP];
+          window.__prTP.sort((a, b2) => ord.indexOf(a) - ord.indexOf(b2));
+          renderTP();
+        });
+      };
+      renderTP();
+      document.getElementById('mPrTam').addEventListener('input', renderTP);
       window.__prFotos = (Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : [])).slice(0, 8);
       const MAX_FOTOS = 8, MAX_TOTAL = 900000; // limite de ~1MB por documento no Firestore
       const renderGal = () => {
@@ -3358,6 +3392,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           disponibilidade: document.getElementById('mPrDisp').value,
           prazoDias: Number(document.getElementById('mPrPrazo').value || 0),
           tamanhos: document.getElementById('mPrTam').value.trim(),
+          tamProntos: (window.__prTP || []).slice(0, 40),
           material: document.getElementById('mPrMat').value.trim(),
           fornecedor: document.getElementById('mPrForn').value.trim(),
           acabamento: document.getElementById('mPrAcab').value.trim(),

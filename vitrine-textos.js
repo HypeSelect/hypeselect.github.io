@@ -116,3 +116,26 @@ window.HS_POPUPS_PADRAO = [
   { id: 'prive', nome: 'Nível Privé (link pessoal)', ativo: false, publico: 'prive', selo: 'HS Club · Privé', titulo: '{nome}, seu atendimento Privé',
     texto: 'Sua curadoria dedicada está disponível. Peça o que procura direto no WhatsApp.', botao: 'Falar com a curadoria', acao: 'whatsapp', url: '', gatilho: 'tempo', segundos: 4, freq: 2, prioridade: 10 }
 ];
+
+/* Lista de tamanhos/números a partir do texto do produto.
+   Aceita "39, 40, 41", "35 ao 42", "35 a 42", "35-42", "P, M, G" e "37/38" (fica como um número só). */
+window.hsTamanhosLista = function (txt) {
+  var out = [];
+  String(txt || '').split(/[,;\n]+/).forEach(function (parte) {
+    var s = parte.trim().replace(/\.$/, '');
+    if (!s) return;
+    var m = s.match(/^(\d{1,3})\s*(?:ao|a|até|ate|-|–|—)\s*(\d{1,3})$/i);
+    if (m) {
+      var a = Number(m[1]), b = Number(m[2]);
+      if (b > a && b - a <= 25) { for (var n = a; n <= b; n++) out.push(String(n)); return; }
+    }
+    if (/^\d{2}(\s+\d{2})+$/.test(s)) { s.split(/\s+/).forEach(function (x) { out.push(x); }); return; }
+    out.push(s);
+  });
+  var visto = {};
+  return out.filter(function (x) { var k = x.toLowerCase(); if (visto[k]) return false; visto[k] = 1; return true; });
+};
+/* Números em pronta entrega de um produto (campo tamProntos). */
+window.hsTamProntos = function (p) {
+  return (Array.isArray(p && p.tamProntos) ? p.tamProntos : []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+};
