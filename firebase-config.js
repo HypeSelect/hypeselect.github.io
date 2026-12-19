@@ -47,15 +47,15 @@ window.HS_DEFAULT_PUBLIC = {
 };
 
 window.HS_DEFAULT_PRIVATE = {
-  impostoPct: 6,
+    impostoPct: 0,
   taxaPixPct: 0,
   taxaEspeciePct: 0,
   taxaAntecipacaoPct: 0,
   taxasCartao: {
-    "1": 3.19, "2": 5.39, "3": 6.12, "4": 6.85, "5": 7.57,
-    "6": 8.28, "7": 8.99, "8": 9.69, "9": 10.38, "10": 14.99
+    "1": 0, "2": 0, "3": 0, "4": 0, "5": 0,
+    "6": 0, "7": 0, "8": 0, "9": 0, "10": 0
   },
-  metaMensal: 12000,
+  metaMensal: 0,
   hsReaisPorPonto: 10,
   hsMultEncomenda: 1.0,
   hsLimiarBlack: 150,
@@ -65,7 +65,7 @@ window.HS_DEFAULT_PRIVATE = {
   hsVoucherMinimo: 500,
   hsPtsIndicacao: 50,
   hsPtsStories: 15,
-  comissaoAfiliadoPadrao: 6,
+   comissaoAfiliadoPadrao: 0,
   recompensas: [
     { id: "r1", nome: "Frete expresso local (Belém/Ananindeua)", pontos: 60, detalhe: "Entrega rápida cortesia em pedido confirmado." },
     { id: "r2", nome: "Kit de cuidado e conservação", pontos: 120, detalhe: "Proteção e conservação para calçados ou bolsas." },
