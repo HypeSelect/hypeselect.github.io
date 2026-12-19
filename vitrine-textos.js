@@ -20,7 +20,7 @@ window.HS_TEXTOS = [
 
   ['catTitulo', 'Catálogo', 'Título', 'A curadoria'],
   ['catSub', 'Catálogo', 'Frase abaixo do título', 'Peças selecionadas uma a uma. Toque em uma peça para ver fotos, detalhes e cores.'],
-  ['catBusca', 'Catálogo', 'Texto da busca', 'Buscar peça ou material...', 'ph'],
+  ['catBusca', 'Catálogo', 'Texto da busca', 'Buscar peça, marca ou material...', 'ph'],
 
   ['padTitulo', 'Nosso padrão', 'Título da seção', 'O padrão Hype Select'],
   ['padSub', 'Nosso padrão', 'Frase abaixo do título', 'Do olhar na seleção ao cuidado na entrega, cada detalhe é conferido por nós.'],
@@ -71,11 +71,48 @@ window.HS_TEXTOS = [
   ['faqQ4', 'Perguntas frequentes', 'Pergunta 4', 'As peças têm procedência e nota fiscal?'],
   ['faqA4', 'Perguntas frequentes', 'Resposta 4 (procedência e nota fiscal)', 'Sim. Nossa curadoria trabalha exclusivamente com peças originais e marcas autorais, com procedência verificada e nota fiscal.', 'area'],
 
-  ['socIg', 'Popup e contatos', 'Botão Instagram (início da página)', 'Instagram'],
-  ['socWa', 'Popup e contatos', 'Botão WhatsApp (início da página)', 'WhatsApp'],
-  ['popSelo', 'Popup e contatos', 'Popup: frase pequena', 'Acesso antecipado'],
-  ['popTitulo', 'Popup e contatos', 'Popup: título', 'Novos lotes antes de todo mundo'],
-  ['popTexto', 'Popup e contatos', 'Popup: texto', 'Entre na lista e receba as peças selecionadas em primeira mão, direto no WhatsApp.', 'area'],
-  ['popBtn', 'Popup e contatos', 'Popup: botão principal', 'Quero receber'],
-  ['popNao', 'Popup e contatos', 'Popup: botão de fechar', 'Agora não']
+  ['socIg', 'Contatos do início', 'Botão Instagram (início da página)', 'Instagram'],
+  ['socWa', 'Contatos do início', 'Botão WhatsApp (início da página)', 'WhatsApp'],
+
+  ['provTitulo', 'Depoimentos', 'Título da seção', 'O que dizem nossos clientes'],
+  ['provSub', 'Depoimentos', 'Frase abaixo do título', 'Relatos reais de quem já comprou com a gente.']
+];
+
+/* Categorias padrão (editáveis no painel). Formato: [{nome, subs:[...]}] */
+window.HS_CATEGORIAS_PADRAO = [
+  { nome: 'Calçados', subs: ['Tênis Casual', 'Tênis de Corrida', 'Sandálias', 'Sapatos'] },
+  { nome: 'Bolsas', subs: [] },
+  { nome: 'Roupas', subs: [] },
+  { nome: 'Acessórios', subs: ['Cintos', 'Carteiras'] },
+  { nome: 'Relógios', subs: ['Relógios Masculinos'] }
+];
+window.hsCatsParse = function (txt) {
+  return String(txt || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+    var i = l.indexOf(':'); var nome = (i < 0 ? l : l.slice(0, i)).trim();
+    var subs = i < 0 ? [] : l.slice(i + 1).split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    return { nome: nome, subs: subs };
+  }).filter(function (c) { return c.nome; });
+};
+window.hsCatsFormat = function (arr) {
+  return (arr || []).map(function (c) { return c.nome + (c.subs && c.subs.length ? ': ' + c.subs.join(', ') : ''); }).join('\n');
+};
+/* Famílias de cor detectadas no texto de cores do produto (para o filtro da vitrine) */
+window.hsCoresDe = function (txt) {
+  var s = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var map = [['Preto', /preto|black|grafite/], ['Branco', /branco|off.?white|marfim|creme/], ['Cinza', /cinza|prata|chumbo/], ['Bege', /bege|areia|nude|camelo/],
+    ['Marrom', /marrom|caramelo|chocolate|terracota|tabaco|cafe/], ['Azul', /azul|marinho|royal|navy/], ['Verde', /verde|oliva|militar|limao/],
+    ['Vermelho', /vermelho|vinho|bordo|red/], ['Rosa', /rosa|pink|magenta/], ['Laranja', /laranja/], ['Amarelo', /amarelo/], ['Lilás', /lilas|roxo|violeta/], ['Dourado', /dourado|ouro/]];
+  return map.filter(function (m) { return m[1].test(s); }).map(function (m) { return m[0]; });
+};
+
+/* Popups de exemplo (editáveis no painel). {nome} {nivel} {pontos} {beneficio} funcionam para cliente com link pessoal */
+window.HS_POPUPS_PADRAO = [
+  { id: 'boasvindas', nome: 'Boas-vindas (quem ainda não entrou na lista)', ativo: true, publico: 'sem_lista', selo: 'Acesso antecipado', titulo: 'Novos lotes antes de todo mundo',
+    texto: 'Entre na lista e receba as peças selecionadas em primeira mão, direto no WhatsApp.', botao: 'Quero receber', acao: 'lista', url: '', gatilho: 'tempo', segundos: 14, freq: 7, prioridade: 3 },
+  { id: 'retorno', nome: 'Bem-vindo de volta (já visitou antes)', ativo: false, publico: 'retorno', selo: 'Novidades', titulo: 'Que bom ter você de volta',
+    texto: 'Chegaram peças novas desde a sua última visita. Dê uma olhada no catálogo.', botao: 'Ver catálogo', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 8, freq: 3, prioridade: 4 },
+  { id: 'clube', nome: 'Cliente HS Club (link pessoal)', ativo: true, publico: 'cliente', selo: 'HS Club · {nivel}', titulo: 'Olá, {nome}!',
+    texto: 'Você tem {pontos} pontos no HS Club. {beneficio}', botao: 'Ver novidades', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 4, freq: 3, prioridade: 8 },
+  { id: 'prive', nome: 'Nível Privé (link pessoal)', ativo: false, publico: 'prive', selo: 'HS Club · Privé', titulo: '{nome}, seu atendimento Privé',
+    texto: 'Sua curadoria dedicada está disponível. Peça o que procura direto no WhatsApp.', botao: 'Falar com a curadoria', acao: 'whatsapp', url: '', gatilho: 'tempo', segundos: 4, freq: 2, prioridade: 10 }
 ];

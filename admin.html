@@ -1262,7 +1262,8 @@
         hs_movimentos: state.hs_movimentos,
         afiliados: state.afiliados,
         atividades: state.atividades.slice(0, 40),
-        vitrineStats: state.vitrineStats
+        vitrineStats: state.vitrineStats,
+        club_links: state.clubLinks || {}
       };
       localStorage.setItem(DEMO_KEY, JSON.stringify(payload));
     }
@@ -1283,6 +1284,9 @@
         fotoUrl: p.fotoUrl || '',
         fotos: Array.isArray(p.fotos) ? p.fotos.slice(0, 8) : [],
         grupo: p.grupo || '',
+        marca: p.marca || '',
+        subcategoria: p.subcategoria || '',
+        videos: Array.isArray(p.videos) ? p.videos.filter(Boolean).slice(0, 2) : [],
         precoCheio: Number(p.precoCheio || 0),
         precoPix: Number(p.precoPix || 0),
         precoEspecie: Number(p.precoEspecie || 0),
@@ -1293,6 +1297,13 @@
         updatedAt: new Date().toISOString()
       };
     }
+
+    function getCats() {
+      const c = state.configPublica.categorias;
+      return Array.isArray(c) && c.length ? c : (window.HS_CATEGORIAS_PADRAO || []);
+    }
+    function catNames(extra) { const n = getCats().map(c => c.nome); if (extra && !n.includes(extra)) n.push(extra); return n; }
+    function subNames(cat, extra) { const c = getCats().find(x => x.nome === cat); const s = c ? c.subs.slice() : []; if (extra && !s.includes(extra)) s.push(extra); return s; }
 
     function showDbError(err, what) {
       const msg = String((err && err.message) || err || '');
@@ -1323,6 +1334,10 @@
           state.configPublica = { ...data };
         } else if (col === 'config_privada') {
           state.configPrivada = { ...data };
+        } else if (col === 'club_links') {
+          state.clubLinks = state.clubLinks || {}; state.clubLinks[id] = { ...data };
+        } else if (col === 'vitrine_stats') {
+          state.vitrineStats = state.vitrineStats || {}; state.vitrineStats[id] = Number(data.cliques || 0);
         }
         persistDemo();
       }
@@ -2368,12 +2383,24 @@
               <button class="btn btn-xs" data-cli-det="${esc(c.id)}">Ficha</button>
               <button class="btn btn-xs" data-cli-edit="${esc(c.id)}">Editar</button>
               <button class="btn btn-xs" data-cli-wa="${esc(c.id)}">WhatsApp</button>
+              <button class="btn btn-xs" data-cli-link="${esc(c.id)}" title="Gera o link pessoal da vitrine para este cliente (popups do HS Club)">Link vitrine</button>
             </td>
           </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum cliente encontrado.</td></tr>`}</tbody>
         </table></div>`;
 
         document.querySelectorAll('[data-cli-det]').forEach(b => b.addEventListener('click', () => openClientDetail(b.getAttribute('data-cli-det'))));
         document.querySelectorAll('[data-cli-edit]').forEach(b => b.addEventListener('click', () => openClientModal(b.getAttribute('data-cli-edit'))));
+        document.querySelectorAll('[data-cli-link]').forEach(b => b.addEventListener('click', async () => {
+          const c = state.clientes.find(x => x.id === b.getAttribute('data-cli-link')); if (!c) return;
+          const cur = c.beneficioVitrine !== undefined ? c.beneficioVitrine : '';
+          const benef = prompt('Benefício ativo deste cliente para aparecer no popup (opcional). Deixe vazio para usar o padrão do nível:', cur);
+          if (benef === null) return;
+          try {
+            const token = await syncClubLink(c, benef.trim() === '' ? undefined : benef.trim());
+            const url = `${siteBase()}?c=${token}`;
+            (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link pessoal copiado! Envie ao cliente pelo WhatsApp.'), () => prompt('Copie o link:', url));
+          } catch (_) {}
+        }));
         document.querySelectorAll('[data-cli-wa]').forEach(b => b.addEventListener('click', () => {
           const c = state.clientes.find(x => x.id === b.getAttribute('data-cli-wa'));
           if (!c) return;
@@ -2952,11 +2979,12 @@
     async function impLoad(e) {
       const files = Array.from(e.target.files || []);
       const st = document.getElementById('impStatus');
-      const folders = new Map(); let heic = 0, skipped = 0;
+      const folders = new Map(); const vids = new Map(); let heic = 0, skipped = 0;
       for (const f of files) {
         const rel = f.webkitRelativePath || f.name;
         const parts = rel.split('/');
         const pasta = parts.length >= 3 ? parts[1] : (parts.length === 2 ? parts[0] : 'Produto');
+        if (/\.(mp4|mov|webm|m4v)$/i.test(f.name)) { (vids.get(pasta) || vids.set(pasta, []).get(pasta)).push(f); continue; }
         if (/\.(heic|heif)$/i.test(f.name)) { heic++; continue; }
         if (!(/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))) { skipped++; continue; }
         if (!folders.has(pasta)) folders.set(pasta, []);
@@ -2981,11 +3009,21 @@
           }
           if (d) fotos.push(d);
         }
+        const slug = pasta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         const idx = pasta.indexOf(' - ');
         const grupo = idx > 0 ? pasta.slice(0, idx).trim() : '';
         const cor = idx > 0 ? pasta.slice(idx + 3).trim() : '';
-        window.__imp.push({ pasta, grupo, nome: grupo || pasta, categoria: 'Bolsas', material: '', acabamento: '', cores: cor,
-          tamanhos: 'Único', descricao: '', sugestao: '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 35, fotos, extra });
+        const nn = pasta.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const rules = [[/tenis.*(corrida|running)|corrida/, 'Calçados', 'Tênis de Corrida'], [/tenis/, 'Calçados', 'Tênis Casual'], [/sandalia|chinelo|slide/, 'Calçados', 'Sandálias'],
+          [/sapato|mocassim|loafer|bota/, 'Calçados', 'Sapatos'], [/relogio/, 'Relógios', 'Relógios Masculinos'], [/bolsa|mochila|pochete/, 'Bolsas', ''],
+          [/cinto/, 'Acessórios', 'Cintos'], [/carteira/, 'Acessórios', 'Carteiras'], [/oculos|bone|pulseira|colar/, 'Acessórios', ''],
+          [/camisa|camiseta|calca|jaqueta|blusa|moletom|bermuda|short/, 'Roupas', '']];
+        const hit = rules.find(([re, c]) => re.test(nn) && catNames().includes(c));
+        const gCat = hit ? hit[1] : (catNames()[0] || 'Calçados');
+        const gSub = hit && hit[2] && subNames(gCat).includes(hit[2]) ? hit[2] : '';
+        window.__imp.push({ pasta, grupo, nome: grupo || pasta, categoria: gCat, material: '', acabamento: '', cores: cor,
+          tamanhos: 'Único', descricao: '', sugestao: '', marca: '', subcategoria: gSub,
+          videoFile: (vids.get(pasta) || [])[0] ? vids.get(pasta)[0].name : '', videoPath: (vids.get(pasta) || [])[0] ? 'videos/' + slug + '.mp4' : '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 35, fotos, extra });
       }
       const msgs = [`${window.__imp.length} produto(s) prontos.`];
       if (window.__imp.length === 1 && files.every(f => (f.webkitRelativePath || '').split('/').length === 2)) msgs.push('ATENÇÃO: só encontrei 1 produto porque as fotos estão direto na pasta escolhida. Para criar vários (um por cor), escolha a pasta que CONTÉM as subpastas.');
@@ -2999,7 +3037,7 @@
 
     function impRender() {
       const L = window.__imp;
-      const catOpts = (v) => ['Bolsas', 'Calçados', 'Roupas', 'Acessórios'].map(c => `<option ${v === c ? 'selected' : ''}>${c}</option>`).join('');
+      const catOpts = (v) => catNames(v).map(c => `<option ${v === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
       const fi = (i, k, label, val, extra = '') => `<div><label class="fl">${label}</label><input type="text" data-i="${i}" data-k="${k}" value="${esc(val)}" ${extra} /></div>`;
       document.getElementById('impList').innerHTML = L.map((d, i) => `
         <div style="border:1px solid ${d.sel ? '#d4d7de' : 'var(--border)'};border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
@@ -3017,6 +3055,7 @@
             ${fi(i, 'nome', 'Nome', d.nome)}
             ${fi(i, 'grupo', 'Grupo/Linha', d.grupo)}
             <div><label class="fl">Categoria</label><select data-i="${i}" data-k="categoria">${catOpts(d.categoria)}</select></div>
+            ${fi(i, 'marca', 'Marca', d.marca)}
             ${fi(i, 'cores', 'Cor(es)', d.cores)}
             ${fi(i, 'tamanhos', 'Tamanhos', d.tamanhos)}
             <div><label class="fl">Disponibilidade</label><select data-i="${i}" data-k="disp"><option ${d.disp === 'Pronta entrega' ? 'selected' : ''}>Pronta entrega</option><option ${d.disp === 'Sob encomenda' ? 'selected' : ''}>Sob encomenda</option></select></div>
@@ -3028,6 +3067,7 @@
             ${fi(i, 'cheio', 'Preço cheio 10x', d.cheio, 'inputmode="decimal"')}
             ${fi(i, 'prazo', 'Prazo (dias)', d.prazo, 'inputmode="numeric"')}
           </div>
+          ${d.videoFile ? `<div style="font-size:11.5px;color:var(--text-dim);">Vídeo encontrado: ${esc(d.videoFile)} → o produto usará <b>${esc(d.videoPath)}</b>. O arquivo precisa ir para a pasta videos do site (peça ao Claude para comprimir e subir).</div>` : ''}
           ${d.sugestao ? `<div style="font-size:11.5px;color:var(--text-dim);">Modelo sugerido pela IA (a confirmar, não vai para a vitrine): ${esc(d.sugestao)}</div>` : ''}
         </div>`).join('');
       const has = L.length > 0;
@@ -3088,8 +3128,8 @@ Para CADA pasta abaixo, descreva o que VÊ nas fotos, de forma curta e direta pa
 Pastas:
 ${pastas}
 
-Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta:
-[{"pasta":"nome exato da pasta","nome":"até 5 palavras","categoria":"Bolsas|Calçados|Roupas|Acessórios","material":["até 3 itens curtos"],"acabamento":["até 3 itens curtos"],"cores":"cores visíveis","tamanhos":"só se visível, senão vazio","descricao":"1 frase, até 140 caracteres","modelo_sugerido":"modelo/marca provável (a confirmar)"}]`;
+Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.subs.length ? ': ' + c.subs.join(', ') : ''}`).join('\n')}\n\nResponda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta:
+[{"pasta":"nome exato da pasta","nome":"até 5 palavras","categoria":"${catNames().join('|')}","subcategoria":"uma das subcategorias da categoria, ou vazio","marca":"marca visível ou vazio","material":["até 3 itens curtos"],"acabamento":["até 3 itens curtos"],"cores":"cores visíveis","tamanhos":"só se visível, senão vazio","descricao":"1 frase, até 140 caracteres","modelo_sugerido":"modelo/marca provável (a confirmar)"}]`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
         () => toast('Pedido copiado! Cole na IA junto com as folhas.'),
         () => { const t = document.getElementById('impPaste'); t.value = txt; t.select(); toast('Copie o texto da caixa abaixo (Ctrl+C).'); });
@@ -3114,7 +3154,9 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         if (!d) return;
         ok++;
         if (r.nome) d.nome = String(r.nome).trim().slice(0, 60);
-        if (['Bolsas', 'Calçados', 'Roupas', 'Acessórios'].includes(r.categoria)) d.categoria = r.categoria;
+        if (catNames().includes(r.categoria)) d.categoria = r.categoria;
+        if (r.marca) d.marca = String(r.marca).trim().slice(0, 40);
+        if (r.subcategoria && subNames(d.categoria).includes(r.subcategoria)) d.subcategoria = r.subcategoria;
         d.material = join(r.material) || d.material;
         d.acabamento = join(r.acabamento) || d.acabamento;
         if (r.cores && !d.cores) d.cores = String(r.cores).trim();
@@ -3143,7 +3185,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           sku: `HS-${Math.floor(100 + Math.random() * 899)}`, nome: d.nome.trim(), categoria: d.categoria,
           disponibilidade: d.disp, prazoDias: d.disp === 'Sob encomenda' ? Number(d.prazo || 35) : 0,
           tamanhos: d.tamanhos.trim() || 'Único', material: d.material.trim(), fornecedor: '', acabamento: d.acabamento.trim(),
-          medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(),
+          medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(), marca: (d.marca || '').trim(), subcategoria: d.subcategoria || '', videos: d.videoPath ? [d.videoPath] : [],
           fotos: d.fotos.slice(0, 8), fotoUrl: d.fotos[0] || '',
           custo: num(d.custo), frete: num(d.frete), embalagem: 20,
           precoCheio: ch, precoPix: Math.round(ch * (1 - dPix / 100)), precoEspecie: Math.round(ch * (1 - dEsp / 100)),
@@ -3178,8 +3220,10 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           <div><label class="fl">Nome da peça</label><input type="text" id="mPrNome" value="${esc(p.nome)}" /></div>
           <div><label class="fl">SKU / código</label><input type="text" id="mPrSku" value="${esc(p.sku)}" /></div>
           <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália Hermes" /></div>
+          <div><label class="fl">Marca</label><input type="text" id="mPrMarca" list="mPrMarcas" value="${esc(p.marca || '')}" placeholder="Ex.: Nike" /><datalist id="mPrMarcas">${[...new Set(state.produtos.map(x => x.marca).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
+          <div><label class="fl">Subcategoria</label><select id="mPrSub"><option value="">—</option>${subNames(p.categoria, p.subcategoria).map(s => `<option ${p.subcategoria===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
           <div><label class="fl">Categoria</label>
-            <select id="mPrCat">${['Bolsas','Calçados','Roupas','Acessórios'].map(c => `<option ${p.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
+            <select id="mPrCat">${catNames(p.categoria).map(c => `<option ${p.categoria===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
           </div>
           <div><label class="fl">Disponibilidade</label>
             <select id="mPrDisp">
@@ -3204,6 +3248,9 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:12.5px;font-weight:600;">Fotos do produto (até 8; a primeira é a capa)</div>
           <div id="mPrGal" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          <div style="font-size:12.5px;font-weight:600;margin-top:4px;">Vídeos (até 2, um por linha)</div>
+          <textarea id="mPrVid" rows="2" placeholder="videos/sandalia-preta.mp4  (arquivo no site)  ou  https://... .mp4">${esc((p.videos || []).join('\n'))}</textarea>
+          <div style="font-size:11.5px;color:var(--text-dim);">Vídeos não ficam no banco gratuito: ficam na pasta "videos" do site (GitHub). Aparecem na galeria do produto e tocam sozinhos, sem som, no cartão da vitrine. Peça ao Claude para comprimir e subir.</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input type="file" id="mPrFile" accept="image/*" multiple style="max-width:250px;padding:6px;" />
             <span style="font-size:11.5px;color:var(--text-dim);">Pode escolher várias de uma vez. Comprime automaticamente.</span>
@@ -3245,6 +3292,9 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           document.getElementById('mPrPix').value = Math.round(ch * (1 - dPix / 100));
           document.getElementById('mPrEsp').value = Math.round(ch * (1 - dEsp / 100));
         }
+      });
+      document.getElementById('mPrCat').addEventListener('change', (e) => {
+        document.getElementById('mPrSub').innerHTML = '<option value="">—</option>' + subNames(e.target.value).map(s => `<option>${esc(s)}</option>`).join('');
       });
       document.getElementById('mPrRateioBtn').addEventListener('click', () => {
         const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
@@ -3314,6 +3364,9 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           medidas: document.getElementById('mPrMed').value.trim(),
           cores: document.getElementById('mPrCor').value.trim(),
           grupo: document.getElementById('mPrGrupo').value.trim(),
+          marca: document.getElementById('mPrMarca').value.trim(),
+          subcategoria: document.getElementById('mPrSub').value,
+          videos: document.getElementById('mPrVid').value.split(/\r?\n/).map(s => s.trim()).filter(s => /^https:\/\//i.test(s) || /^(\.\/)?videos\//.test(s)).slice(0, 2),
           descricao: document.getElementById('mPrDesc').value.trim(),
           fotos: (window.__prFotos || []).slice(0, 8),
           fotoUrl: (window.__prFotos || [])[0] || '',
@@ -3496,6 +3549,148 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
       try { await dbSet('config_privada', 'loja', state.configPrivada); } catch (_) { return; }
       toast(aplicar ? 'Custos aplicados nos produtos e remessa salva!' : 'Remessa salva no histórico.');
       renderRemessas();
+    }
+
+    // ===== Vitrine avançada: categorias, popups por público, depoimentos, origem dos cliques, link pessoal do cliente =====
+    function randToken() { const b = new Uint8Array(15); crypto.getRandomValues(b); return Array.from(b, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); }
+    const POP_PUBLICOS = [['todos', 'Todos os visitantes'], ['sem_lista', 'Quem ainda não entrou na lista'], ['novo', 'Primeira visita'], ['retorno', 'Já visitou antes'],
+      ['lista', 'Entrou na lista de novidades'], ['cliente', 'Cliente com link pessoal'], ['select', 'Cliente nível Select'], ['black', 'Cliente nível Black'],
+      ['prive', 'Cliente nível Privé'], ['com_pontos', 'Cliente com pontos'], ['com_beneficio', 'Cliente com benefício ativo']];
+    const ORIGENS = [['bio', 'Link da bio do Instagram'], ['story', 'Stories'], ['status', 'Status do WhatsApp'], ['transmissao', 'Lista de transmissão'], ['canal', 'Canal do WhatsApp'], ['indicacao', 'Indicação de clientes']];
+
+    async function syncClubLink(c, benefOverride) {
+      const m = getClientMetrics(c.id);
+      const token = c.tokenVitrine || randToken();
+      const benef = benefOverride !== undefined ? benefOverride : (c.beneficioVitrine !== undefined ? c.beneficioVitrine
+        : (m.nivel === 'Privé' ? 'Seu atendimento concierge está disponível.' : m.nivel === 'Black' ? 'Você tem acesso antecipado de 24h aos novos lotes.' : ''));
+      await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, beneficio: benef, atualizadoEm: new Date().toISOString() });
+      if (c.tokenVitrine !== token || (benefOverride !== undefined && c.beneficioVitrine !== benefOverride)) {
+        const upd = { ...c, tokenVitrine: token }; if (benefOverride !== undefined) upd.beneficioVitrine = benefOverride; delete upd.id;
+        await dbSet('clientes', c.id, upd);
+      }
+      return token;
+    }
+    const siteBase = () => location.origin + location.pathname.replace(/admin\.html$/, '');
+
+    function renderVitrineExtras() {
+      const box = document.getElementById('vitExtras'); if (!box) return;
+      const pub = state.configPublica;
+      window.__pops = JSON.parse(JSON.stringify(Array.isArray(pub.popups) ? pub.popups : (window.HS_POPUPS_PADRAO || [])));
+      window.__deps = JSON.parse(JSON.stringify(Array.isArray(pub.depoimentos) ? pub.depoimentos : []));
+      const stats = state.vitrineStats || {};
+      box.innerHTML = `
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head"><div><div class="card-title">Vitrine avançada</div><div class="card-sub">Categorias, popups por tipo de cliente, depoimentos e origem dos cliques.</div></div></div>
+
+          <details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;"><summary style="cursor:pointer;font-weight:600;font-size:13px;">Categorias e subcategorias</summary>
+            <div style="font-size:12px;color:var(--text-dim);margin:8px 0;">Uma categoria por linha. Subcategorias depois de dois pontos, separadas por vírgula. Só aparecem na vitrine as que tiverem produto publicado.</div>
+            <textarea id="catTxt" rows="7">${esc(hsCatsFormat(getCats()))}</textarea>
+            <div style="margin-top:8px;"><button class="btn btn-primary btn-sm" id="catSave" type="button">Salvar categorias</button> <button class="btn btn-sm" id="catReset" type="button">Voltar ao padrão</button></div>
+          </details>
+
+          <details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;"><summary style="cursor:pointer;font-weight:600;font-size:13px;">Popups da vitrine (por tipo de visitante)</summary>
+            <div style="font-size:12px;color:var(--text-dim);margin:8px 0;line-height:1.5;">Crie vários popups e ative os que quiser. O visitante vê no máximo 1 por vez: o de maior prioridade que combine com ele. Para clientes do HS Club, gere o link pessoal em Clientes (botão "Link vitrine"). Nos textos use <b>{nome}</b> <b>{nivel}</b> <b>{pontos}</b> <b>{beneficio}</b>.</div>
+            <label class="switch" style="margin-bottom:8px;"><input type="checkbox" id="popMaster" ${pub.popupAtivo !== false ? 'checked' : ''} /> Popups ligados na vitrine</label>
+            <div id="popList"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm" id="popAdd" type="button">+ Novo popup</button>
+              <button class="btn btn-primary btn-sm" id="popSave" type="button">Salvar popups</button>
+              <button class="btn btn-sm" id="popSyncAll" type="button">Atualizar links pessoais dos clientes</button>
+            </div>
+          </details>
+
+          <details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;"><summary style="cursor:pointer;font-weight:600;font-size:13px;">Depoimentos de clientes (reais)</summary>
+            <div style="font-size:12px;color:var(--text-dim);margin:8px 0;">A seção só aparece na vitrine quando houver depoimento. Use apenas relatos reais, com autorização do cliente. Imagem (print) é opcional: caminho da pasta do site (ex.: <i>depoimentos/ana.jpg</i>) ou link https.</div>
+            <div id="depList"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;"><button class="btn btn-sm" id="depAdd" type="button">+ Adicionar depoimento</button><button class="btn btn-primary btn-sm" id="depSave" type="button">Salvar depoimentos</button></div>
+          </details>
+
+          <details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;"><summary style="cursor:pointer;font-weight:600;font-size:13px;">De onde vêm os cliques (links com origem)</summary>
+            <div style="font-size:12px;color:var(--text-dim);margin:8px 0;">Use um link diferente em cada lugar. A cada visita por esse link o contador sobe 1. Clique em "Ativar contadores" uma vez.</div>
+            ${ORIGENS.map(([k, n]) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;">
+              <div style="min-width:190px;"><b>${n}</b><div style="color:var(--text-dim);font-size:11.5px;">${esc(siteBase())}?o=${k}</div></div>
+              <div><b>${stats['_o_' + k] || 0}</b> visitas</div>
+              <button class="btn btn-xs" data-copyorg="${k}" type="button">Copiar link</button></div>`).join('')}
+            <div style="margin-top:8px;"><button class="btn btn-sm" id="orgInit" type="button">Ativar contadores</button></div>
+          </details>
+        </div>`;
+
+      const sel = (opts, cur) => opts.map(([v, t]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
+      const renderPops = () => {
+        document.getElementById('popList').innerHTML = window.__pops.map((p, i) => `
+          <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label class="switch"><input type="checkbox" data-pi="${i}" data-pk="ativo" ${p.ativo ? 'checked' : ''} /> Ativo</label>
+              <b style="flex:1;min-width:160px;">${esc(p.nome || 'Popup')}</b>
+              <button class="btn btn-xs" data-ppv="${i}" type="button">Pré-visualizar</button>
+              <button class="btn btn-xs" data-pdel="${i}" type="button">Excluir</button>
+            </div>
+            <div class="form-grid" style="margin-top:8px;">
+              <div><label class="fl">Nome (só para você)</label><input type="text" data-pi="${i}" data-pk="nome" value="${esc(p.nome)}" /></div>
+              <div><label class="fl">Quem vê</label><select data-pi="${i}" data-pk="publico">${sel(POP_PUBLICOS, p.publico)}</select></div>
+              <div><label class="fl">Frase pequena</label><input type="text" data-pi="${i}" data-pk="selo" value="${esc(p.selo)}" /></div>
+              <div><label class="fl">Título</label><input type="text" data-pi="${i}" data-pk="titulo" value="${esc(p.titulo)}" /></div>
+              <div class="full"><label class="fl">Texto</label><textarea rows="2" data-pi="${i}" data-pk="texto">${esc(p.texto)}</textarea></div>
+              <div><label class="fl">Texto do botão</label><input type="text" data-pi="${i}" data-pk="botao" value="${esc(p.botao)}" /></div>
+              <div><label class="fl">O botão leva para</label><select data-pi="${i}" data-pk="acao">${sel([['lista', 'Lista de novidades'], ['catalogo', 'Catálogo'], ['whatsapp', 'WhatsApp'], ['url', 'Outro link']], p.acao)}</select></div>
+              <div><label class="fl">Link (se "Outro link")</label><input type="text" data-pi="${i}" data-pk="url" value="${esc(p.url)}" placeholder="https://..." /></div>
+              <div><label class="fl">Quando aparece</label><select data-pi="${i}" data-pk="gatilho">${sel([['tempo', 'Depois de X segundos'], ['scroll', 'Ao rolar metade da página'], ['saida', 'Ao tentar sair (computador)']], p.gatilho)}</select></div>
+              <div><label class="fl">Segundos de espera</label><input type="number" data-pi="${i}" data-pk="segundos" value="${esc(p.segundos)}" /></div>
+              <div><label class="fl">Voltar a aparecer após (dias)</label><input type="number" data-pi="${i}" data-pk="freq" value="${esc(p.freq)}" /></div>
+              <div><label class="fl">Prioridade (maior vence)</label><input type="number" data-pi="${i}" data-pk="prioridade" value="${esc(p.prioridade)}" /></div>
+            </div>
+          </div>`).join('') || '<div style="font-size:12.5px;color:var(--text-dim);">Nenhum popup.</div>';
+      };
+      renderPops();
+      document.getElementById('popList').addEventListener('input', (e) => { const el = e.target; if (el.dataset.pi === undefined) return; const p = window.__pops[Number(el.dataset.pi)]; p[el.dataset.pk] = el.type === 'checkbox' ? el.checked : (el.type === 'number' ? Number(el.value || 0) : el.value); });
+      document.getElementById('popList').addEventListener('click', (e) => {
+        const d = e.target.closest('[data-pdel]'); if (d) { window.__pops.splice(Number(d.dataset.pdel), 1); renderPops(); return; }
+        const v = e.target.closest('[data-ppv]'); if (v) { const p = window.__pops[Number(v.dataset.ppv)]; alert(`${p.selo}\n\n${p.titulo}\n\n${p.texto}\n\n[ ${p.botao} ]`); }
+      });
+      document.getElementById('popAdd').onclick = () => { window.__pops.push({ id: 'pop_' + Date.now().toString(36), nome: 'Novo popup', ativo: false, publico: 'todos', selo: '', titulo: 'Título', texto: 'Texto do popup', botao: 'Ver catálogo', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 10, freq: 7, prioridade: 5 }); renderPops(); };
+      document.getElementById('popSave').onclick = async () => {
+        state.configPublica = { ...state.configPublica, popups: window.__pops, popupAtivo: document.getElementById('popMaster').checked };
+        await dbSet('config_publica', 'loja', state.configPublica); toast('Popups salvos e enviados à vitrine!');
+      };
+      document.getElementById('popSyncAll').onclick = async () => {
+        const L = state.clientes.filter(c => c.tokenVitrine); if (!L.length) return toast('Nenhum cliente com link pessoal ainda. Gere em Clientes > Link vitrine.', 'err');
+        let ok = 0; for (const c of L) { try { await syncClubLink(c); ok++; } catch (_) {} }
+        toast(`${ok} link(s) pessoal(is) atualizados com pontos e nível atuais.`);
+      };
+      document.getElementById('catSave').onclick = async () => {
+        const arr = hsCatsParse(document.getElementById('catTxt').value);
+        if (!arr.length) return toast('Informe ao menos uma categoria.', 'err');
+        state.configPublica = { ...state.configPublica, categorias: arr }; await dbSet('config_publica', 'loja', state.configPublica); toast('Categorias salvas!');
+      };
+      document.getElementById('catReset').onclick = async () => {
+        state.configPublica = { ...state.configPublica, categorias: window.HS_CATEGORIAS_PADRAO }; await dbSet('config_publica', 'loja', state.configPublica);
+        document.getElementById('catTxt').value = hsCatsFormat(window.HS_CATEGORIAS_PADRAO); toast('Categorias padrão restauradas.');
+      };
+      const renderDeps = () => {
+        document.getElementById('depList').innerHTML = window.__deps.map((d, i) => `
+          <div style="border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;"><div class="form-grid">
+            <div><label class="fl">Nome (ex.: Ana S.)</label><input type="text" data-di="${i}" data-dk="nome" value="${esc(d.nome)}" /></div>
+            <div><label class="fl">Cidade / peça comprada</label><input type="text" data-di="${i}" data-dk="local" value="${esc(d.local)}" /></div>
+            <div class="full"><label class="fl">Depoimento</label><textarea rows="2" data-di="${i}" data-dk="texto">${esc(d.texto)}</textarea></div>
+            <div class="full"><label class="fl">Imagem (opcional)</label><input type="text" data-di="${i}" data-dk="img" value="${esc(d.img || '')}" placeholder="depoimentos/ana.jpg ou https://..." /></div>
+          </div><button class="btn btn-xs" data-ddel="${i}" type="button" style="margin-top:6px;">Excluir</button></div>`).join('') || '<div style="font-size:12.5px;color:var(--text-dim);">Nenhum depoimento ainda.</div>';
+      };
+      renderDeps();
+      document.getElementById('depList').addEventListener('input', (e) => { const el = e.target; if (el.dataset.di !== undefined) window.__deps[Number(el.dataset.di)][el.dataset.dk] = el.value; });
+      document.getElementById('depList').addEventListener('click', (e) => { const d = e.target.closest('[data-ddel]'); if (d) { window.__deps.splice(Number(d.dataset.ddel), 1); renderDeps(); } });
+      document.getElementById('depAdd').onclick = () => { window.__deps.push({ nome: '', local: '', texto: '', img: '' }); renderDeps(); };
+      document.getElementById('depSave').onclick = async () => {
+        const L = window.__deps.filter(d => d.texto && d.texto.trim());
+        state.configPublica = { ...state.configPublica, depoimentos: L }; await dbSet('config_publica', 'loja', state.configPublica); toast('Depoimentos salvos!');
+      };
+      box.querySelectorAll('[data-copyorg]').forEach(b => b.onclick = () => {
+        const u = `${siteBase()}?o=${b.dataset.copyorg}`;
+        (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Link copiado!'), () => prompt('Copie o link:', u));
+      });
+      document.getElementById('orgInit').onclick = async () => {
+        let n = 0; for (const [k] of ORIGENS) { if (state.vitrineStats['_o_' + k] == null) { try { await dbSet('vitrine_stats', '_o_' + k, { cliques: 0, ultimoClique: null }); n++; } catch (_) {} } }
+        toast(n ? `${n} contador(es) criados.` : 'Os contadores já estavam ativos.');
+      };
     }
 
     function renderPrecificador() {
@@ -3752,9 +3947,9 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         <div class="card" style="margin-bottom:14px;">
           <div class="card-head"><div><div class="card-title">Textos da vitrine (todas as frases do site)</div><div class="card-sub">Abra cada grupo, edite o texto e salve. Para voltar ao texto original, apague o campo e salve. Nome da loja, WhatsApp, descontos, prazo, troca e procedência ficam em "Dados públicos" ao lado.</div></div></div>
           ${txHtml}
-          <label class="switch" style="margin:6px 0;"><input type="checkbox" id="cfgPopAtivo" ${pub.popupAtivo !== false ? 'checked' : ''} /> Mostrar o popup de novidades na vitrine (aparece 1 vez por visitante)</label>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" id="saveTxBtn">Salvar textos da vitrine</button><button class="btn btn-sm" id="resetTxBtn">Restaurar textos originais</button></div>
         </div>
+        <div id="vitExtras"></div>
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="card">
             <div class="card-head"><div><div class="card-title">Dados públicos da loja (Vitrine / Link na Bio)</div><div class="card-sub">Atualiza o index.html em tempo real</div></div></div>
@@ -3827,6 +4022,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         </div>
       `;
 
+      renderVitrineExtras();
       document.getElementById('saveTxBtn').addEventListener('click', async () => {
         const out = {}; const linked = {};
         document.querySelectorAll('[data-tx]').forEach(el => {
@@ -3835,7 +4031,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
           if (TXLINK[k]) { linked[TXLINK[k]] = v; return; }
           if (v && v !== def) out[k] = v;
         });
-        state.configPublica = { ...state.configPublica, ...linked, textos: out, popupAtivo: document.getElementById('cfgPopAtivo').checked };
+        state.configPublica = { ...state.configPublica, ...linked, textos: out };
         await dbSet('config_publica', 'loja', state.configPublica);
         toast('Textos salvos e enviados à vitrine!');
       });
@@ -4131,6 +4327,7 @@ Responda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta
         state[k] = Array.isArray(db[k]) ? db[k] : [];
       });
       state.vitrineStats = db.vitrineStats || {};
+      state.clubLinks = db.club_links || {};
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       renderCurrent();

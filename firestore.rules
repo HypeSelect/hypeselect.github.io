@@ -65,6 +65,13 @@ service cloud.firestore {
     match /config_privada/{docId} { allow read, write: if isAdmin(); }
     match /atividades/{docId}     { allow read, write: if isAdmin(); }
 
+    // Link pessoal do cliente (popups do HS Club): o visitante só consegue ler o documento
+    // cujo código secreto (aleatório) ele já conhece; listar e escrever só o admin.
+    match /club_links/{token} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
     // Bloqueia qualquer outra coleção por padrão
     match /{document=**} {
       allow read, write: if false;

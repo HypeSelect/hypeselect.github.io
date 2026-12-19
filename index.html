@@ -725,6 +725,27 @@
     .topicos li { position: relative; padding-left: 14px; font-weight: 400; line-height: 1.4; }
     .topicos li::before { content: ""; position: absolute; left: 0; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); }
     .modal-backdrop { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  
+    /* Filtros, vídeos, depoimentos */
+    .subchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+    .chip.sm { padding: 5px 11px; font-size: 12px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; align-items: center; }
+    .filters select { background: #0f0f13; color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; font-size: 12.5px; max-width: 100%; font-family: inherit; }
+    .filters .chip { padding: 7px 12px; font-size: 12px; }
+    .pv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s ease; z-index: 1; pointer-events: none; background: #000; }
+    .pv.on { opacity: 1; }
+    .product-media .badge-avail { z-index: 3; }
+    .vbadge { position: absolute; right: 10px; bottom: 10px; z-index: 3; font-size: 10.5px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); color: #fff; letter-spacing: .06em; }
+    .brand-line { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); margin: 2px 0; }
+    .gal-track video { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; background: #000; scroll-snap-align: center; }
+    .modal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .share-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+    .share-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .deps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .dep { margin: 0; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(180deg, #16161c, #101015); }
+    .dep blockquote { margin: 0 0 14px; font-family: var(--serif); font-size: 18px; line-height: 1.45; }
+    .dep img { width: 100%; border-radius: 10px; margin-bottom: 12px; }
+    .dep figcaption { font-size: 12.5px; color: var(--text-muted); }
   </style>
 
   <style id="premium">
@@ -925,15 +946,19 @@
         <div class="chips" id="categoryChips">
           <button class="chip active" data-cat="Todos">Todos</button>
           <button class="chip" data-cat="Pronta entrega">Pronta entrega</button>
-          <button class="chip" data-cat="Calçados">Calçados</button>
-          <button class="chip" data-cat="Bolsas">Bolsas</button>
-          <button class="chip" data-cat="Roupas">Roupas</button>
-          <button class="chip" data-cat="Acessórios">Acessórios</button>
         </div>
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="search" id="searchInput" placeholder="Buscar peça ou material..." data-txt-ph="catBusca" />
+          <input type="search" id="searchInput" placeholder="Buscar peça, marca ou material..." data-txt-ph="catBusca" />
         </div>
+      </div>
+
+      <div class="subchips" id="subChips" style="display:none"></div>
+      <div class="filters" id="filters" style="display:none">
+        <select id="fMarca" aria-label="Filtrar por marca"><option value="">Todas as marcas</option></select>
+        <select id="fCor" aria-label="Filtrar por cor"><option value="">Todas as cores</option></select>
+        <select id="fTam" aria-label="Filtrar por tamanho"><option value="">Todos os tamanhos</option></select>
+        <button class="chip" id="fClear" type="button" style="display:none">Limpar filtros</button>
       </div>
 
       <div class="grid" id="catalogGrid">
@@ -1006,6 +1031,11 @@
       </div>
     </section>
 
+    <section class="section reveal" id="depoimentos" style="display:none">
+      <div class="sec-title" style="margin-top:0"><h2 data-txt="provTitulo">O que dizem nossos clientes</h2><p data-txt="provSub">Relatos reais de quem já comprou com a gente.</p></div>
+      <div class="deps" id="depGrid"></div>
+    </section>
+
     <section class="section reveal" id="lista-vip">
       <div class="section-head">
         <h2 data-txt="leadTitulo">Receba novos lotes antes do Instagram</h2>
@@ -1025,10 +1055,6 @@
             <label for="leadInteresse">Categoria de interesse</label>
             <select id="leadInteresse" required>
               <option value="Geral">Todas as categorias</option>
-              <option value="Calçados">Calçados</option>
-              <option value="Bolsas">Bolsas</option>
-              <option value="Roupas">Roupas</option>
-              <option value="Acessórios">Acessórios</option>
             </select>
           </div>
           <div class="field">
@@ -1082,12 +1108,12 @@
 
   <div class="pop-bg" id="popBg" aria-hidden="true">
     <div class="pop" role="dialog" aria-modal="true" aria-labelledby="popTitle">
-      <button class="pop-x" id="popX" aria-label="Fechar">×</button>
-      <div class="pop-kicker" data-txt="popSelo">Acesso antecipado</div>
-      <h3 id="popTitle" data-txt="popTitulo">Novos lotes antes de todo mundo</h3>
-      <p data-txt="popTexto">Entre na lista e receba as peças selecionadas em primeira mão, direto no WhatsApp.</p>
-      <a class="btn btn-primary btn-block" href="#lista-vip" id="popGo" data-txt="popBtn">Quero receber</a>
-      <button class="pop-no" id="popNo" data-txt="popNao">Agora não</button>
+      <button class="pop-x" id="popX" aria-label="Fechar" type="button">×</button>
+      <div class="pop-kicker" id="popKicker"></div>
+      <h3 id="popTitle"></h3>
+      <p id="popText"></p>
+      <button class="btn btn-primary btn-block" id="popGo" type="button"></button>
+      <button class="pop-no" id="popNo" type="button">Agora não</button>
     </div>
   </div>
 
@@ -1102,7 +1128,7 @@
       <button class="modal-close" id="modalClose" aria-label="Fechar">×</button>
       <div class="modal-img-wrap" id="modalImgWrap"></div>
       <div class="modal-content">
-        <div id="modalBadge"></div>
+        <div class="modal-top"><div id="modalBadge"></div><button type="button" class="share-btn" id="modalShare">Compartilhar</button></div>
         <h3 class="modal-title" id="modalTitle"></h3>
         <p id="modalDesc" style="font-size:13.5px; color:var(--text-muted);"></p>
         <div class="modal-specs" id="modalSpecs"></div>
@@ -1192,6 +1218,9 @@
       window.__hsCfg = () => storeConfig;
       let products = [];
       let activeCat = 'Todos';
+      let activeSub = '', fMarca = '', fCor = '', fTam = '';
+      let pendingP = null;
+      try { pendingP = new URLSearchParams(location.search).get('p'); } catch (_) {}
       let searchTerm = '';
       let currentModalProduct = null;
       let selectedSize = '';
@@ -1229,6 +1258,7 @@
         document.getElementById('footerBrand').textContent = storeConfig.nomeLoja || 'Hype Select';
         document.querySelectorAll('[data-brand]').forEach((e) => { e.textContent = storeConfig.nomeLoja || 'Hype Select'; });
         applyTextos();
+        renderDeps();
         document.getElementById('footerWa').textContent = storeConfig.whatsappDisplay || '(91) 99270-7378';
         const waUrl = `https://wa.me/${getWaNumber()}`;
         document.getElementById('footerWa').href = waUrl;
@@ -1276,32 +1306,61 @@
         return itensTopicos(txt).slice(0, 2).join(' · ');
       }
 
+      const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const VID_RE = /\.(mp4|webm|mov|m4v)(\?[^\s]*)?$/i, IMG_RE = /\.(jpe?g|png|webp|gif|avif)(\?[^\s]*)?$/i;
+      function safeSrc(x, re) {
+        x = String(x || '').trim();
+        if (!x || !re.test(x)) return '';
+        if (/^https:\/\//i.test(x)) return x;
+        if (/^(\.\/)?[\w\-\u00C0-\u017F ./]+$/.test(x) && !/\.\./.test(x) && !/^\//.test(x)) return x;
+        return '';
+      }
+      function videosDe(p) {
+        return (Array.isArray(p.videos) ? p.videos : []).map((v) => safeSrc(v, VID_RE)).filter(Boolean).slice(0, 2);
+      }
+      const coresDe = (p) => (window.hsCoresDe ? window.hsCoresDe(p.cores) : []);
+      const tamsDe = (p) => String(p.tamanhos || '').split(',').map((x) => x.trim()).filter((x) => x && norm(x) !== 'unico');
+
       function fotosDe(p) {
         const l = Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : []);
         return l.filter(Boolean);
       }
 
       function renderGallery(p) {
-        const fs = fotosDe(p);
-        if (fs.length < 2) return renderMedia(p);
-        return `<div class="gal" id="gal"><div class="gal-track">${fs.map((s, i) => `<img src="${esc(s)}" alt="${esc(p.nome)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} />`).join('')}</div>
-          <button type="button" class="gal-btn gal-prev" aria-label="Foto anterior">&#8249;</button>
-          <button type="button" class="gal-btn gal-next" aria-label="Próxima foto">&#8250;</button>
-          <div class="gal-dots">${fs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`;
+        const fs = fotosDe(p), vs = videosDe(p);
+        if (!vs.length && fs.length < 2) return renderMedia(p);
+        const slides = fs.map((x, i) => `<img src="${esc(x)}" alt="${esc(p.nome)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} />`)
+          .concat(vs.map((v) => `<video src="${esc(v)}" controls playsinline preload="metadata"></video>`));
+        const multi = slides.length > 1;
+        return `<div class="gal" id="gal"><div class="gal-track">${slides.join('')}</div>
+          ${multi ? `<button type="button" class="gal-btn gal-prev" aria-label="Anterior">&#8249;</button><button type="button" class="gal-btn gal-next" aria-label="Próxima">&#8250;</button>` : ''}
+          <div class="gal-dots"></div></div>`;
       }
 
       function wireGallery() {
         const g = document.getElementById('gal');
         if (!g) return;
-        const t = g.querySelector('.gal-track'), dots = g.querySelectorAll('.gal-dots i');
+        const t = g.querySelector('.gal-track'), dotsEl = g.querySelector('.gal-dots');
         if (!t) return;
+        const prev = g.querySelector('.gal-prev'), next = g.querySelector('.gal-next');
+        const sync = () => {
+          const n = t.children.length;
+          if (dotsEl) dotsEl.innerHTML = n > 1 ? Array.from({ length: n }, (_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('') : '';
+          [prev, next].forEach((b) => { if (b) b.style.display = n > 1 ? '' : 'none'; });
+        };
+        sync();
         const go = (d) => t.scrollBy({ left: d * t.clientWidth, behavior: 'smooth' });
-        g.querySelector('.gal-prev').onclick = () => go(-1);
-        g.querySelector('.gal-next').onclick = () => go(1);
+        if (prev) prev.onclick = () => go(-1);
+        if (next) next.onclick = () => go(1);
+        t.querySelectorAll('video').forEach((v) => v.addEventListener('error', () => {
+          v.remove(); sync();
+          if (!t.children.length && currentModalProduct) g.outerHTML = renderMedia(currentModalProduct);
+        }));
         t.addEventListener('scroll', () => {
           if (!t.clientWidth) return;
           const i = Math.round(t.scrollLeft / t.clientWidth);
-          dots.forEach((d, k) => d.classList.toggle('on', k === i));
+          g.querySelectorAll('.gal-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+          t.querySelectorAll('video').forEach((v) => { if (t.children[i] !== v) v.pause(); });
         }, { passive: true });
       }
 
@@ -1319,21 +1378,73 @@
         return products.filter((x) => x.id !== p.id && x.visivel !== false && String(x.grupo || '').trim().toLowerCase() === g);
       }
 
-      function renderCatalog() {
+      function cfgCats() {
+        const c = Array.isArray(storeConfig.categorias) && storeConfig.categorias.length ? storeConfig.categorias : (window.HS_CATEGORIAS_PADRAO || []);
+        return c.map((x) => ({ nome: x.nome, subs: x.subs || [] }));
+      }
+      function renderChips(vis) {
+        const cats = cfgCats();
+        vis.forEach((p) => { if (p.categoria && !cats.some((c) => c.nome === p.categoria)) cats.push({ nome: p.categoria, subs: [] }); });
+        const have = new Set(vis.map((p) => p.categoria));
+        const shown = cats.filter((c) => have.has(c.nome));
+        if (activeCat !== 'Todos' && activeCat !== 'Pronta entrega' && !shown.some((c) => c.nome === activeCat)) { activeCat = 'Todos'; activeSub = ''; }
+        const mk = (v) => `<button class="chip ${activeCat === v ? 'active' : ''}" data-cat="${esc(v)}">${esc(v)}</button>`;
+        document.getElementById('categoryChips').innerHTML = mk('Todos') + mk('Pronta entrega') + shown.map((c) => mk(c.nome)).join('');
+        const cur = shown.find((c) => c.nome === activeCat);
+        let subs = [];
+        if (cur) {
+          const hs = new Set(vis.filter((p) => p.categoria === cur.nome).map((p) => p.subcategoria).filter(Boolean));
+          subs = cur.subs.filter((x) => hs.has(x));
+          hs.forEach((x) => { if (!subs.includes(x)) subs.push(x); });
+        }
+        if (activeSub && !subs.includes(activeSub)) activeSub = '';
+        const sb = document.getElementById('subChips');
+        sb.style.display = subs.length ? '' : 'none';
+        sb.innerHTML = subs.length ? `<button class="chip sm ${!activeSub ? 'active' : ''}" data-sub="">Todos</button>` + subs.map((x) => `<button class="chip sm ${activeSub === x ? 'active' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('') : '';
+        const ls = document.getElementById('leadInteresse');
+        if (ls) {
+          const sig = cats.map((c) => c.nome).join('|');
+          if (ls.dataset.sig !== sig) {
+            const v = ls.value; ls.dataset.sig = sig;
+            ls.innerHTML = '<option value="Geral">Todas as categorias</option>' + cats.map((c) => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('');
+            ls.value = Array.from(ls.options).some((o) => o.value === v) ? v : 'Geral';
+          }
+        }
+      }
+      const SZ_ORD = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
+      const szRank = (x) => /^\d+([.,]\d+)?$/.test(x) ? Number(x.replace(',', '.')) : (SZ_ORD.includes(x.toUpperCase()) ? 1000 + SZ_ORD.indexOf(x.toUpperCase()) : 2000);
+      function fillSel(id, vals, cur, label) {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="">${label}</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        el.value = vals.includes(cur) ? cur : '';
+        el.style.display = vals.length ? '' : 'none';
+        return el.value;
+      }
+
+      function renderCatalogCore() {
         const grid = document.getElementById('catalogGrid');
-        const q = searchTerm.trim().toLowerCase();
+        const q = norm(searchTerm.trim());
         const seenGrupo = new Set();
-        const filtered = products
-          .filter((p) => p.visivel !== false)
-          .filter((p) => {
-            if (activeCat === 'Todos') return true;
-            if (activeCat === 'Pronta entrega') return p.disponibilidade === 'Pronta entrega';
-            return p.categoria === activeCat;
-          })
-          .filter((p) => {
-            if (!q) return true;
-            return `${p.nome} ${p.categoria} ${p.material} ${p.cores} ${p.descricao}`.toLowerCase().includes(q);
-          })
+        const vis = products.filter((p) => p.visivel !== false);
+        renderChips(vis);
+        const base = vis.filter((p) => {
+          if (activeCat === 'Todos') return true;
+          if (activeCat === 'Pronta entrega') return p.disponibilidade === 'Pronta entrega';
+          return p.categoria === activeCat && (!activeSub || p.subcategoria === activeSub);
+        });
+        const marcas = [...new Set(base.map((p) => String(p.marca || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+        const cores = [...new Set(base.flatMap(coresDe))];
+        const tams = [...new Set(base.flatMap(tamsDe))].sort((x, y) => szRank(x) - szRank(y) || x.localeCompare(y, 'pt-BR'));
+        fMarca = fillSel('fMarca', marcas, fMarca, 'Todas as marcas');
+        fCor = fillSel('fCor', cores, fCor, 'Todas as cores');
+        fTam = fillSel('fTam', tams, fTam, 'Todos os tamanhos');
+        document.getElementById('filters').style.display = (marcas.length || cores.length || tams.length) ? '' : 'none';
+        document.getElementById('fClear').style.display = (fMarca || fCor || fTam || activeSub) ? '' : 'none';
+        const filtered = base
+          .filter((p) => !fMarca || String(p.marca || '').trim() === fMarca)
+          .filter((p) => !fCor || coresDe(p).includes(fCor))
+          .filter((p) => !fTam || tamsDe(p).some((x) => x.toLowerCase() === fTam.toLowerCase()))
+          .filter((p) => !q || norm(`${p.nome} ${p.marca || ''} ${p.categoria} ${p.subcategoria || ''} ${p.material} ${p.cores} ${p.descricao}`).includes(q))
           .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.ordem || 99) - (b.ordem || 99))
           .filter((p) => {
             const g = String(p.grupo || '').trim().toLowerCase();
@@ -1357,14 +1468,15 @@
           return `
             <article class="product-card">
               <div class="product-media" data-open="${esc(p.id)}">
-                ${renderMedia(p)}
+                ${renderMedia(p)}${cardVideo(p)}
                 <span class="${badgeCls}">${esc(badgeTxt)}</span>
               </div>
               <div class="product-body">
                 <div class="product-meta">
-                  <span>${esc(p.categoria)}</span>
+                  <span>${esc(p.subcategoria || p.categoria)}</span>
                   ${p.tamanhos ? `<span>Tam. ${esc(p.tamanhos)}</span>` : ''}
                 </div>
+                ${p.marca ? `<div class="brand-line">${esc(p.marca)}</div>` : ''}
                 <h3 class="product-name" data-open="${esc(p.id)}">${esc(p.nome)}</h3>
                 ${outrasCores(p).length ? `<div style="font-size:11.5px;color:var(--text-muted);">+${outrasCores(p).length} cor(es)</div>` : ''}
                 <p class="product-material">${esc(resumoTopicos(p.material))}</p>
@@ -1395,6 +1507,39 @@
           });
         });
       }
+
+      let vio = null;
+      function cardVideo(p) {
+        const v = videosDe(p)[0];
+        return v ? `<video class="pv" muted loop playsinline preload="none" data-src="${esc(v)}"></video><span class="vbadge" aria-hidden="true">▶ vídeo</span>` : '';
+      }
+      function wireCardVideos() {
+        if (vio) { vio.disconnect(); vio = null; }
+        const vids = document.querySelectorAll('#catalogGrid video.pv');
+        if (!vids.length) return;
+        const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const save = navigator.connection && navigator.connection.saveData;
+        if (reduce || save || !('IntersectionObserver' in window)) return;
+        vio = new IntersectionObserver((es) => es.forEach((en) => {
+          const v = en.target;
+          if (en.isIntersecting && en.intersectionRatio >= 0.6) {
+            if (!v.getAttribute('src')) { v.setAttribute('src', v.dataset.src); v.load(); }
+            const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+          } else { v.pause(); }
+        }), { threshold: [0, 0.6, 1] });
+        vids.forEach((v) => {
+          v.addEventListener('playing', () => v.classList.add('on'));
+          v.addEventListener('error', () => { v.remove(); });
+          vio.observe(v);
+        });
+      }
+      function tryDeepLink() {
+        if (!pendingP || !products.length) return;
+        const p = products.find((x) => x.id === pendingP);
+        pendingP = null;
+        if (p) openModal(p.id);
+      }
+      function renderCatalog() { renderCatalogCore(); wireCardVideos(); tryDeepLink(); }
 
       async function registerClick(productId) {
         if (!productId) return;
@@ -1432,8 +1577,10 @@
         const msg = [
           `Olá! Tenho interesse na peça *${p.nome}*${p.sku ? ` (${p.sku})` : ''}.`,
           size ? `Tamanho: ${size}` : '',
+          p.cores ? `Cor: ${p.cores}` : '',
           `Disponibilidade: ${disp}`,
           `Forma de pagamento (integral): ${valorTxt}`,
+          `Peça: ${location.origin}${location.pathname}?p=${encodeURIComponent(p.id)}`,
           `Podemos confirmar a disponibilidade?`
         ].filter(Boolean).join('\n');
         openWhatsApp(msg);
@@ -1481,6 +1628,7 @@
         cw.querySelectorAll('[data-cor]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== p.id) openModal(b.dataset.cor); }));
 
         const specs = [
+          ...(p.marca ? [['Marca', p.marca]] : []),
           ['Material', p.material || '—'],
           ['Acabamento', p.acabamento || '—'],
           ['Medidas', p.medidas || '—'],
@@ -1522,6 +1670,7 @@
       function closeModal() {
         document.getElementById('productModal').classList.remove('open');
         document.body.style.overflow = '';
+        document.querySelectorAll('#modalImgWrap video').forEach((v) => { try { v.pause(); } catch (_) {} });
         currentModalProduct = null;
       }
 
@@ -1547,10 +1696,24 @@
       document.getElementById('categoryChips').addEventListener('click', (e) => {
         const btn = e.target.closest('.chip');
         if (!btn) return;
-        activeCat = btn.getAttribute('data-cat');
-        document.querySelectorAll('#categoryChips .chip').forEach((c) => c.classList.remove('active'));
-        btn.classList.add('active');
+        activeCat = btn.getAttribute('data-cat'); activeSub = '';
         renderCatalog();
+      });
+      document.getElementById('subChips').addEventListener('click', (e) => {
+        const b = e.target.closest('.chip'); if (!b) return;
+        activeSub = b.getAttribute('data-sub') || ''; renderCatalog();
+      });
+      document.getElementById('fMarca').addEventListener('change', (e) => { fMarca = e.target.value; renderCatalog(); });
+      document.getElementById('fCor').addEventListener('change', (e) => { fCor = e.target.value; renderCatalog(); });
+      document.getElementById('fTam').addEventListener('change', (e) => { fTam = e.target.value; renderCatalog(); });
+      document.getElementById('fClear').addEventListener('click', () => { fMarca = fCor = fTam = ''; activeSub = ''; renderCatalog(); });
+      document.getElementById('modalShare').addEventListener('click', async () => {
+        const p = currentModalProduct; if (!p) return;
+        const url = `${location.origin}${location.pathname}?p=${encodeURIComponent(p.id)}`;
+        const btn = document.getElementById('modalShare');
+        if (navigator.share) { try { await navigator.share({ title: p.nome, text: `${p.nome} — Hype Select`, url }); return; } catch (_) { return; } }
+        try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copiado'; setTimeout(() => { btn.textContent = 'Compartilhar'; }, 2000); }
+        catch (_) { prompt('Copie o link:', url); }
       });
 
       document.getElementById('searchInput').addEventListener('input', (e) => {
@@ -1576,7 +1739,7 @@
         const nome = document.getElementById('leadNome').value.trim();
         const whatsapp = document.getElementById('leadWa').value.trim();
         const interesse = document.getElementById('leadInteresse').value;
-        const observacao = document.getElementById('leadObs').value.trim();
+        const observacao = (document.getElementById('leadObs').value.trim() + (ORG ? ` [via: ${ORG}]` : '')).trim().slice(0, 300);
         const lgpd = document.getElementById('leadLgpd').checked;
 
         if (nome.length < 2) {
@@ -1655,7 +1818,119 @@
         if (!products.length) products = SAMPLE_VITRINE;
         applyConfig();
         renderCatalog();
+        registerOrigin(); loadClub();
       }
+
+      // Origem do clique (?o=bio, ?o=story...) e link pessoal do cliente (?c=codigo)
+      const ORG = (() => { try { const o = (new URLSearchParams(location.search).get('o') || '').toLowerCase(); return /^[a-z0-9_-]{1,20}$/.test(o) ? o : ''; } catch (_) { return ''; } })();
+      function registerOrigin() {
+        if (!ORG) return;
+        try { if (sessionStorage.getItem('hs_org_done')) return; sessionStorage.setItem('hs_org_done', ORG); } catch (_) {}
+        registerClick('_o_' + ORG);
+      }
+      const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+      const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+      let club = null, clubReady = false, clubToken = '';
+      try {
+        const u = new URL(location.href), c = u.searchParams.get('c');
+        if (c && /^[a-z0-9]{10,40}$/i.test(c)) { clubToken = c; lsSet('hs_club_token', c); u.searchParams.delete('c'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+        else clubToken = lsGet('hs_club_token') || '';
+      } catch (_) {}
+      async function loadClub() {
+        if (!clubToken) { clubReady = true; return; }
+        try {
+          if (fb) {
+            const s = await fb.mod.getDoc(fb.mod.doc(fb.db, 'club_links', clubToken));
+            if (s.exists()) club = s.data();
+          } else {
+            const db = JSON.parse(lsGet(DEMO_KEY) || '{}');
+            if (db.club_links && db.club_links[clubToken]) club = db.club_links[clubToken];
+          }
+        } catch (err) { console.debug('club_links:', err && err.message); }
+        clubReady = true;
+      }
+      setTimeout(() => { clubReady = true; }, 5000);
+
+      function renderDeps() {
+        const sec = document.getElementById('depoimentos'); if (!sec) return;
+        const L = (Array.isArray(storeConfig.depoimentos) ? storeConfig.depoimentos : []).filter((d) => d && String(d.texto || '').trim());
+        sec.style.display = L.length ? '' : 'none';
+        document.getElementById('depGrid').innerHTML = L.slice(0, 9).map((d) => {
+          const img = safeSrc(d.img, IMG_RE);
+          return `<figure class="dep"><blockquote>“${esc(d.texto)}”</blockquote>${img ? `<img src="${esc(img)}" alt="Depoimento de ${esc(d.nome || 'cliente')}" loading="lazy" />` : ''}<figcaption><b>${esc(d.nome || 'Cliente')}</b>${d.local ? ` · ${esc(d.local)}` : ''}</figcaption></figure>`;
+        }).join('');
+      }
+
+      // Popups por tipo de visitante (configurados no painel)
+      (function () {
+        const bg = document.getElementById('popBg'); if (!bg) return;
+        let visits = 1;
+        try { visits = Number(lsGet('hs_visits') || 0); if (!sessionStorage.getItem('hs_vc')) { visits += 1; lsSet('hs_visits', String(visits)); sessionStorage.setItem('hs_vc', '1'); } } catch (_) {}
+        let exitIntent = false, scrolled = false, done = false, n = 0;
+        const t0 = Date.now();
+        document.addEventListener('mouseout', (e) => { if (!e.relatedTarget && e.clientY <= 0) exitIntent = true; });
+        window.addEventListener('scroll', () => { if (window.scrollY > (document.body.scrollHeight - innerHeight) * 0.5) scrolled = true; }, { passive: true });
+        const list = () => (Array.isArray(storeConfig.popups) ? storeConfig.popups : (window.HS_POPUPS_PADRAO || []));
+        const match = (p) => {
+          const lead = lsGet('hs_lead_done') === '1', nv = norm(club && club.nivel);
+          switch (p.publico) {
+            case 'todos': return true;
+            case 'sem_lista': return !lead;
+            case 'lista': return lead;
+            case 'novo': return visits <= 1;
+            case 'retorno': return visits > 1;
+            case 'cliente': return !!club;
+            case 'select': case 'black': case 'prive': return !!club && nv === p.publico;
+            case 'com_pontos': return !!club && Number(club.pontos) > 0;
+            case 'com_beneficio': return !!club && !!String(club.beneficio || '').trim();
+          }
+          return false;
+        };
+        const ready = (p) => {
+          const el = (Date.now() - t0) / 1000;
+          if (p.gatilho === 'scroll') return scrolled;
+          if (p.gatilho === 'saida') return exitIntent || el >= 40;
+          return el >= Number(p.segundos || 0);
+        };
+        const freqOk = (p) => {
+          const d = Number(p.freq), key = 'hs_pop_' + p.id;
+          if (!(d > 0)) { try { return !sessionStorage.getItem(key); } catch (_) { return true; } }
+          const t = Number(lsGet(key) || 0); return !t || Date.now() - t > d * 86400000;
+        };
+        const fill = (txt) => String(txt || '')
+          .replace(/\{nome\}/g, club ? (club.nome || '') : '').replace(/\{nivel\}/g, club ? (club.nivel || '') : '')
+          .replace(/\{pontos\}/g, club ? Math.round(Number(club.pontos) || 0).toLocaleString('pt-BR') : '0')
+          .replace(/\{beneficio\}/g, club ? (club.beneficio || '') : '')
+          .replace(/\s+([!,.?])/g, '$1').replace(/,\s*!/g, '!').replace(/\s{2,}/g, ' ').trim();
+        const close = () => { bg.classList.remove('vis'); setTimeout(() => { bg.classList.remove('open'); bg.setAttribute('aria-hidden', 'true'); }, 400); };
+        const show = (p) => {
+          const k = document.getElementById('popKicker'), tt = fill(p.selo);
+          k.textContent = tt; k.style.display = tt ? '' : 'none';
+          document.getElementById('popTitle').textContent = fill(p.titulo);
+          document.getElementById('popText').textContent = fill(p.texto);
+          document.getElementById('popGo').textContent = p.botao || 'Ver catálogo';
+          document.getElementById('popGo').onclick = () => {
+            close();
+            if (p.acao === 'lista') { const e = document.getElementById('lista-vip'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }
+            else if (p.acao === 'whatsapp') openWhatsApp(club ? `Olá! Sou cliente HS Club (${club.nome || ''}) e gostaria de atendimento.` : 'Olá! Vim pela vitrine da Hype Select e gostaria de atendimento.');
+            else if (p.acao === 'url') { if (/^https:\/\//i.test(String(p.url || ''))) window.open(p.url, '_blank', 'noopener'); }
+            else { const e = document.getElementById('catalogo'); if (e) e.scrollIntoView({ behavior: 'smooth' }); }
+          };
+          if (Number(p.freq) > 0) lsSet('hs_pop_' + p.id, String(Date.now())); else { try { sessionStorage.setItem('hs_pop_' + p.id, '1'); } catch (_) {} }
+          bg.classList.add('open'); bg.setAttribute('aria-hidden', 'false');
+          requestAnimationFrame(() => requestAnimationFrame(() => bg.classList.add('vis')));
+        };
+        const timer = setInterval(() => {
+          if (done || ++n > 300) { clearInterval(timer); return; }
+          if (storeConfig.popupAtivo === false || document.hidden || !clubReady) return;
+          const pm = document.getElementById('productModal'); if (pm && pm.classList.contains('open')) return;
+          const c = list().filter((p) => p && p.ativo && match(p) && freqOk(p) && ready(p)).sort((a, b) => Number(b.prioridade || 0) - Number(a.prioridade || 0))[0];
+          if (c) { done = true; show(c); }
+        }, 1000);
+        document.getElementById('popX').onclick = close; document.getElementById('popNo').onclick = close;
+        bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bg.classList.contains('open')) close(); });
+      })();
 
       const CFG_CACHE = 'hs_pub_cfg_v1';
       function cfgDone() { document.documentElement.classList.remove('cfg-wait'); }
@@ -1677,6 +1952,7 @@
             const app = appMod.initializeApp(window.HS_FIREBASE_CONFIG);
             const db = fsMod.getFirestore(app);
             fb = { db, mod: fsMod };
+            registerOrigin(); loadClub();
 
             // Configuração pública em tempo real
             fsMod.onSnapshot(fsMod.doc(db, 'config_publica', 'loja'), (snap) => {
@@ -1717,29 +1993,6 @@
       init();
     })();
   
-      // Popup de novidades: aparece 1x (volta após 7 dias se fechado), depois de ~14 s ou ao rolar metade da página
-      (function () {
-        const bg = document.getElementById('popBg'); if (!bg) return;
-        let shown = false;
-        const safe = (fn, d) => { try { return fn(); } catch (_) { return d; } };
-        const seen = safe(() => Number(localStorage.getItem('hs_pop_seen') || 0), 0);
-        const done = safe(() => localStorage.getItem('hs_lead_done') === '1', false);
-        if (done || (seen && Date.now() - seen < 7 * 86400000)) return;
-        const close = () => { bg.classList.remove('vis'); setTimeout(() => { bg.classList.remove('open'); bg.setAttribute('aria-hidden', 'true'); }, 400); safe(() => localStorage.setItem('hs_pop_seen', String(Date.now()))); };
-        const show = () => {
-          if (shown || (window.__hsCfg && window.__hsCfg().popupAtivo === false)) return;
-          const pm = document.getElementById('productModal');
-          if (pm && pm.classList.contains('open')) return setTimeout(show, 4000);
-          shown = true; bg.classList.add('open'); bg.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => requestAnimationFrame(() => bg.classList.add('vis')));
-        };
-        setTimeout(show, 14000);
-        window.addEventListener('scroll', () => { if (window.scrollY > (document.body.scrollHeight - innerHeight) * 0.5) show(); }, { passive: true });
-        document.getElementById('popX').onclick = close; document.getElementById('popNo').onclick = close;
-        document.getElementById('popGo').onclick = close;
-        bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bg.classList.contains('open')) close(); });
-      })();
-
       // Menu fixo ao rolar, rolagem suave e entrada suave das seções
       (function () {
         document.documentElement.classList.add('js');
