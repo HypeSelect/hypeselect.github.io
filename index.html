@@ -510,6 +510,7 @@
     .tier-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
     .tier-card .pts { font-size: 12px; color: var(--silver); margin-bottom: 8px; }
     .tier-card p { font-size: 12.5px; color: var(--text-muted); }
+    .club-note { margin-top: 14px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
 
     /* Lead Form */
     .form-grid {
@@ -1046,25 +1047,26 @@
     <section class="section reveal" id="club">
       <div class="section-head">
         <h2 data-txt="clubTitulo">HS Club</h2>
-        <p data-txt="clubSub">Nosso programa de relacionamento para clientes recorrentes: 1 ponto a cada R$ 10 pagos, liberados 7 dias após a entrega.</p>
+        <p data-txt="clubeSub">Cada R$ 1 vira 1 ponto e 1.000 pontos valem R$ 25 na sua próxima peça. Quanto mais você volta, mais rápido acumula.</p>
       </div>
       <div class="tiers-grid">
         <div class="tier-card">
-          <h3 data-txt="tier1n">Select</h3>
-          <div class="pts" data-txt="tier1p">0 a 149 pontos</div>
-          <p data-txt="tier1d">Acesso ao catálogo oficial, atendimento direto e acúmulo de pontos a cada pedido entregue.</p>
+          <h3 data-txt="clube1n">Select</h3>
+          <div class="pts" data-txt="clube1p">Cadastro grátis</div>
+          <p data-txt="clube1d">Comece com 100 pontos na primeira compra. Pontos em toda compra e crédito no mês do seu aniversário.</p>
         </div>
         <div class="tier-card">
-          <h3 data-txt="tier2n">Black</h3>
-          <div class="pts" data-txt="tier2p">150 a 399 pontos (12 meses)</div>
-          <p data-txt="tier2d">Acesso antecipado de 24h aos novos lotes e prioridade na fila de encomendas sob medida.</p>
+          <h3 data-txt="clube2n">Hype</h3>
+          <div class="pts" data-txt="clube2p">A partir de R$ 1.300 em 12 meses</div>
+          <p data-txt="clube2d">Novidades 24h antes de todo mundo, prioridade nas encomendas, 25% a mais de pontos e pontos que não vencem.</p>
         </div>
         <div class="tier-card featured">
-          <h3 data-txt="tier3n">Privé</h3>
-          <div class="pts" data-txt="tier3p">400+ pontos (12 meses)</div>
-          <p data-txt="tier3d">Atendimento concierge dedicado, embalagem especial e frete expresso local cortesia (Belém) 1x por semestre.</p>
+          <h3 data-txt="clube3n">Icon</h3>
+          <div class="pts" data-txt="clube3p">A partir de R$ 2.600 em 12 meses</div>
+          <p data-txt="clube3d">Veja e reserve 48h antes, peça o modelo que procura, ganhe 50% a mais de pontos e entrega grátis em Belém.</p>
         </div>
       </div>
+      <p class="club-note" data-txt="clube4t">Círculo HS: por convite, para poucos clientes por ano. Indique amigos: eles ganham R$ 25 na primeira compra e você ganha 1.000 pontos.</p>
     </section>
 
     <section class="section reveal" id="depoimentos" style="display:none">
@@ -1329,7 +1331,18 @@
         return digits.startsWith('55') ? digits : `55${digits}`;
       }
 
+      // Código de indicação (?ref=CODIGO): de cliente HS Club ou de Parceiro HS. Fica guardado por alguns dias e vai na mensagem.
+      function getRefCode() {
+        try {
+          const r = JSON.parse(localStorage.getItem('hs_ref') || 'null');
+          const dias = Number((typeof storeConfig !== 'undefined' && storeConfig && storeConfig.refDias) || 30);
+          if (r && r.c && Date.now() - Number(r.t || 0) <= dias * 86400000) return r.c;
+        } catch (_) {}
+        return '';
+      }
       function openWhatsApp(text) {
+        const ref = getRefCode();
+        if (ref && !String(text).includes(ref)) text = `${text}\n\nCódigo de indicação: ${ref}`;
         const url = `https://wa.me/${getWaNumber()}?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank', 'noopener');
       }
@@ -1930,6 +1943,15 @@
       }
 
       // Origem do clique (?o=bio, ?o=story...) e link pessoal do cliente (?c=codigo)
+      (() => {
+        try {
+          const u = new URL(location.href), r = String(u.searchParams.get('ref') || '').trim().toUpperCase();
+          if (/^[A-Z0-9_-]{2,20}$/.test(r)) {
+            localStorage.setItem('hs_ref', JSON.stringify({ c: r, t: Date.now() }));
+            u.searchParams.delete('ref'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+          }
+        } catch (_) {}
+      })();
       const ORG = (() => { try { const o = (new URLSearchParams(location.search).get('o') || '').toLowerCase(); return /^[a-z0-9_-]{1,20}$/.test(o) ? o : ''; } catch (_) { return ''; } })();
       function registerOrigin() {
         if (!ORG) return;
@@ -1988,7 +2010,11 @@
             case 'novo': return visits <= 1;
             case 'retorno': return visits > 1;
             case 'cliente': return !!club;
-            case 'select': case 'black': case 'prive': return !!club && nv === p.publico;
+            case 'select': case 'hype': case 'icon': case 'circulo': case 'black': case 'prive': {
+              const alias = { black: 'hype', prive: 'icon' };
+              const nivelCli = alias[nv] || (nv.startsWith('circulo') ? 'circulo' : nv);
+              return !!club && nivelCli === (alias[p.publico] || p.publico);
+            }
             case 'com_pontos': return !!club && Number(club.pontos) > 0;
             case 'com_beneficio': return !!club && !!String(club.beneficio || '').trim();
           }
@@ -2008,6 +2034,9 @@
         const fill = (txt) => String(txt || '')
           .replace(/\{nome\}/g, club ? (club.nome || '') : '').replace(/\{nivel\}/g, club ? (club.nivel || '') : '')
           .replace(/\{pontos\}/g, club ? Math.round(Number(club.pontos) || 0).toLocaleString('pt-BR') : '0')
+          .replace(/\{credito\}/g, club && club.credito != null ? Number(club.credito).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '')
+          .replace(/\{codigo\}/g, club ? (club.codigo || '') : '')
+          .replace(/\s*\(\s*em crédito\)/g, '')
           .replace(/\{beneficio\}/g, club ? (club.beneficio || '') : '')
           .replace(/\s+([!,.?])/g, '$1').replace(/,\s*!/g, '!').replace(/\s{2,}/g, ' ').trim();
         const close = () => { bg.classList.remove('vis'); setTimeout(() => { bg.classList.remove('open'); bg.setAttribute('aria-hidden', 'true'); }, 400); };

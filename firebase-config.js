@@ -67,6 +67,42 @@ window.HS_DEFAULT_PRIVATE = {
   hsPtsIndicacao: 50,
   hsPtsStories: 15,
    comissaoAfiliadoPadrao: 0,
+  // Novo HS Club (dez/2026). Valores em reais quando o nome termina em Reais/Valor.
+  clube: {
+    metaHype: 1300,          // R$ gastos em 12 meses para virar Hype
+    metaIcon: 2600,          // R$ gastos em 12 meses para virar Icon
+    multHype: 1.25,          // pontos por R$ 1 no Hype
+    multIcon: 1.5,           // pontos por R$ 1 no Icon e no Círculo HS
+    valorMilPontos: 25,      // 1.000 pontos valem R$ 25
+    ptsBoasVindas: 100,
+    ptsIndicacao: 1000,
+    metaIndicacaoReais: 300, // cada indicação convertida soma isso na meta de classe
+    limiteIndicacoesAno: 10,
+    ptsStories: 150,
+    ptsAvaliacao: 100,
+    carenciaDias: 7,         // pontos liberados X dias após a entrega
+    inatividadeMeses: 12,    // Select: pontos vencem após X meses sem compra ou resgate
+    resgateMaxPct: 15,       // resgate limitado a X% do valor do pedido
+    descontoIndicadoReais: 25, // desconto na primeira compra de quem usa código de cliente ou de parceiro
+    fundadorVagas: 30,
+    circuloVagas: 10,
+    recompensas: [
+      { id: "c1", pontos: 1000, valor: 25 },
+      { id: "c2", pontos: 2000, valor: 55 },
+      { id: "c3", pontos: 3000, valor: 85 }
+    ]
+  },
+  // Parceiros HS (afiliados)
+  parceiros: {
+    pctParceiro: 6,
+    pctDestaque: 8,
+    pctEmbaixador: 10,
+    vendasDestaque: 3,       // vendas em 90 dias para virar Destaque
+    vendasEmbaixador: 8,     // vendas em 90 dias para virar Embaixador
+    janelaDias: 90,
+    linkDias: 30,            // quanto tempo a vitrine guarda o código do link
+    pagamentoMinimo: 50
+  },
   recompensas: [
     { id: "r1", nome: "Frete expresso local (Belém/Ananindeua)", pontos: 60, detalhe: "Entrega rápida cortesia em pedido confirmado." },
     { id: "r2", nome: "Kit de cuidado e conservação", pontos: 120, detalhe: "Proteção e conservação para calçados ou bolsas." },
@@ -78,7 +114,7 @@ window.HS_DEFAULT_PRIVATE = {
     pagamento_confirmado: "Pagamento confirmado, {cliente}! Recebemos o valor integral de {valor_pago} ({forma_pagamento}) referente a {peca} (Pedido {pedido}). Agora já vamos seguir com a separação/encomenda e te mantemos atualizado por aqui.",
     encomendado: "Atualização do seu pedido {pedido}: sua peça {peca} já foi encomendada com sucesso! A previsão estimada de chegada é até {previsao}. Assim que tivermos o rastreio, envio aqui.",
     recebido: "Ótima notícia, {cliente}! Sua peça {peca} (Pedido {pedido}) chegou e passou pela nossa conferência de acabamento. Podemos combinar a entrega ou retirada?",
-    entregue: "Seu pedido {pedido} ({peca}) foi entregue! Obrigado por escolher a Hype Select. Em 7 dias os pontos referentes à sua compra no HS Club ficam liberados automaticamente. Qualquer dúvida, conte comigo!",
+    entregue: "Seu pedido {pedido} ({peca}) foi entregue! Obrigado por escolher a Hype Select. Em 7 dias os pontos da sua compra no HS Club ficam liberados para resgate (1.000 pontos = R$ 25). Qualquer dúvida, conte comigo!",
     pos_venda: "Olá, {cliente}! Tudo certo com sua peça {peca}? Seu saldo atual no HS Club é de {pontos_saldo} pontos (nível {nivel}). Se publicar unboxing nos Stories marcando @hypeselect.br, me avise por aqui para liberarmos +{pts_stories} pontos bônus (1 vez por pedido).",
     lead_novo: "Olá, {cliente}! Obrigado pelo cadastro na vitrine da Hype Select. Vi que você se interessou por {interesse}. Como posso te ajudar hoje?",
     aviso_pontos: "Olá, {cliente}! Você tem {pontos_saldo} pontos disponíveis no HS Club (nível {nivel}). {status_nivel}"

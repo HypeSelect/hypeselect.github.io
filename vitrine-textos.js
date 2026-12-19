@@ -45,16 +45,17 @@ window.HS_TEXTOS = [
   ['como3d', 'Como funciona', 'Passo 3: texto', 'Acompanhe o prazo e rastreio até a data de entrega aproximada.', 'area'],
 
   ['clubTitulo', 'HS Club', 'Título', 'HS Club'],
-  ['clubSub', 'HS Club', 'Frase abaixo do título', 'Nosso programa de relacionamento para clientes recorrentes: 1 ponto a cada R$ 10 pagos, liberados 7 dias após a entrega.', 'area'],
-  ['tier1n', 'HS Club', 'Nível 1: nome', 'Select'],
-  ['tier1p', 'HS Club', 'Nível 1: pontos', '0 a 149 pontos'],
-  ['tier1d', 'HS Club', 'Nível 1: texto', 'Acesso ao catálogo oficial, atendimento direto e acúmulo de pontos a cada pedido entregue.', 'area'],
-  ['tier2n', 'HS Club', 'Nível 2: nome', 'Black'],
-  ['tier2p', 'HS Club', 'Nível 2: pontos', '150 a 399 pontos (12 meses)'],
-  ['tier2d', 'HS Club', 'Nível 2: texto', 'Acesso antecipado de 24h aos novos lotes e prioridade na fila de encomendas sob medida.', 'area'],
-  ['tier3n', 'HS Club', 'Nível 3: nome', 'Privé'],
-  ['tier3p', 'HS Club', 'Nível 3: pontos', '400+ pontos (12 meses)'],
-  ['tier3d', 'HS Club', 'Nível 3: texto', 'Atendimento concierge dedicado, embalagem especial e frete expresso local cortesia (Belém) 1x por semestre.', 'area'],
+  ['clubeSub', 'HS Club', 'Frase abaixo do título', 'Cada R$ 1 vira 1 ponto e 1.000 pontos valem R$ 25 na sua próxima peça. Quanto mais você volta, mais rápido acumula.', 'area'],
+  ['clube1n', 'HS Club', 'Classe 1: nome', 'Select'],
+  ['clube1p', 'HS Club', 'Classe 1: como entra', 'Cadastro grátis'],
+  ['clube1d', 'HS Club', 'Classe 1: texto', 'Comece com 100 pontos na primeira compra. Pontos em toda compra e crédito no mês do seu aniversário.', 'area'],
+  ['clube2n', 'HS Club', 'Classe 2: nome', 'Hype'],
+  ['clube2p', 'HS Club', 'Classe 2: como entra', 'A partir de R$ 1.300 em 12 meses'],
+  ['clube2d', 'HS Club', 'Classe 2: texto', 'Novidades 24h antes de todo mundo, prioridade nas encomendas, 25% a mais de pontos e pontos que não vencem.', 'area'],
+  ['clube3n', 'HS Club', 'Classe 3: nome', 'Icon'],
+  ['clube3p', 'HS Club', 'Classe 3: como entra', 'A partir de R$ 2.600 em 12 meses'],
+  ['clube3d', 'HS Club', 'Classe 3: texto', 'Veja e reserve 48h antes, peça o modelo que procura, ganhe 50% a mais de pontos e entrega grátis em Belém.', 'area'],
+  ['clube4t', 'HS Club', 'Linha do Círculo e da indicação', 'Círculo HS: por convite, para poucos clientes por ano. Indique amigos: eles ganham R$ 25 na primeira compra e você ganha 1.000 pontos.', 'area'],
 
   ['leadTitulo', 'Lista de novidades', 'Título', 'Receba novos lotes antes do Instagram'],
   ['leadSub', 'Lista de novidades', 'Frase abaixo do título', 'Deixe seu contato para acesso antecipado às peças selecionadas. Sem spam e você pode sair quando quiser.', 'area'],
@@ -105,16 +106,16 @@ window.hsCoresDe = function (txt) {
   return map.filter(function (m) { return m[1].test(s); }).map(function (m) { return m[0]; });
 };
 
-/* Popups de exemplo (editáveis no painel). {nome} {nivel} {pontos} {beneficio} funcionam para cliente com link pessoal */
+/* Popups de exemplo (editáveis no painel). {nome} {nivel} {pontos} {credito} {codigo} {beneficio} funcionam para cliente com link pessoal */
 window.HS_POPUPS_PADRAO = [
   { id: 'boasvindas', nome: 'Boas-vindas (quem ainda não entrou na lista)', ativo: true, publico: 'sem_lista', selo: 'Acesso antecipado', titulo: 'Novos lotes antes de todo mundo',
     texto: 'Entre na lista e receba as peças selecionadas em primeira mão, direto no WhatsApp.', botao: 'Quero receber', acao: 'lista', url: '', gatilho: 'tempo', segundos: 14, freq: 7, prioridade: 3 },
   { id: 'retorno', nome: 'Bem-vindo de volta (já visitou antes)', ativo: false, publico: 'retorno', selo: 'Novidades', titulo: 'Que bom ter você de volta',
     texto: 'Chegaram peças novas desde a sua última visita. Dê uma olhada no catálogo.', botao: 'Ver catálogo', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 8, freq: 3, prioridade: 4 },
   { id: 'clube', nome: 'Cliente HS Club (link pessoal)', ativo: true, publico: 'cliente', selo: 'HS Club · {nivel}', titulo: 'Olá, {nome}!',
-    texto: 'Você tem {pontos} pontos no HS Club. {beneficio}', botao: 'Ver novidades', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 4, freq: 3, prioridade: 8 },
-  { id: 'prive', nome: 'Nível Privé (link pessoal)', ativo: false, publico: 'prive', selo: 'HS Club · Privé', titulo: '{nome}, seu atendimento Privé',
-    texto: 'Sua curadoria dedicada está disponível. Peça o que procura direto no WhatsApp.', botao: 'Falar com a curadoria', acao: 'whatsapp', url: '', gatilho: 'tempo', segundos: 4, freq: 2, prioridade: 10 }
+    texto: 'Você tem {pontos} pontos no HS Club ({credito} em crédito). {beneficio}', botao: 'Ver novidades', acao: 'catalogo', url: '', gatilho: 'tempo', segundos: 4, freq: 3, prioridade: 8 },
+  { id: 'icon', nome: 'Classe Icon (link pessoal)', ativo: false, publico: 'icon', selo: 'HS Club · Icon', titulo: '{nome}, você vê antes',
+    texto: 'Os lotes novos aparecem para você 48h antes. Reserve seu tamanho direto no WhatsApp.', botao: 'Falar com a loja', acao: 'whatsapp', url: '', gatilho: 'tempo', segundos: 4, freq: 2, prioridade: 10 }
 ];
 
 /* Lista de tamanhos/números a partir do texto do produto.

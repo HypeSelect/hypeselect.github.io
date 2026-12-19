@@ -704,7 +704,7 @@
           <span class="nav-badge" id="badgeLeads" style="display:none;">0</span>
         </button>
         <button class="nav-btn" data-view="hsclub">
-          <span class="nav-btn-left">HS Club e afiliados</span>
+          <span class="nav-btn-left">HS Club e parceiros</span>
         </button>
         <button class="nav-btn" data-view="produtos">
           <span class="nav-btn-left">Produtos e preço</span>
@@ -827,8 +827,9 @@
                 <select id="cliNivelFilter">
                   <option value="">Todos os níveis</option>
                   <option value="Select">Select</option>
-                  <option value="Black">Black</option>
-                  <option value="Privé">Privé</option>
+                  <option value="Hype">Hype</option>
+                  <option value="Icon">Icon</option>
+                  <option value="Círculo HS">Círculo HS</option>
                 </select>
                 <select id="cliLgpdFilter">
                   <option value="">LGPD: todos</option>
@@ -865,7 +866,7 @@
         <section class="view" id="view-hsclub">
           <div class="subtabs">
             <button class="subtab active" data-htab="extrato">Extrato de pontos</button>
-            <button class="subtab" data-htab="afiliados">Afiliados</button>
+            <button class="subtab" data-htab="afiliados">Parceiros HS</button>
             <button class="subtab" data-htab="regras">Regras e resgates</button>
           </div>
           <div id="htab-extrato">
@@ -889,10 +890,10 @@
           <div id="htab-afiliados" style="display:none;">
             <div class="toolbar">
               <div class="toolbar-left">
-                <span class="card-sub">Afiliados são separados do HS Club. Uma venda com afiliado não acumula pontos de indicação.</span>
+                <span class="card-sub">Parceiros HS ganham comissão em dinheiro, separada do HS Club. Uma venda com parceiro não gera pontos de indicação. Nível pelas vendas dos últimos 90 dias.</span>
               </div>
               <div class="toolbar-right">
-                <button class="btn btn-primary btn-sm" id="newAffBtn">+ Novo afiliado</button>
+                <button class="btn btn-primary btn-sm" id="newAffBtn">+ Novo parceiro</button>
               </div>
             </div>
             <div id="affTableWrap"></div>
@@ -1419,65 +1420,125 @@
       return { bruto, taxaRS, impRS, totalDeducoes: taxaRS + impRS, liquido, custo, lucro, margem };
     }
 
-    // HS Club: Nível (12 meses de pontos ganhos) SEPARADO do saldo resgatável!
+    // ===== HS Club (dez/2026): classes Select, Hype, Icon e Círculo HS =====
+    // Classe = reais gastos em 12 meses (mais R$ por indicação convertida). Vale até 12 meses depois de conquistada.
+    // Saldo = pontos liberados menos resgates. Movimentos antigos (sem escala 2) eram 1 pt a cada R$ 10: contam x10.
+    const HS_NIVEIS = ['Select', 'Hype', 'Icon', 'Círculo HS'];
+    function clubeCfg() {
+      const d = (window.HS_DEFAULT_PRIVATE && window.HS_DEFAULT_PRIVATE.clube) || {};
+      return { ...d, ...((state.configPrivada && state.configPrivada.clube) || {}) };
+    }
+    function parceirosCfg() {
+      const d = (window.HS_DEFAULT_PRIVATE && window.HS_DEFAULT_PRIVATE.parceiros) || {};
+      return { ...d, ...((state.configPrivada && state.configPrivada.parceiros) || {}) };
+    }
+    function ptsOf(m) { const v = Number(m.pontos || 0); return m.escala === 2 ? v : v * 10; }
+    function ptsEmReais(pts) { return Math.floor(Number(pts || 0) / 1000 * Number(clubeCfg().valorMilPontos || 25) * 100) / 100; }
+    function nivelBadgeClass(n) { return n === 'Icon' || n === 'Círculo HS' ? 'prive' : (n === 'Hype' ? 'black' : ''); }
+    function nivelMult(n) { const k = clubeCfg(); return n === 'Icon' || n === 'Círculo HS' ? Number(k.multIcon || 1.5) : (n === 'Hype' ? Number(k.multHype || 1.25) : 1); }
+    function normCode(s) { return String(s || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''); }
+    function clientRefCode(c) {
+      if (!c) return '';
+      if (c.codigoIndicacao) return normCode(c.codigoIndicacao);
+      const first = String(c.nome || 'HS').split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8) || 'HS';
+      let h = 0; for (const ch of String(c.id || c.nome || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return first + String(10 + (h % 90));
+    }
+    function findRefOwner(code) {
+      const k = normCode(code); if (!k) return null;
+      const a = state.afiliados.find(x => normCode(x.cupom) === k);
+      if (a) return { tipo: 'parceiro', afiliado: a };
+      const c = state.clientes.find(x => clientRefCode(x) === k);
+      if (c) return { tipo: 'cliente', cliente: c };
+      return null;
+    }
     function getMoveStatus(m) {
       if (Number(m.pontos) < 0) return 'resgate';
-      const today = todayStr();
-      const val = toDateStr(m.validade);
-      if (val && val < today) return 'expirado';
-      const lib = toDateStr(m.dataLiberacao);
-      if (m.liberado || (lib && lib <= today && m.liberado === true)) return 'disponivel';
+      if (m.expirado) return 'expirado';
+      if (m.liberado) return 'disponivel';
       return 'pendente';
+    }
+    function moveReleaseDate(m) {
+      const lib = toDateStr(m.dataLiberacao);
+      if (lib) return lib;
+      const o = m.pedidoId ? state.pedidos.find(x => x.id === m.pedidoId) : null;
+      const ent = o && toDateStr(o.dataEntrega);
+      return ent ? addDays(ent, Number(clubeCfg().carenciaDias || 7)) : '';
     }
     function isEligibleToRelease(m) {
       if (Number(m.pontos) <= 0 || m.liberado) return false;
-      const today = todayStr();
-      const lib = toDateStr(m.dataLiberacao);
-      const val = toDateStr(m.validade);
-      return Boolean(lib && lib <= today && (!val || val >= today));
+      const o = m.pedidoId ? state.pedidos.find(x => x.id === m.pedidoId) : null;
+      if (o && o.etapa === 'cancelado') return false;
+      const lib = moveReleaseDate(m);
+      return Boolean(lib && lib <= todayStr());
+    }
+    function clientSpendEvents(clienteId, ateData) {
+      const k = clubeCfg();
+      const ev = state.pedidos
+        .filter(o => o.clienteId === clienteId && !['interesse', 'cancelado'].includes(o.etapa))
+        .map(o => ({ d: toDateStr(o.dataPagamento) || toDateStr(o.data), v: Number(o.valorBruto || 0) }));
+      state.hs_movimentos.filter(m => m.clienteId === clienteId && m.tipo === 'indicacao' && Number(m.pontos) > 0)
+        .forEach(m => ev.push({ d: toDateStr(m.data), v: Number(k.metaIndicacaoReais || 300) }));
+      return ev.filter(e => e.d && (!ateData || e.d < ateData)).sort((a, b) => a.d.localeCompare(b.d));
+    }
+    function nivelPorGasto(v) {
+      const k = clubeCfg();
+      return v >= Number(k.metaIcon || 2600) ? 'Icon' : (v >= Number(k.metaHype || 1300) ? 'Hype' : 'Select');
+    }
+    // Classe em uma data: a melhor classe conquistada nos 12 meses anteriores (a classe vale 12 meses).
+    function getClientNivel(clienteId, ateData) {
+      const ref = ateData || addDays(todayStr(), 1);
+      const ev = clientSpendEvents(clienteId, ref);
+      const ini = addMonths(ref, -12);
+      let best = 0, bestAte = '';
+      for (const e of ev) {
+        if (e.d < ini) continue;
+        const janela = addMonths(e.d, -12);
+        const soma = ev.filter(x => x.d > janela && x.d <= e.d).reduce((s, x) => s + x.v, 0);
+        const n = HS_NIVEIS.indexOf(nivelPorGasto(soma));
+        if (n >= best) { best = n; bestAte = addMonths(e.d, 12); }
+      }
+      const c = state.clientes.find(x => x.id === clienteId);
+      const hoje = ref;
+      if (c && c.circuloAte && toDateStr(c.circuloAte) >= hoje) return { nivel: 'Círculo HS', ate: toDateStr(c.circuloAte) };
+      if (c && c.fundadorAte && toDateStr(c.fundadorAte) >= hoje && best < 1) return { nivel: 'Hype', ate: toDateStr(c.fundadorAte) };
+      return { nivel: HS_NIVEIS[best], ate: best > 0 ? bestAte : '' };
     }
 
     function getClientMetrics(clienteId) {
       const today = todayStr();
+      const k = clubeCfg();
       const cut12 = addMonths(today, -12);
-      const priv = state.configPrivada;
-      const blackMin = Number(priv.hsLimiarBlack || 150);
-      const priveMin = Number(priv.hsLimiarPrive || 400);
-
       const moves = state.hs_movimentos.filter(m => m.clienteId === clienteId);
-      let pts12m = 0;
-      let saldoDisp = 0;
-      let saldoPend = 0;
-      let totalResgatado = 0;
+      const { nivel, ate: nivelAte } = getClientNivel(clienteId);
 
+      let pts12m = 0, saldoDisp = 0, saldoPend = 0, totalResgatado = 0, lastActivity = '';
       for (const m of moves) {
-        const pts = Number(m.pontos || 0);
+        const pts = ptsOf(m);
         const dt = toDateStr(m.data);
-        const val = toDateStr(m.validade);
         if (pts > 0) {
           if (dt >= cut12) pts12m += pts;
-          if (!val || val >= today) {
-            if (m.liberado) saldoDisp += pts;
-            else saldoPend += pts;
-          }
+          if (m.expirado) continue;
+          if (m.liberado) saldoDisp += pts; else saldoPend += pts;
+          if (m.tipo === 'compra' && dt > lastActivity) lastActivity = dt;
         } else {
           totalResgatado += Math.abs(pts);
+          if (dt > lastActivity) lastActivity = dt;
         }
       }
-      // Saldo resgatável considera pontos liberados válidos menos resgates já efetuados
-      const saldoReal = Math.max(0, saldoDisp - totalResgatado);
+      let saldoReal = Math.max(0, saldoDisp - totalResgatado);
+      // Select: pontos vencem após X meses sem compra nem resgate. Hype, Icon e Círculo HS: não vencem.
+      const inat = Number(k.inatividadeMeses || 12);
+      const venceEm = nivel === 'Select' && lastActivity ? addMonths(lastActivity, inat) : '';
+      const vencido = Boolean(venceEm && venceEm < today);
+      if (vencido) saldoReal = 0;
 
-      let nivel = 'Select';
-      let proxNivel = 'Black';
-      let meta = blackMin;
-      let falta = Math.max(0, blackMin - pts12m);
-      let pct = Math.min(100, (pts12m / Math.max(1, blackMin)) * 100);
-      if (pts12m >= priveMin) {
-        nivel = 'Privé'; proxNivel = ''; meta = priveMin; falta = 0; pct = 100;
-      } else if (pts12m >= blackMin) {
-        nivel = 'Black'; proxNivel = 'Privé'; meta = priveMin; falta = Math.max(0, priveMin - pts12m);
-        pct = Math.min(100, ((pts12m - blackMin) / Math.max(1, priveMin - blackMin)) * 100);
-      }
+      const ev = clientSpendEvents(clienteId, addDays(today, 1));
+      const gasto12m = ev.filter(e => e.d > cut12).reduce((s, e) => s + e.v, 0);
+      const metaHype = Number(k.metaHype || 1300), metaIcon = Number(k.metaIcon || 2600);
+      let proxNivel = '', meta = metaIcon, falta = 0, pct = 100;
+      if (nivel === 'Select') { proxNivel = 'Hype'; meta = metaHype; falta = Math.max(0, metaHype - gasto12m); pct = Math.min(100, gasto12m / metaHype * 100); }
+      else if (nivel === 'Hype') { proxNivel = 'Icon'; meta = metaIcon; falta = Math.max(0, metaIcon - gasto12m); pct = Math.min(100, Math.max(0, (gasto12m - metaHype) / Math.max(1, metaIcon - metaHype) * 100)); }
 
       const cliOrders = state.pedidos.filter(o => o.clienteId === clienteId && o.etapa !== 'interesse' && o.etapa !== 'cancelado');
       const totalComprado12m = cliOrders
@@ -1485,7 +1546,8 @@
         .reduce((s, o) => s + Number(o.valorBruto || 0), 0);
       const lastOrder = cliOrders.sort((a, b) => (b.data || '').localeCompare(a.data || ''))[0];
 
-      return { pts12m, saldoReal, saldoPend, totalResgatado, nivel, proxNivel, meta, falta, pct, totalComprado12m, lastDate: lastOrder?.data || '', qtdPedidos: cliOrders.length };
+      return { pts12m, saldoReal, saldoReais: ptsEmReais(saldoReal), saldoPend, totalResgatado, nivel, nivelAte, proxNivel, meta, falta, pct,
+        gasto12m, venceEm, vencido, mult: nivelMult(nivel), totalComprado12m, lastDate: lastOrder?.data || '', qtdPedidos: cliOrders.length };
     }
 
     function getOrderClientName(o) {
@@ -1531,7 +1593,7 @@
         previsao: fmtDateBR(o.previsaoEntrega),
         pontos_saldo: m.saldoReal,
         nivel: m.nivel,
-        pts_stories: state.configPrivada.hsPtsStories || 15
+        pts_stories: clubeCfg().ptsStories || 150
       });
       openWa(cli ? cli.whatsapp : '', msg);
     }
@@ -1559,24 +1621,37 @@
     function getAffiliateOrders(affId) {
       return state.pedidos.filter(o => o.afiliadoId === affId && !['interesse', 'cancelado'].includes(o.etapa));
     }
+    // Parceiros HS: nível pelas vendas dos últimos 90 dias (Parceiro 6%, Destaque 8%, Embaixador 10%).
+    // A comissão de cada venda usa o nível na data da venda. Uma % maior cadastrada no parceiro prevalece.
+    function affOrderDate(o) { return toDateStr(o.dataPagamento) || toDateStr(o.data); }
+    function getAffiliateLevel(aff, ateData) {
+      const k = parceirosCfg();
+      const ref = ateData || todayStr();
+      const ini = addDays(ref, -Number(k.janelaDias || 90));
+      const n = getAffiliateOrders(aff.id).filter(o => { const d = affOrderDate(o); return d && d > ini && d <= ref; }).length;
+      const nivel = n >= Number(k.vendasEmbaixador || 8) ? 'Embaixador' : (n >= Number(k.vendasDestaque || 3) ? 'Destaque' : 'Parceiro');
+      const pctNivel = Number(nivel === 'Embaixador' ? k.pctEmbaixador : nivel === 'Destaque' ? k.pctDestaque : k.pctParceiro) || 0;
+      return { nivel, vendas90: n, pct: Math.max(pctNivel, Number(aff.comissaoPct || 0)) };
+    }
     function getAffiliateStats(aff) {
       const today = todayStr();
-      const carencia = Number(state.configPrivada.hsCarenciaDias || 7);
-      const pct = Number(aff.comissaoPct || 0);
+      const carencia = Number(clubeCfg().carenciaDias || 7);
       const ords = getAffiliateOrders(aff.id);
       let elegivel = 0, pendente = 0, pago = 0;
       const elegiveisList = [];
       for (const o of ords) {
+        const pct = o.comissaoPctAplicada != null ? Number(o.comissaoPctAplicada) : getAffiliateLevel(aff, affOrderDate(o)).pct;
         const com = Number(o.valorBruto || 0) * pct / 100;
         if (o.comissaoPaga) { pago += com; continue; }
         if (o.dataEntrega && addDays(o.dataEntrega, carencia) <= today) {
           elegivel += com;
-          elegiveisList.push({ o, com });
+          elegiveisList.push({ o, com, pct });
         } else {
           pendente += com;
         }
       }
-      return { qtd: ords.length, vendas: ords.reduce((s, o) => s + Number(o.valorBruto || 0), 0), elegivel, pendente, pago, elegiveisList };
+      const lvl = getAffiliateLevel(aff);
+      return { qtd: ords.length, vendas: ords.reduce((s, o) => s + Number(o.valorBruto || 0), 0), elegivel, pendente, pago, elegiveisList, ...lvl };
     }
     function getAffiliatePendingTotal() {
       return state.afiliados.reduce((s, a) => s + getAffiliateStats(a).elegivel, 0);
@@ -1587,7 +1662,7 @@
       dashboard: 'Visão geral',
       pedidos: 'Pedidos',
       clientes: 'Clientes e leads',
-      hsclub: 'HS Club e afiliados',
+      hsclub: 'HS Club e parceiros',
       produtos: 'Produtos e precificador',
       financeiro: 'Financeiro',
       config: 'Configurações e backup'
@@ -1745,26 +1820,24 @@
       if (elig.length > 0) {
         items.push({
           kind: 'hs', title: `${elig.length} crédito(s) HS Club prontos para liberar`,
-          sub: 'Carência de 7 dias pós-entrega concluída.',
+          sub: `Carência de ${clubeCfg().carenciaDias || 7} dias pós-entrega concluída.`,
           btn: 'Liberar', action: () => releaseAllEligiblePoints()
         });
       }
-      state.hs_movimentos.filter(m => Number(m.pontos) > 0 && m.liberado && m.validade && diffDays(toDateStr(m.validade), today) >= 0 && diffDays(toDateStr(m.validade), today) <= 30).forEach(m => {
-        const c = state.clientes.find(x => x.id === m.clienteId);
-        items.push({
-          kind: 'exp', title: `${m.pontos} pts vencem em ${diffDays(toDateStr(m.validade), today)}d`,
-          sub: `${c ? c.nome : 'Cliente'} · Validade ${fmtDateBR(m.validade)}`,
-          btn: 'Avisar', action: () => {
-            if (c) openWa(c.whatsapp, `Olá, ${c.nome.split(' ')[0]}! Você tem ${m.pontos} pontos no HS Club que vencem em ${fmtDateBR(m.validade)}. Quer consultar os benefícios disponíveis?`);
-          }
-        });
-      });
       state.clientes.forEach(c => {
         const m = getClientMetrics(c.id);
-        if (m.proxNivel && m.falta > 0 && m.falta <= 50 && m.pts12m > 0) {
+        // Select: avisa 30 dias antes de os pontos vencerem por inatividade
+        if (m.nivel === 'Select' && m.saldoReal > 0 && m.venceEm && !m.vencido && diffDays(m.venceEm, today) <= 30) {
           items.push({
-            kind: 'tier', title: `${c.nome} está a ${m.falta} pts do ${m.proxNivel}`,
-            sub: `Nível atual: ${m.nivel} (${m.pts12m} pts em 12m)`,
+            kind: 'exp', title: `${m.saldoReal} pts de ${c.nome} vencem em ${diffDays(m.venceEm, today)}d`,
+            sub: `Sem compra ou resgate desde ${fmtDateBR(addMonths(m.venceEm, -Number(clubeCfg().inatividadeMeses || 12)))}. Uma compra renova o saldo.`,
+            btn: 'Avisar', action: () => openWa(c.whatsapp, `Olá, ${c.nome.split(' ')[0]}! Você tem ${m.saldoReal} pontos no HS Club (${brl(m.saldoReais)} em crédito) que vencem em ${fmtDateBR(m.venceEm)}. Qualquer compra renova seu saldo. Quer ver as novidades?`)
+          });
+        }
+        if (m.proxNivel && m.falta > 0 && m.falta <= 400 && m.gasto12m > 0) {
+          items.push({
+            kind: 'tier', title: `${c.nome} está a ${brl(m.falta)} do ${m.proxNivel}`,
+            sub: `Classe atual: ${m.nivel} (${brl(m.gasto12m)} em 12 meses)`,
             btn: 'Ver cliente', action: () => openClientDetail(c.id)
           });
         }
@@ -1774,7 +1847,7 @@
         if (st.elegivel > 0) {
           items.push({
             kind: 'aff', title: `Comissão elegível: ${a.nome} (${brl(st.elegivel)})`,
-            sub: `${st.elegiveisList.length} venda(s) com mais de ${state.configPrivada.hsCarenciaDias || 7} dias da entrega.`,
+            sub: `${st.elegiveisList.length} venda(s) com mais de ${clubeCfg().carenciaDias || 7} dias da entrega.${st.elegivel < Number(parceirosCfg().pagamentoMinimo || 0) ? ` Abaixo do mínimo de ${brl(parceirosCfg().pagamentoMinimo)}.` : ''}`,
             btn: 'Afiliados', action: () => { state.htab = 'afiliados'; switchView('hsclub'); }
           });
         }
@@ -1786,7 +1859,7 @@
       const elig = state.hs_movimentos.filter(isEligibleToRelease);
       if (!elig.length) { toast('Nenhum ponto elegível no momento.', 'ok'); return; }
       for (const m of elig) {
-        const updated = { ...m, liberado: true };
+        const updated = { ...m, liberado: true, dataLiberacao: m.dataLiberacao || todayStr() };
         delete updated.id;
         await dbSet('hs_movimentos', m.id, updated);
       }
@@ -2052,7 +2125,7 @@
         taxaPct: state.configPrivada.taxaPixPct || 0, antecipacaoPct: 0,
         impostoPct: state.configPrivada.impostoPct || 6, custoTotal: 0,
         pagoFornecedor: false, linkPagamento: '', rastreio: '', previsaoEntrega: addDays(todayStr(), 20),
-        dataPagamento: '', dataEntrega: '', afiliadoId: '', finVendaId: '', finCustoId: '', hsPedidoId: '', obs: ''
+        dataPagamento: '', dataEntrega: '', afiliadoId: '', refCodigo: '', indicadoPorClienteId: '', finVendaId: '', finCustoId: '', hsPedidoId: '', obs: ''
       };
 
       const cliOpts = state.clientes.map(c => `<option value="${esc(c.id)}" ${c.id===o.clienteId?'selected':''}>${esc(c.nome)}</option>`).join('');
@@ -2060,7 +2133,7 @@
         `<option value="${esc(p.id)}" ${p.id===o.produtoId?'selected':''}>${esc(p.nome)} (${brl(p.precoPix)} Pix / ${brl(p.precoCheio)} 10x)</option>`
       ).join('');
       const affOpts = `<option value="">— Sem afiliado —</option>` + state.afiliados.map(a =>
-        `<option value="${esc(a.id)}" ${a.id===o.afiliadoId?'selected':''}>${esc(a.nome)} (${a.cupom} · ${a.comissaoPct}%)</option>`
+        `<option value="${esc(a.id)}" ${a.id===o.afiliadoId?'selected':''}>${esc(a.nome)} (${esc(a.cupom)})</option>`
       ).join('');
       const stageOpts = [...STAGES, { key: 'cancelado', label: 'Cancelado / Reembolsado' }].map(s =>
         `<option value="${s.key}" ${s.key===o.etapa?'selected':''}>${s.label}</option>`
@@ -2129,7 +2202,12 @@
               <button type="button" class="btn btn-sm" id="mOrdTrackBtn">Abrir</button>
             </div>
           </div>
-          <div><label class="fl">Afiliado (opcional)</label><select id="mOrdAff">${affOpts}</select></div>
+          <div><label class="fl">Parceiro HS (opcional)</label><select id="mOrdAff">${affOpts}</select></div>
+          <div>
+            <label class="fl">Código de indicação usado</label>
+            <input type="text" id="mOrdRef" value="${esc(o.refCodigo || '')}" placeholder="Ex.: MARINA ou ANA27" />
+            <div id="mOrdRefInfo" style="font-size:11.5px;color:var(--text-dim);margin-top:4px;">Vem na mensagem do WhatsApp quando o cliente chega por link. Código de parceiro preenche o Parceiro; código de cliente gera pontos de indicação na 1ª compra. Desconto de ${brl(clubeCfg().descontoIndicadoReais || 25)} na 1ª compra.</div>
+          </div>
         </div>
         <div style="display:flex;gap:16px;flex-wrap:wrap;">
           <label class="switch"><input type="checkbox" id="mOrdPagoForn" ${o.pagoFornecedor?'checked':''} /> Fornecedor já foi pago (sai do caixa comprometido)</label>
@@ -2254,7 +2332,16 @@
           previsaoEntrega: document.getElementById('mOrdPrev').value,
           dataPagamento: document.getElementById('mOrdDtPgto').value || (etapa !== 'interesse' && etapa !== 'cancelado' ? todayStr() : ''),
           dataEntrega: document.getElementById('mOrdDtEnt').value || (etapa === 'entregue' ? todayStr() : ''),
-          afiliadoId: document.getElementById('mOrdAff').value,
+          ...(() => {
+            const code = normCode(document.getElementById('mOrdRef').value);
+            const own = findRefOwner(code);
+            const cliId = document.getElementById('mOrdCli').value;
+            let afiliadoId = document.getElementById('mOrdAff').value;
+            if (!afiliadoId && own && own.tipo === 'parceiro') afiliadoId = own.afiliado.id;
+            // Uma venda tem um só benefício: com parceiro, não há indicação de cliente
+            const indicadoPorClienteId = !afiliadoId && own && own.tipo === 'cliente' && own.cliente.id !== cliId ? own.cliente.id : '';
+            return { afiliadoId, refCodigo: code, indicadoPorClienteId };
+          })(),
           finVendaId: o.finVendaId || '',
           finCustoId: o.finCustoId || '',
           hsPedidoId: o.hsPedidoId || '',
@@ -2263,6 +2350,15 @@
         };
       };
 
+      const refInfo = () => {
+        const el = document.getElementById('mOrdRefInfo'); if (!el) return;
+        const code = normCode(document.getElementById('mOrdRef').value); if (!code) return;
+        const own = findRefOwner(code);
+        el.textContent = !own ? 'Código não encontrado entre parceiros e clientes.'
+          : own.tipo === 'parceiro' ? `Parceiro HS: ${own.afiliado.nome}. Comissão em dinheiro; a venda não gera pontos de indicação.`
+          : `Indicação de cliente: ${own.cliente.nome}. Ganha ${clubeCfg().ptsIndicacao || 1000} pts quando você creditar os pontos da 1ª compra deste pedido.`;
+      };
+      document.getElementById('mOrdRef').addEventListener('input', refInfo); refInfo();
       document.getElementById('mOrdCancel').addEventListener('click', closeModal);
       document.getElementById('mOrdSave').addEventListener('click', async () => {
         const data = collect();
@@ -2323,23 +2419,44 @@
           const data = collect();
           if (!data.clienteId) return toast('Vincule um cliente ao pedido.', 'err');
           if (['interesse', 'cancelado'].includes(data.etapa)) return toast('O pedido precisa estar pago para gerar pontos.', 'err');
-          const base = Number(state.configPrivada.hsReaisPorPonto || 10);
-          const prodVinc = state.produtos.find(p => p.id === data.produtoId);
-          const mult = (prodVinc && prodVinc.disponibilidade === 'Pronta entrega') ? 1 : Number(state.configPrivada.hsMultEncomenda || 1);
-          const pts = Math.max(1, Math.floor((data.valorBruto / base) * mult));
-          const dtRef = data.dataEntrega || data.dataPagamento || todayStr();
-          const libDate = addDays(dtRef, state.configPrivada.hsCarenciaDias || 7);
-          const valDate = addMonths(dtRef, state.configPrivada.hsValidadeMeses || 12);
+          const k = clubeCfg();
+          const dtPg = data.dataPagamento || todayStr();
+          // Multiplicador da classe ANTES desta compra (vale a partir da compra seguinte à subida)
+          const nivelAntes = getClientNivel(data.clienteId, dtPg).nivel;
+          const mult = nivelMult(nivelAntes);
+          const pts = Math.max(1, Math.floor(Number(data.valorBruto || 0) * mult));
+          // Pontos aparecem como pendentes já no pagamento; liberam X dias após a entrega
+          const libDate = data.dataEntrega ? addDays(data.dataEntrega, Number(k.carenciaDias || 7)) : '';
+          const base = { pedidoId: existing.id, dataLiberacao: libDate, liberado: false, escala: 2 };
+          const jaTemBV = state.hs_movimentos.some(m => m.clienteId === data.clienteId && m.tipo === 'boas_vindas');
+          const jaComprou = state.hs_movimentos.some(m => m.clienteId === data.clienteId && m.tipo === 'compra');
           const hid = uid('hs');
-          await dbSet('hs_movimentos', hid, {
-            data: dtRef, clienteId: data.clienteId, pedidoId: existing.id,
-            tipo: 'compra', pontos: pts, dataLiberacao: libDate, validade: valDate,
-            liberado: false, descricao: `Compra integral ${data.codigo} (${data.itemNome})`
-          });
+          await dbSet('hs_movimentos', hid, { ...base, data: dtPg, clienteId: data.clienteId, tipo: 'compra', pontos: pts,
+            descricao: `Compra ${data.codigo} (${data.itemNome})${mult > 1 ? ` · ${nivelAntes} ${String(mult).replace('.', ',')}x` : ''}` });
+          let extra = '';
+          // Boas-vindas na primeira compra
+          if (!jaTemBV && !jaComprou && Number(k.ptsBoasVindas) > 0) {
+            await dbSet('hs_movimentos', uid('hs'), { ...base, data: dtPg, clienteId: data.clienteId, tipo: 'boas_vindas', pontos: Number(k.ptsBoasVindas), descricao: 'Boas-vindas HS Club' });
+            extra += ` +${k.ptsBoasVindas} boas-vindas.`;
+          }
+          // Indicação de cliente: só na primeira compra do indicado e sem parceiro na venda
+          if (data.indicadoPorClienteId && !data.afiliadoId && data.indicadoPorClienteId !== data.clienteId) {
+            const primeira = !state.pedidos.some(o => o.id !== existing.id && o.clienteId === data.clienteId && !['interesse', 'cancelado'].includes(o.etapa) && (toDateStr(o.dataPagamento) || toDateStr(o.data)) <= dtPg);
+            const doAno = state.hs_movimentos.filter(m => m.clienteId === data.indicadoPorClienteId && m.tipo === 'indicacao' && toDateStr(m.data) >= addMonths(todayStr(), -12)).length;
+            const dup = state.hs_movimentos.some(m => m.tipo === 'indicacao' && m.pedidoId === existing.id);
+            const ind = state.clientes.find(c => c.id === data.indicadoPorClienteId);
+            if (ind && primeira && !dup && doAno < Number(k.limiteIndicacoesAno || 10)) {
+              await dbSet('hs_movimentos', uid('hs'), { ...base, data: dtPg, clienteId: ind.id, tipo: 'indicacao', pontos: Number(k.ptsIndicacao || 1000),
+                descricao: `Indicação convertida: ${getOrderClientName(data)} (${data.codigo})` });
+              extra += ` +${k.ptsIndicacao} pts de indicação para ${ind.nome.split(' ')[0]}.`;
+            } else if (ind) {
+              extra += ' Indicação não creditada (não é a primeira compra, já creditada ou limite anual).';
+            }
+          }
           data.hsPedidoId = hid;
           await dbSet('pedidos', existing.id, data);
-          await logActivity(`Creditados +${pts} pts HS Club pendentes para ${data.codigo}.`);
-          toast(`+${pts} pontos lançados (liberação em ${fmtDateBR(libDate)}).`);
+          await logActivity(`Creditados +${pts} pts HS Club pendentes para ${data.codigo}.${extra}`);
+          toast(`+${pts} pontos lançados${libDate ? ` (liberação em ${fmtDateBR(libDate)})` : ' (liberam 7 dias após a entrega)'}.${extra}`);
           openOrderModal(existing.id);
         });
         document.getElementById('mActWa').addEventListener('click', () => openOrderWhatsApp({ ...existing, ...collect() }));
@@ -2369,18 +2486,18 @@
 
         document.getElementById('clientsTableWrap').innerHTML = `<div class="table-wrap"><table>
           <thead><tr>
-            <th>Cliente</th><th>WhatsApp</th><th>Nível (12m)</th><th class="num">Saldo pts</th>
+            <th>Cliente</th><th>WhatsApp</th><th>Classe</th><th class="num">Saldo pts</th>
             <th class="num">Total 12m</th><th>LGPD</th><th>Ações</th>
           </tr></thead>
           <tbody>${rows.length ? rows.map(({ c, m }) => `<tr>
-            <td><strong>${esc(c.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(c.origem || '—')}</div></td>
+            <td><strong>${esc(c.nome)}</strong>${c.fundadorAte ? ' <span class="badge" title="Selo Fundador">Fundador</span>' : ''}<div style="font-size:11.5px;color:var(--text-dim);">${esc(c.origem || '—')} · código ${esc(clientRefCode(c))}</div></td>
             <td>${esc(c.whatsapp)}</td>
             <td>
-              <span class="badge ${m.nivel==='Privé'?'prive':(m.nivel==='Black'?'black':'')}">${m.nivel}</span>
-              <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${m.proxNivel ? `${m.pts12m}/${m.meta} pts p/ ${m.proxNivel}` : `${m.pts12m} pts (nível máx.)`}</div>
+              <span class="badge ${nivelBadgeClass(m.nivel)}">${m.nivel}</span>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${m.proxNivel ? `${brl(m.gasto12m)} de ${brl(m.meta)} p/ ${m.proxNivel}` : `${brl(m.gasto12m)} em 12m`}${m.nivelAte ? ` · até ${fmtDateBR(m.nivelAte)}` : ''}</div>
               <div class="prog" style="max-width:120px;"><i style="width:${m.pct}%"></i></div>
             </td>
-            <td class="num"><strong>${m.saldoReal}</strong>${m.saldoPend ? `<div style="font-size:11px;color:var(--warn);">+${m.saldoPend} pend.</div>` : ''}</td>
+            <td class="num"><strong>${m.saldoReal}</strong><div style="font-size:11px;color:var(--text-dim);">${brl(m.saldoReais)}</div>${m.saldoPend ? `<div style="font-size:11px;color:var(--warn);">+${m.saldoPend} pend.</div>` : ''}${m.vencido ? `<div style="font-size:11px;color:var(--bad);">vencidos por inatividade</div>` : ''}</td>
             <td class="num">${brl(m.totalComprado12m)}</td>
             <td><span class="badge ${c.lgpd?'ok':'bad'}">${c.lgpd?'Sim':'Não'}</span></td>
             <td style="white-space:nowrap;">
@@ -2401,7 +2518,7 @@
           if (benef === null) return;
           try {
             const token = await syncClubLink(c, benef.trim() === '' ? undefined : benef.trim());
-            const url = `${siteBase()}?c=${token}`;
+            const url = `${siteBase()}?c=${token}&ref=${encodeURIComponent(clientRefCode(c))}`;
             (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link pessoal copiado! Envie ao cliente pelo WhatsApp.'), () => prompt('Copie o link:', url));
           } catch (_) {}
         }));
@@ -2410,8 +2527,9 @@
           if (!c) return;
           const m = getClientMetrics(c.id);
           const msg = buildWhatsAppMsg('aviso_pontos', {
-            cliente: c.nome.split(' ')[0], pontos_saldo: m.saldoReal, nivel: m.nivel,
-            status_nivel: m.proxNivel ? `Faltam ${m.falta} pontos para você subir ao nível ${m.proxNivel}.` : 'Você está no nível máximo Privé com atendimento concierge dedicado.'
+            cliente: c.nome.split(' ')[0], pontos_saldo: `${m.saldoReal} (${brl(m.saldoReais)} em crédito)`, nivel: m.nivel,
+            status_nivel: (m.proxNivel ? `Faltam ${brl(m.falta)} em compras para você virar ${m.proxNivel}.` : `Você está na classe ${m.nivel} e seus pontos não vencem.`)
+              + ` Indique amigos com o código ${clientRefCode(c)}: eles ganham ${brl(clubeCfg().descontoIndicadoReais || 25)} na 1ª compra e você ganha ${clubeCfg().ptsIndicacao || 1000} pontos.`
           });
           openWa(c.whatsapp, msg);
         }));
@@ -2487,6 +2605,10 @@
             </select>
           </div>
           <div class="full"><label class="switch"><input type="checkbox" id="mCliLgpd" ${c.lgpd?'checked':''} /> Autorização LGPD para contato e novidades</label></div>
+          <div><label class="fl">Código de indicação</label><input type="text" id="mCliCod" value="${esc(c.codigoIndicacao || '')}" placeholder="${esc(ex ? clientRefCode(ex) : 'Gerado pelo nome')}" /></div>
+          <div><label class="fl">Aniversário (dia/mês)</label><input type="text" id="mCliAniv" value="${esc(c.aniversario || '')}" placeholder="Ex.: 25/03" /></div>
+          <div class="full"><label class="switch"><input type="checkbox" id="mCliFund" ${c.fundadorAte?'checked':''} /> Selo Fundador (Hype garantido por 12 meses)${c.fundadorAte ? ` · até ${fmtDateBR(c.fundadorAte)}` : ''}</label></div>
+          <div class="full"><label class="switch"><input type="checkbox" id="mCliCirc" ${c.circuloAte?'checked':''} /> Círculo HS, por convite (12 meses)${c.circuloAte ? ` · até ${fmtDateBR(c.circuloAte)}` : ''}</label></div>
           <div class="full"><label class="fl">Observações</label><textarea id="mCliObs">${esc(c.obs || '')}</textarea></div>
         </div>
       `, `
@@ -2501,7 +2623,22 @@
         const nome = document.getElementById('mCliNome').value.trim();
         if (!nome) return toast('Informe o nome.', 'err');
         const id = ex ? ex.id : uid('cli');
+        const k = clubeCfg();
+        const cod = normCode(document.getElementById('mCliCod').value);
+        if (cod) {
+          const own = findRefOwner(cod);
+          if (own && !(own.tipo === 'cliente' && own.cliente.id === id)) return toast('Este código já é de outro cliente ou parceiro.', 'err');
+        }
+        const fund = document.getElementById('mCliFund').checked, circ = document.getElementById('mCliCirc').checked;
+        if (fund && !c.fundadorAte && state.clientes.filter(x => x.fundadorAte).length >= Number(k.fundadorVagas || 30)) return toast(`As ${k.fundadorVagas} vagas de Fundador já foram usadas.`, 'err');
+        if (circ && !(c.circuloAte && toDateStr(c.circuloAte) >= todayStr()) && state.clientes.filter(x => x.circuloAte && toDateStr(x.circuloAte) >= todayStr()).length >= Number(k.circuloVagas || 10)) return toast(`O Círculo HS já tem ${k.circuloVagas} pessoas.`, 'err');
+        const prev = ex ? { ...ex } : {}; delete prev.id;
         await dbSet('clientes', id, {
+          ...prev,
+          codigoIndicacao: cod,
+          aniversario: document.getElementById('mCliAniv').value.trim(),
+          fundadorAte: fund ? (c.fundadorAte || addMonths(todayStr(), 12)) : '',
+          circuloAte: circ ? ((c.circuloAte && toDateStr(c.circuloAte) >= todayStr()) ? c.circuloAte : addMonths(todayStr(), 12)) : '',
           nome, whatsapp: document.getElementById('mCliWa').value.trim(),
           origem: document.getElementById('mCliOrig').value,
           lgpd: document.getElementById('mCliLgpd').checked,
@@ -2556,15 +2693,16 @@
       const moves = state.hs_movimentos.filter(x => x.clienteId === c.id).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
       openModal(`Ficha VIP · ${c.nome}`, `
         <div class="calc-summary">
-          <div><span>Nível (12m)</span><strong>${m.nivel}</strong></div>
-          <div><span>Saldo disponível</span><strong>${m.saldoReal} pts</strong></div>
+          <div><span>Classe</span><strong>${m.nivel}${m.nivelAte ? ` até ${fmtDateBR(m.nivelAte)}` : ''}</strong></div>
+          <div><span>Saldo disponível</span><strong>${m.saldoReal} pts (${brl(m.saldoReais)})</strong></div>
           <div><span>Pendentes (+7d)</span><strong>${m.saldoPend} pts</strong></div>
-          <div><span>Total 12m</span><strong>${brl(m.totalComprado12m)}</strong></div>
+          <div><span>Meta 12m</span><strong>${brl(m.gasto12m)}${m.proxNivel ? ` de ${brl(m.meta)}` : ''}</strong></div>
         </div>
+        <div style="font-size:12.5px;color:var(--text-dim);">Código de indicação: <strong>${esc(clientRefCode(c))}</strong> · ${String(m.mult).replace('.', ',')} pt por R$ 1${m.venceEm && m.nivel === 'Select' ? ` · pontos vencem em ${fmtDateBR(m.venceEm)} sem nova compra` : ''}</div>
         <div style="font-size:13px;"><strong>Pedidos (${ords.length})</strong></div>
         ${ords.length ? ords.map(o => `<div class="att-item"><div><strong>${esc(o.codigo)} · ${esc(o.itemNome)}</strong><span>${fmtDateBR(o.data)} · ${esc(STAGE_LABEL[o.etapa])} · ${brl(o.valorBruto)}</span></div></div>`).join('') : '<div style="color:var(--text-dim);font-size:12.5px;">Sem pedidos ainda.</div>'}
         <div style="font-size:13px;"><strong>Extrato HS Club</strong></div>
-        ${moves.length ? moves.map(x => `<div class="att-item"><div><strong>${x.pontos > 0 ? '+' : ''}${x.pontos} pts · ${esc(x.descricao)}</strong><span>${fmtDateBR(x.data)} · ${x.liberado ? 'Liberado' : 'Pendente'}</span></div></div>`).join('') : '<div style="color:var(--text-dim);font-size:12.5px;">Sem movimentos.</div>'}
+        ${moves.length ? moves.map(x => `<div class="att-item"><div><strong>${ptsOf(x) > 0 ? '+' : ''}${ptsOf(x)} pts · ${esc(x.descricao)}</strong><span>${fmtDateBR(x.data)} · ${x.liberado ? 'Liberado' : 'Pendente'}</span></div></div>`).join('') : '<div style="color:var(--text-dim);font-size:12.5px;">Sem movimentos.</div>'}
       `, `
         <button class="btn btn-sm" id="cdPrintBtn">Extrato VIP (PDF)</button>
         <button class="btn btn-primary btn-sm" id="cdCloseBtn">Fechar</button>
@@ -2589,7 +2727,7 @@
 
         document.getElementById('hsTableWrap').innerHTML = `<div class="table-wrap"><table>
           <thead><tr>
-            <th>Data</th><th>Cliente</th><th>Tipo</th><th>Descrição</th><th class="num">Pontos</th><th>Liberação / Validade</th><th>Status</th><th>Ações</th>
+            <th>Data</th><th>Cliente</th><th>Tipo</th><th>Descrição</th><th class="num">Pontos</th><th>Liberação</th><th>Status</th><th>Ações</th>
           </tr></thead>
           <tbody>${rows.length ? rows.map(({ m, st, elig }) => {
             const c = state.clientes.find(x => x.id === m.clienteId);
@@ -2599,8 +2737,8 @@
               <td>${esc(c ? c.nome : '—')}</td>
               <td>${esc(m.tipo)}</td>
               <td>${esc(m.descricao || '')}</td>
-              <td class="num" style="font-weight:600;color:${m.pontos>0?'var(--ok)':'var(--bad)'};">${m.pontos > 0 ? '+' : ''}${m.pontos}</td>
-              <td style="font-size:12px;">Lib.: ${fmtDateBR(m.dataLiberacao)}<br/>Val.: ${fmtDateBR(m.validade)}</td>
+              <td class="num" style="font-weight:600;color:${m.pontos>0?'var(--ok)':'var(--bad)'};">${ptsOf(m) > 0 ? '+' : ''}${ptsOf(m)}${m.escala === 2 ? '' : `<div style="font-size:10.5px;color:var(--text-dim);font-weight:400;" title="Lançado na escala antiga (1 pt a cada R$ 10)">antigo: ${m.pontos}</div>`}</td>
+              <td style="font-size:12px;">${moveReleaseDate(m) ? fmtDateBR(moveReleaseDate(m)) : (Number(m.pontos) > 0 ? 'Após a entrega' : '—')}</td>
               <td><span class="badge ${bdg}">${elig ? 'Pronto p/ liberar' : st}</span></td>
               <td style="white-space:nowrap;">
                 ${elig ? `<button class="btn btn-xs btn-ok" data-hs-lib="${esc(m.id)}">Liberar</button>` : ''}
@@ -2613,7 +2751,7 @@
         document.querySelectorAll('[data-hs-lib]').forEach(b => b.addEventListener('click', async () => {
           const m = state.hs_movimentos.find(x => x.id === b.getAttribute('data-hs-lib'));
           if (!m) return;
-          const u = { ...m, liberado: true }; delete u.id;
+          const u = { ...m, liberado: true, dataLiberacao: m.dataLiberacao || todayStr() }; delete u.id;
           await dbSet('hs_movimentos', m.id, u);
           toast('Pontos liberados!');
           renderCurrent();
@@ -2626,26 +2764,32 @@
       } else if (state.htab === 'afiliados') {
         document.getElementById('affTableWrap').innerHTML = `<div class="table-wrap"><table>
           <thead><tr>
-            <th>Afiliado</th><th>Cupom</th><th class="num">Comissão</th><th class="num">Vendas</th>
+            <th>Parceiro</th><th>Código e link</th><th>Nível (90 dias)</th><th class="num">Vendas</th>
             <th class="num">Pendente</th><th class="num">Elegível (+7d)</th><th class="num">Pago</th><th>Ações</th>
           </tr></thead>
           <tbody>${state.afiliados.length ? state.afiliados.map(a => {
             const st = getAffiliateStats(a);
             return `<tr>
               <td><strong>${esc(a.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(a.whatsapp)} ${a.pubAlert?'· #publi ok':''}</div></td>
-              <td><span class="badge">${esc(a.cupom)}</span></td>
-              <td class="num">${a.comissaoPct}%</td>
+              <td><span class="badge">${esc(a.cupom)}</span> <button class="btn btn-xs" data-aff-link="${esc(a.id)}" title="Copia o link da vitrine com o código deste parceiro">Copiar link</button></td>
+              <td><span class="badge ${st.nivel === 'Embaixador' ? 'prive' : (st.nivel === 'Destaque' ? 'black' : '')}">${st.nivel}</span><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${st.vendas90} venda(s) · ${String(st.pct).replace('.', ',')}%</div></td>
               <td class="num">${st.qtd} · ${brl(st.vendas)}</td>
               <td class="num">${brl(st.pendente)}</td>
               <td class="num" style="color:var(--warn);font-weight:600;">${brl(st.elegivel)}</td>
               <td class="num">${brl(st.pago)}</td>
               <td style="white-space:nowrap;">
-                ${st.elegivel > 0 ? `<button class="btn btn-xs btn-ok" data-aff-pay="${esc(a.id)}">Pagar elegível</button>` : ''}
+                ${st.elegivel > 0 ? (st.elegivel >= Number(parceirosCfg().pagamentoMinimo || 0) ? `<button class="btn btn-xs btn-ok" data-aff-pay="${esc(a.id)}">Pagar elegível</button>` : `<span style="font-size:11px;color:var(--text-dim);">Mínimo ${brl(parceirosCfg().pagamentoMinimo)}</span>`) : ''}
                 <button class="btn btn-xs" data-aff-edit="${esc(a.id)}">Editar</button>
               </td>
             </tr>`;
-          }).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum afiliado cadastrado.</td></tr>`}</tbody>
+          }).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum parceiro cadastrado.</td></tr>`}</tbody>
         </table></div>`;
+
+        document.querySelectorAll('[data-aff-link]').forEach(b => b.addEventListener('click', () => {
+          const a = state.afiliados.find(x => x.id === b.getAttribute('data-aff-link')); if (!a) return;
+          const url = `${siteBase()}?ref=${encodeURIComponent(normCode(a.cupom))}`;
+          (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link do parceiro copiado!'), () => prompt('Copie o link:', url));
+        }));
 
         document.querySelectorAll('[data-aff-edit]').forEach(b => b.addEventListener('click', () => openAffModal(b.getAttribute('data-aff-edit'))));
         document.querySelectorAll('[data-aff-pay]').forEach(b => b.addEventListener('click', async () => {
@@ -2660,7 +2804,7 @@
             status: 'realizado', pedidoId: ''
           });
           for (const item of st.elegiveisList) {
-            const u = { ...item.o, comissaoPaga: true }; delete u.id;
+            const u = { ...item.o, comissaoPaga: true, comissaoPctAplicada: item.pct }; delete u.id;
             await dbSet('pedidos', item.o.id, u);
           }
           await logActivity(`Comissão paga para afiliado ${a.nome}: ${brl(st.elegivel)}.`);
@@ -2668,78 +2812,111 @@
           renderCurrent();
         }));
       } else {
-        const p = state.configPrivada;
+        const k = clubeCfg(), pk = parceirosCfg();
+        const fld = (id, label, val, step) => `<div><label class="fl">${label}</label><input type="number" ${step ? `step="${step}"` : ''} id="${id}" value="${esc(String(val ?? ''))}" /></div>`;
         document.getElementById('htab-regras').innerHTML = `
           <div class="card">
             <div class="card-head">
-              <div><div class="card-title">Parâmetros do HS Club</div><div class="card-sub">Nível baseado em pontos ganhos nos últimos 12 meses; resgate não rebaixa o cliente.</div></div>
+              <div><div class="card-title">Regras do HS Club</div><div class="card-sub">Cada R$ 1 pago vira 1 ponto. A classe sobe pelo valor gasto em 12 meses e vale por 12 meses. Resgatar não rebaixa.</div></div>
               <button class="btn btn-sm" id="printRegBtn">Imprimir regulamento (1 página PDF)</button>
             </div>
             <div class="form-grid-3">
-              <div><label class="fl">R$ por 1 ponto</label><input type="number" id="hsCfgReais" value="${p.hsReaisPorPonto || 10}" /></div>
-              <div><label class="fl">Limiar Black (pts/12m)</label><input type="number" id="hsCfgBlack" value="${p.hsLimiarBlack || 150}" /></div>
-              <div><label class="fl">Limiar Privé (pts/12m)</label><input type="number" id="hsCfgPrive" value="${p.hsLimiarPrive || 400}" /></div>
-              <div><label class="fl">Carência pós-entrega (dias)</label><input type="number" id="hsCfgCar" value="${p.hsCarenciaDias || 7}" /></div>
-              <div><label class="fl">Validade por lote (meses)</label><input type="number" id="hsCfgVal" value="${p.hsValidadeMeses || 12}" /></div>
-              <div><label class="fl">Pedido mínimo voucher (R$)</label><input type="number" id="hsCfgVmin" value="${p.hsVoucherMinimo || 500}" /></div>
-              <div><label class="fl">Bônus indicação (pts)</label><input type="number" id="hsCfgInd" value="${p.hsPtsIndicacao || 50}" /></div>
-              <div><label class="fl">Bônus Stories (pts, 1x/pedido)</label><input type="number" id="hsCfgSto" value="${p.hsPtsStories || 15}" /></div>
-              <div><label class="fl">Multiplicador encomenda</label><input type="number" step="0.1" id="hsCfgMult" value="${p.hsMultEncomenda || 1}" /></div>
+              ${fld('kMetaHype', 'Meta Hype (R$ em 12 meses)', k.metaHype)}
+              ${fld('kMetaIcon', 'Meta Icon (R$ em 12 meses)', k.metaIcon)}
+              ${fld('kValorMil', 'Valor de 1.000 pontos (R$)', k.valorMilPontos)}
+              ${fld('kMultHype', 'Pontos por R$ 1 no Hype', k.multHype, '0.05')}
+              ${fld('kMultIcon', 'Pontos por R$ 1 no Icon e Círculo', k.multIcon, '0.05')}
+              ${fld('kResgMax', 'Resgate máximo (% do pedido)', k.resgateMaxPct)}
+              ${fld('kBV', 'Boas-vindas (pts)', k.ptsBoasVindas)}
+              ${fld('kInd', 'Indicação convertida (pts)', k.ptsIndicacao)}
+              ${fld('kIndMeta', 'Indicação soma na meta (R$)', k.metaIndicacaoReais)}
+              ${fld('kIndLim', 'Indicações premiadas por ano', k.limiteIndicacoesAno)}
+              ${fld('kDescInd', 'Desconto 1ª compra com código (R$)', k.descontoIndicadoReais)}
+              ${fld('kSto', 'Stories (pts, 1 por pedido)', k.ptsStories)}
+              ${fld('kAval', 'Avaliação com foto (pts, 1 por pedido)', k.ptsAvaliacao)}
+              ${fld('kCar', 'Liberação após a entrega (dias)', k.carenciaDias)}
+              ${fld('kInat', 'Select: pontos vencem após (meses sem compra)', k.inatividadeMeses)}
+              ${fld('kFund', 'Vagas de Fundador', k.fundadorVagas)}
+              ${fld('kCirc', 'Vagas no Círculo HS', k.circuloVagas)}
             </div>
-            <div style="margin-top:16px;font-weight:600;font-size:13.5px;margin-bottom:8px;">Tabela de resgates</div>
-            <div id="rewardsList">${(p.recompensas || []).map((r, i) => `
-              <div class="att-item" style="margin-bottom:6px;">
-                <div><strong>${esc(r.nome)}</strong><span>${esc(r.detalhe)}</span></div>
-                <span class="badge ok">${r.pontos} pts</span>
-              </div>
-            `).join('')}</div>
-            <div style="margin-top:14px;"><button class="btn btn-primary btn-sm" id="saveHsCfgBtn">Salvar regras do clube</button></div>
+            <div style="margin-top:16px;font-weight:600;font-size:13.5px;margin-bottom:8px;">Tabela de resgates (pontos = crédito em R$)</div>
+            <div class="form-grid-3">
+              ${(k.recompensas || []).map((r, i) => `${fld('kRp' + i, `Faixa ${i + 1}: pontos`, r.pontos)}${fld('kRv' + i, `Faixa ${i + 1}: crédito (R$)`, r.valor)}<div></div>`).join('')}
+            </div>
+            <div style="margin-top:16px;font-weight:600;font-size:13.5px;margin-bottom:8px;">Parceiros HS (afiliados)</div>
+            <div class="form-grid-3">
+              ${fld('pPct1', 'Comissão Parceiro (%)', pk.pctParceiro, '0.5')}
+              ${fld('pPct2', 'Comissão Destaque (%)', pk.pctDestaque, '0.5')}
+              ${fld('pPct3', 'Comissão Embaixador (%)', pk.pctEmbaixador, '0.5')}
+              ${fld('pV2', 'Vendas para Destaque', pk.vendasDestaque)}
+              ${fld('pV3', 'Vendas para Embaixador', pk.vendasEmbaixador)}
+              ${fld('pJan', 'Janela de vendas (dias)', pk.janelaDias)}
+              ${fld('pLink', 'Link guarda o código por (dias)', pk.linkDias)}
+              ${fld('pMin', 'Pagamento mínimo (R$)', pk.pagamentoMinimo)}
+            </div>
+            <div style="margin-top:14px;"><button class="btn btn-primary btn-sm" id="saveHsCfgBtn">Salvar regras</button></div>
           </div>
         `;
         document.getElementById('saveHsCfgBtn').addEventListener('click', async () => {
-          state.configPrivada.hsReaisPorPonto = Number(document.getElementById('hsCfgReais').value || 10);
-          state.configPrivada.hsLimiarBlack = Number(document.getElementById('hsCfgBlack').value || 150);
-          state.configPrivada.hsLimiarPrive = Number(document.getElementById('hsCfgPrive').value || 400);
-          state.configPrivada.hsCarenciaDias = Number(document.getElementById('hsCfgCar').value || 7);
-          state.configPrivada.hsValidadeMeses = Number(document.getElementById('hsCfgVal').value || 12);
-          state.configPrivada.hsVoucherMinimo = Number(document.getElementById('hsCfgVmin').value || 500);
-          state.configPrivada.hsPtsIndicacao = Number(document.getElementById('hsCfgInd').value || 50);
-          state.configPrivada.hsPtsStories = Number(document.getElementById('hsCfgSto').value || 15);
-          state.configPrivada.hsMultEncomenda = Number(document.getElementById('hsCfgMult').value || 1);
+          const n = (id) => Number(document.getElementById(id).value || 0);
+          state.configPrivada.clube = {
+            ...k,
+            metaHype: n('kMetaHype'), metaIcon: n('kMetaIcon'), valorMilPontos: n('kValorMil'),
+            multHype: n('kMultHype') || 1, multIcon: n('kMultIcon') || 1, resgateMaxPct: n('kResgMax'),
+            ptsBoasVindas: n('kBV'), ptsIndicacao: n('kInd'), metaIndicacaoReais: n('kIndMeta'), limiteIndicacoesAno: n('kIndLim'),
+            descontoIndicadoReais: n('kDescInd'), ptsStories: n('kSto'), ptsAvaliacao: n('kAval'), carenciaDias: n('kCar'),
+            inatividadeMeses: n('kInat') || 12, fundadorVagas: n('kFund'), circuloVagas: n('kCirc'),
+            recompensas: (k.recompensas || []).map((r, i) => ({ ...r, pontos: n('kRp' + i), valor: n('kRv' + i) }))
+          };
+          state.configPrivada.parceiros = {
+            ...pk,
+            pctParceiro: n('pPct1'), pctDestaque: n('pPct2'), pctEmbaixador: n('pPct3'),
+            vendasDestaque: n('pV2') || 1, vendasEmbaixador: n('pV3') || 1, janelaDias: n('pJan') || 90, linkDias: n('pLink') || 30, pagamentoMinimo: n('pMin')
+          };
+          if (state.configPrivada.clube.metaIcon <= state.configPrivada.clube.metaHype) return toast('A meta do Icon precisa ser maior que a do Hype.', 'err');
           await dbSet('config_privada', 'loja', state.configPrivada);
-          toast('Regras do HS Club atualizadas!');
+          // O link da vitrine precisa saber por quantos dias guardar o código
+          try { if (Number(state.configPublica.refDias) !== state.configPrivada.parceiros.linkDias) { state.configPublica.refDias = state.configPrivada.parceiros.linkDias; await dbSet('config_publica', 'loja', state.configPublica); } } catch (_) {}
+          toast('Regras do HS Club e dos Parceiros atualizadas!');
+          renderCurrent();
         });
         document.getElementById('printRegBtn').addEventListener('click', printClubRules);
       }
     }
 
     function openHsMoveModal() {
-      const cliOpts = state.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (saldo ${getClientMetrics(c.id).saldoReal} pts)</option>`).join('');
-      const ordOpts = `<option value="">— Nenhum pedido vinculado —</option>` + state.pedidos.map(o => `<option value="${esc(o.id)}">${esc(o.codigo)} · ${esc(o.itemNome)}</option>`).join('');
+      const k = clubeCfg();
+      const cliOpts = state.clientes.map(c => { const m = getClientMetrics(c.id); return `<option value="${esc(c.id)}">${esc(c.nome)} (${m.nivel} · saldo ${m.saldoReal} pts)</option>`; }).join('');
+      const ordOpts = `<option value="">— Nenhum pedido vinculado —</option>` + state.pedidos.map(o => `<option value="${esc(o.id)}">${esc(o.codigo)} · ${esc(o.itemNome)} · ${brl(o.valorBruto)}</option>`).join('');
+      const rec = (k.recompensas || []).map(r => `${r.pontos} pts = ${brl(r.valor)}`).join(' · ');
       openModal('Novo movimento HS Club', `
         <div class="form-grid">
           <div class="full"><label class="fl">Cliente</label><select id="mHsCli">${cliOpts}</select></div>
           <div><label class="fl">Tipo</label>
             <select id="mHsTipo">
               <option value="compra">Compra (+)</option>
-              <option value="indicacao">Indicação convertida (+${state.configPrivada.hsPtsIndicacao || 50})</option>
-              <option value="stories">Stories @hypeselect.br (+${state.configPrivada.hsPtsStories || 15})</option>
+              <option value="indicacao">Indicação convertida (+${k.ptsIndicacao})</option>
+              <option value="stories">Stories @hypeselect.br (+${k.ptsStories})</option>
+              <option value="avaliacao">Avaliação com foto (+${k.ptsAvaliacao})</option>
+              <option value="boas_vindas">Boas-vindas (+${k.ptsBoasVindas})</option>
               <option value="ajuste">Ajuste / bônus (+)</option>
               <option value="resgate">Resgate (−)</option>
             </select>
           </div>
-          <div><label class="fl">Pontos (positivo)</label><input type="number" id="mHsPts" min="1" value="15" /></div>
+          <div><label class="fl">Pontos (positivo)</label><input type="number" id="mHsPts" min="1" value="${k.ptsStories}" /></div>
+          <div class="full" id="mHsResgInfo" style="display:none;font-size:12px;color:var(--text-dim);">Tabela: ${esc(rec)}. Um resgate por pedido, até ${k.resgateMaxPct}% do valor do pedido.</div>
           <div class="full"><label class="fl">Pedido relacionado (para trava antifraude)</label><select id="mHsOrd">${ordOpts}</select></div>
-          <div class="full"><label class="fl">Descrição</label><input type="text" id="mHsDesc" placeholder="Ex.: Resgate frete expresso local" /></div>
+          <div class="full"><label class="fl">Descrição</label><input type="text" id="mHsDesc" placeholder="Ex.: Resgate de R$ 25 no pedido HS-120" /></div>
           <div class="full"><label class="switch"><input type="checkbox" id="mHsLib" /> Já liberar imediatamente (para resgates ou ajustes)</label></div>
         </div>
       `, `<button class="btn btn-sm" id="mHsCan">Cancelar</button><button class="btn btn-primary btn-sm" id="mHsSave">Registrar</button>`, true);
 
+      const PTS = { indicacao: k.ptsIndicacao, stories: k.ptsStories, avaliacao: k.ptsAvaliacao, boas_vindas: k.ptsBoasVindas };
       document.getElementById('mHsTipo').addEventListener('change', () => {
         const t = document.getElementById('mHsTipo').value;
-        if (t === 'indicacao') document.getElementById('mHsPts').value = state.configPrivada.hsPtsIndicacao || 50;
-        if (t === 'stories') document.getElementById('mHsPts').value = state.configPrivada.hsPtsStories || 15;
-        if (t === 'resgate') document.getElementById('mHsLib').checked = true;
+        if (PTS[t] != null) document.getElementById('mHsPts').value = PTS[t];
+        if (t === 'resgate') { document.getElementById('mHsLib').checked = true; document.getElementById('mHsPts').value = (k.recompensas && k.recompensas[0] && k.recompensas[0].pontos) || 1000; }
+        document.getElementById('mHsResgInfo').style.display = t === 'resgate' ? '' : 'none';
       });
       document.getElementById('mHsCan').addEventListener('click', closeModal);
       document.getElementById('mHsSave').addEventListener('click', async () => {
@@ -2748,30 +2925,39 @@
         const rawPts = Math.abs(Number(document.getElementById('mHsPts').value || 0));
         const pedidoId = document.getElementById('mHsOrd').value;
         if (!clienteId || rawPts <= 0) return toast('Preencha cliente e pontos.', 'err');
+        let desc = document.getElementById('mHsDesc').value.trim();
 
-        // Validações reais do clube
+        // Validações do clube
         if (tipo === 'resgate') {
           const saldo = getClientMetrics(clienteId).saldoReal;
           if (rawPts > saldo) return toast(`Saldo insuficiente (${saldo} pts disponíveis).`, 'err');
+          const faixa = (k.recompensas || []).find(r => Number(r.pontos) === rawPts);
+          const valor = faixa ? Number(faixa.valor) : ptsEmReais(rawPts);
+          if (pedidoId) {
+            const o = state.pedidos.find(x => x.id === pedidoId);
+            if (state.hs_movimentos.some(m => m.tipo === 'resgate' && m.pedidoId === pedidoId)) return toast('Este pedido já tem um resgate (limite de 1 por pedido).', 'err');
+            if (o && valor > Number(o.valorBruto || 0) * Number(k.resgateMaxPct || 15) / 100) return toast(`O crédito de ${brl(valor)} passa de ${k.resgateMaxPct}% do pedido (${brl(o.valorBruto)}).`, 'err');
+          }
+          if (!desc) desc = `Resgate de ${brl(valor)}`;
         }
-        if (tipo === 'stories' && pedidoId) {
-          const dup = state.hs_movimentos.some(m => m.tipo === 'stories' && m.pedidoId === pedidoId);
-          if (dup) return toast('Este pedido já recebeu o bônus de Stories (limite de 1 por pedido).', 'err');
+        if ((tipo === 'stories' || tipo === 'avaliacao') && pedidoId) {
+          const dup = state.hs_movimentos.some(m => m.tipo === tipo && m.pedidoId === pedidoId);
+          if (dup) return toast('Este pedido já recebeu esse bônus (limite de 1 por pedido).', 'err');
         }
         if (tipo === 'indicacao' && pedidoId) {
           const o = state.pedidos.find(x => x.id === pedidoId);
-          if (o && o.afiliadoId) return toast('Venda vinculada a afiliado não acumula pontos de indicação.', 'err');
+          if (o && o.afiliadoId) return toast('Venda com Parceiro HS não gera pontos de indicação.', 'err');
+          if (state.hs_movimentos.some(m => m.tipo === 'indicacao' && m.pedidoId === pedidoId)) return toast('Esta indicação já foi creditada.', 'err');
         }
 
         const libNow = tipo === 'resgate' || document.getElementById('mHsLib').checked;
         const dt = todayStr();
         await dbSet('hs_movimentos', uid('hs'), {
-          data: dt, clienteId, pedidoId, tipo,
+          data: dt, clienteId, pedidoId, tipo, escala: 2,
           pontos: tipo === 'resgate' ? -rawPts : rawPts,
-          dataLiberacao: libNow ? dt : addDays(dt, state.configPrivada.hsCarenciaDias || 7),
-          validade: addMonths(dt, state.configPrivada.hsValidadeMeses || 12),
+          dataLiberacao: libNow ? dt : addDays(dt, Number(k.carenciaDias || 7)),
           liberado: libNow,
-          descricao: document.getElementById('mHsDesc').value.trim() || tipo
+          descricao: desc || tipo
         });
         toast('Movimento registrado!');
         closeModal();
@@ -2781,13 +2967,14 @@
 
     function openAffModal(affId) {
       const ex = affId ? state.afiliados.find(a => a.id === affId) : null;
-      const a = ex || { nome: '', whatsapp: '', cupom: '', comissaoPct: state.configPrivada.comissaoAfiliadoPadrao || 6, pubAlert: true, obs: '' };
-      openModal(ex ? `Editar afiliado ${a.nome}` : 'Novo afiliado', `
+      const a = ex || { nome: '', whatsapp: '', cupom: '', comissaoPct: 0, pubAlert: true, obs: '' };
+      const pk = parceirosCfg();
+      openModal(ex ? `Editar parceiro ${a.nome}` : 'Novo Parceiro HS', `
         <div class="form-grid">
           <div class="full"><label class="fl">Nome</label><input type="text" id="mAfNome" value="${esc(a.nome)}" /></div>
           <div><label class="fl">WhatsApp</label><input type="tel" id="mAfWa" value="${esc(a.whatsapp)}" /></div>
-          <div><label class="fl">Cupom / código</label><input type="text" id="mAfCup" value="${esc(a.cupom)}" placeholder="EX.: MARINA" /></div>
-          <div><label class="fl">Comissão (%)</label><input type="number" step="0.5" id="mAfPct" value="${a.comissaoPct}" /></div>
+          <div><label class="fl">Código (vai no link)</label><input type="text" id="mAfCup" value="${esc(a.cupom)}" placeholder="EX.: MARINA" /></div>
+          <div><label class="fl">Comissão fixa (%) opcional</label><input type="number" step="0.5" id="mAfPct" value="${a.comissaoPct || 0}" /><div style="font-size:11px;color:var(--text-dim);margin-top:4px;">0 = segue o nível: ${pk.pctParceiro}% / ${pk.pctDestaque}% / ${pk.pctEmbaixador}%. Se maior, prevalece.</div></div>
           <div style="display:flex;align-items:flex-end;"><label class="switch"><input type="checkbox" id="mAfPub" ${a.pubAlert?'checked':''} /> Sinaliza #publi</label></div>
           <div class="full"><label class="fl">Observações</label><textarea id="mAfObs">${esc(a.obs || '')}</textarea></div>
         </div>
@@ -2799,14 +2986,19 @@
       document.getElementById('mAfSave').addEventListener('click', async () => {
         const nome = document.getElementById('mAfNome').value.trim();
         if (!nome) return toast('Informe o nome.', 'err');
+        const cup = normCode(document.getElementById('mAfCup').value);
+        if (!cup) return toast('Informe o código do parceiro.', 'err');
+        const own = findRefOwner(cup);
+        if (own && !(own.tipo === 'parceiro' && ex && own.afiliado.id === ex.id)) return toast('Este código já é de outro parceiro ou cliente.', 'err');
         await dbSet('afiliados', ex ? ex.id : uid('aff'), {
+          ...(ex ? (({ id, ...r }) => r)(ex) : {}),
           nome, whatsapp: document.getElementById('mAfWa').value.trim(),
-          cupom: document.getElementById('mAfCup').value.trim(),
-          comissaoPct: Number(document.getElementById('mAfPct').value || 6),
+          cupom: cup,
+          comissaoPct: Number(document.getElementById('mAfPct').value || 0),
           pubAlert: document.getElementById('mAfPub').checked,
           obs: document.getElementById('mAfObs').value.trim()
         });
-        toast('Afiliado salvo!');
+        toast('Parceiro salvo!');
         closeModal();
         renderCurrent();
       });
@@ -3589,16 +3781,16 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
     // ===== Vitrine avançada: categorias, popups por público, depoimentos, origem dos cliques, link pessoal do cliente =====
     function randToken() { const b = new Uint8Array(15); crypto.getRandomValues(b); return Array.from(b, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); }
     const POP_PUBLICOS = [['todos', 'Todos os visitantes'], ['sem_lista', 'Quem ainda não entrou na lista'], ['novo', 'Primeira visita'], ['retorno', 'Já visitou antes'],
-      ['lista', 'Entrou na lista de novidades'], ['cliente', 'Cliente com link pessoal'], ['select', 'Cliente nível Select'], ['black', 'Cliente nível Black'],
-      ['prive', 'Cliente nível Privé'], ['com_pontos', 'Cliente com pontos'], ['com_beneficio', 'Cliente com benefício ativo']];
+      ['lista', 'Entrou na lista de novidades'], ['cliente', 'Cliente com link pessoal'], ['select', 'Cliente Select'], ['hype', 'Cliente Hype'],
+      ['icon', 'Cliente Icon'], ['circulo', 'Cliente Círculo HS'], ['com_pontos', 'Cliente com pontos'], ['com_beneficio', 'Cliente com benefício ativo']];
     const ORIGENS = [['bio', 'Link da bio do Instagram'], ['story', 'Stories'], ['status', 'Status do WhatsApp'], ['transmissao', 'Lista de transmissão'], ['canal', 'Canal do WhatsApp'], ['indicacao', 'Indicação de clientes'], ['anuncio', 'Anúncios pagos (Meta)']];
 
     async function syncClubLink(c, benefOverride) {
       const m = getClientMetrics(c.id);
       const token = c.tokenVitrine || randToken();
       const benef = benefOverride !== undefined ? benefOverride : (c.beneficioVitrine !== undefined ? c.beneficioVitrine
-        : (m.nivel === 'Privé' ? 'Seu atendimento concierge está disponível.' : m.nivel === 'Black' ? 'Você tem acesso antecipado de 24h aos novos lotes.' : ''));
-      await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, beneficio: benef, atualizadoEm: new Date().toISOString() });
+        : (m.nivel === 'Círculo HS' ? 'Você vê cada lote novo antes de ele ser anunciado.' : m.nivel === 'Icon' ? 'Você vê e reserva os lotes novos 48h antes de todo mundo.' : m.nivel === 'Hype' ? 'Você vê os lotes novos 24h antes de todo mundo.' : ''));
+      await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, credito: m.saldoReais, codigo: clientRefCode(c), beneficio: benef, atualizadoEm: new Date().toISOString() });
       if (c.tokenVitrine !== token || (benefOverride !== undefined && c.beneficioVitrine !== benefOverride)) {
         const upd = { ...c, tokenVitrine: token }; if (benefOverride !== undefined) upd.beneficioVitrine = benefOverride; delete upd.id;
         await dbSet('clientes', c.id, upd);
@@ -4268,31 +4460,37 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
             <div class="p-brand"><h1>HS Club</h1></div>
             <div style="text-align:right;font-size:12px;">Extrato VIP · ${fmtDateBR(todayStr())}<br/><strong>${esc(c.nome)}</strong></div>
           </div>
-          <div class="p-row"><span>Nível atual (últimos 12 meses)</span><strong>${esc(m.nivel)} (${m.pts12m} pts)</strong></div>
-          <div class="p-row"><span>Saldo disponível para resgate</span><strong>${m.saldoReal} pts</strong></div>
+          <div class="p-row"><span>Classe atual</span><strong>${esc(m.nivel)}${m.nivelAte ? ` até ${fmtDateBR(m.nivelAte)}` : ''}</strong></div>
+          <div class="p-row"><span>Compras em 12 meses</span><strong>${brl(m.gasto12m)}${m.proxNivel ? ` (faltam ${brl(m.falta)} para ${esc(m.proxNivel)})` : ''}</strong></div>
+          <div class="p-row"><span>Saldo disponível para resgate</span><strong>${m.saldoReal} pts (${brl(m.saldoReais)})</strong></div>
+          <div class="p-row"><span>Seu código de indicação</span><strong>${esc(clientRefCode(c))}</strong></div>
           <div class="p-row"><span>Pontos em carência (+7 dias pós-entrega)</span><strong>${m.saldoPend} pts</strong></div>
           <h3 style="font-size:13.5px;margin:14px 0 8px;">Movimentações</h3>
-          ${moves.slice(0, 20).map(x => `<div class="p-row"><span>${fmtDateBR(x.data)} · ${esc(x.descricao)}</span><strong>${x.pontos>0?'+':''}${x.pontos} pts</strong></div>`).join('')}
+          ${moves.slice(0, 20).map(x => `<div class="p-row"><span>${fmtDateBR(x.data)} · ${esc(x.descricao)}</span><strong>${ptsOf(x)>0?'+':''}${ptsOf(x)} pts</strong></div>`).join('')}
         </div>
       `);
     }
 
     function printClubRules() {
-      const p = state.configPrivada;
+      const k = clubeCfg(), pk = parceirosCfg();
+      const arroba = esc(state.configPublica.arroba || '@hypeselect.br');
+      const mult = (v) => String(v).replace('.', ',');
       triggerPrint(`
         <div class="p-box">
           <div class="p-head">
-            <div class="p-brand"><h1>HS Club — Regulamento</h1></div>
+            <div class="p-brand"><h1>HS Club · Regulamento</h1></div>
             <div style="font-size:12px;">${esc(state.configPublica.nomeLoja || 'Hype Select')}</div>
           </div>
-          <p class="p-note" style="margin-top:0;font-size:13px;color:#111;">
-            <strong>1. Acúmulo:</strong> 1 ponto a cada R$ ${p.hsReaisPorPonto || 10} em pedidos com pagamento integral confirmado e entregues.<br/><br/>
-            <strong>2. Liberação e validade:</strong> os pontos ficam disponíveis ${p.hsCarenciaDias || 7} dias após a entrega confirmada. Cada crédito tem validade individual de ${p.hsValidadeMeses || 12} meses.<br/><br/>
-            <strong>3. Níveis:</strong> Select (0 a ${(p.hsLimiarBlack||150)-1} pts em 12m), Black (${p.hsLimiarBlack||150} a ${(p.hsLimiarPrive||400)-1} pts em 12m) e Privé (${p.hsLimiarPrive||400}+ pts em 12m). Resgatar pontos não rebaixa o nível.<br/><br/>
-            <strong>4. Ações bônus:</strong> Indicação convertida (+${p.hsPtsIndicacao||50} pts, não cumulativo com comissão de afiliado) e Stories marcando ${esc(state.configPublica.arroba||'@hypeselect.br')} (+${p.hsPtsStories||15} pts, limite 1 por pedido).<br/><br/>
-            <strong>5. Resgates disponíveis:</strong>
+          <p class="p-note" style="margin-top:0;font-size:12.5px;color:#111;line-height:1.5;">
+            <strong>1. Pontos:</strong> cada R$ 1 pago vira 1 ponto no Select, ${mult(k.multHype)} no Hype e ${mult(k.multIcon)} no Icon e no Círculo HS. Vale para pedidos com pagamento integral confirmado. A classe nova vale a partir da compra seguinte.<br/>
+            <strong>2. Liberação:</strong> os pontos aparecem como pendentes no pagamento e ficam disponíveis ${k.carenciaDias} dias após a entrega. Pedido cancelado ou devolvido perde os pontos.<br/>
+            <strong>3. Classes:</strong> Select (cadastro, com ${k.ptsBoasVindas} pontos de boas-vindas na 1ª compra), Hype (${brl(k.metaHype)} em compras em 12 meses) e Icon (${brl(k.metaIcon)} em 12 meses). A classe vale até 12 meses após ser conquistada. Círculo HS: por convite, até ${k.circuloVagas} pessoas. Resgatar pontos não rebaixa a classe.<br/>
+            <strong>4. Validade:</strong> no Select, os pontos vencem após ${k.inatividadeMeses} meses sem compra nem resgate; qualquer compra renova o saldo. No Hype, Icon e Círculo HS, os pontos não vencem enquanto a classe durar.<br/>
+            <strong>5. Resgate:</strong> ${(k.recompensas || []).map(r => `${r.pontos} pontos = ${brl(r.valor)}`).join('; ')}. Um resgate por pedido, até ${k.resgateMaxPct}% do valor da peça, cumulativo com o desconto do Pix. O crédito não vira dinheiro nem é transferível.<br/>
+            <strong>6. Indicação:</strong> quem compra pela 1ª vez com o código de um cliente ganha ${brl(k.descontoIndicadoReais)} de desconto; quem indicou ganha ${k.ptsIndicacao} pontos quando a compra é entregue e ${brl(k.metaIndicacaoReais)} na meta de classe. Até ${k.limiteIndicacoesAno} indicações premiadas por ano. Não vale indicar a si mesmo, o mesmo endereço ou CPF.<br/>
+            <strong>7. Bônus:</strong> Stories marcando ${arroba} com a peça (+${k.ptsStories}) e avaliação com foto (+${k.ptsAvaliacao}), cada um 1 vez por pedido.<br/>
+            <strong>8. Parceiros HS:</strong> criadores de conteúdo têm programa próprio, com comissão em dinheiro de ${pk.pctParceiro}% a ${pk.pctEmbaixador}% e #publi obrigatório. Uma venda tem um só benefício: código de parceiro ou de cliente.
           </p>
-          ${(p.recompensas || []).map(r => `<div class="p-row"><span><strong>${esc(r.nome)}</strong> — ${esc(r.detalhe)}</span><strong>${r.pontos} pts</strong></div>`).join('')}
         </div>
       `);
     }
