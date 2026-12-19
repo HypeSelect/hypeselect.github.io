@@ -3556,7 +3556,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
     const POP_PUBLICOS = [['todos', 'Todos os visitantes'], ['sem_lista', 'Quem ainda não entrou na lista'], ['novo', 'Primeira visita'], ['retorno', 'Já visitou antes'],
       ['lista', 'Entrou na lista de novidades'], ['cliente', 'Cliente com link pessoal'], ['select', 'Cliente nível Select'], ['black', 'Cliente nível Black'],
       ['prive', 'Cliente nível Privé'], ['com_pontos', 'Cliente com pontos'], ['com_beneficio', 'Cliente com benefício ativo']];
-    const ORIGENS = [['bio', 'Link da bio do Instagram'], ['story', 'Stories'], ['status', 'Status do WhatsApp'], ['transmissao', 'Lista de transmissão'], ['canal', 'Canal do WhatsApp'], ['indicacao', 'Indicação de clientes']];
+    const ORIGENS = [['bio', 'Link da bio do Instagram'], ['story', 'Stories'], ['status', 'Status do WhatsApp'], ['transmissao', 'Lista de transmissão'], ['canal', 'Canal do WhatsApp'], ['indicacao', 'Indicação de clientes'], ['anuncio', 'Anúncios pagos (Meta)']];
 
     async function syncClubLink(c, benefOverride) {
       const m = getClientMetrics(c.id);
@@ -3963,6 +3963,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
               <div class="full"><label class="fl">Subtítulo da vitrine</label><input type="text" id="cfgSub" value="${esc(pub.subtitulo || '')}" /></div>
               <div class="full"><label class="fl">Frase de procedência (topo da vitrine e perguntas frequentes)</label><input type="text" id="cfgProv" value="${esc(pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.')}" /></div>
               <div class="full"><label class="fl">Frase de cidade e envios (topo da vitrine)</label><input type="text" id="cfgLocal" value="${esc(pub.avisoLocal || 'Belém / Ananindeua e envios')}" /></div>
+              <div class="full"><label class="fl">Pixel da Meta (só o número do ID; deixe vazio para desligar)</label><input type="text" id="cfgPixel" inputmode="numeric" value="${esc(pub.pixelMeta || '')}" placeholder="Ex.: 1234567890123456" /></div>
             </div>
             <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="savePubBtn">Salvar dados públicos</button></div>
           </div>
@@ -4052,7 +4053,8 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           descontoEspeciePct: Number(document.getElementById('cfgDiscEsp').value || 0),
           subtitulo: document.getElementById('cfgSub').value.trim(),
           avisoProcedencia: document.getElementById('cfgProv').value.trim(),
-          avisoLocal: document.getElementById('cfgLocal').value.trim()
+          avisoLocal: document.getElementById('cfgLocal').value.trim(),
+          pixelMeta: document.getElementById('cfgPixel').value.replace(/\D/g, '').slice(0, 20)
         };
         state.configPublica = pubData;
         await dbSet('config_publica', 'loja', pubData);

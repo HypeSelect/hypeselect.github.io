@@ -1066,6 +1066,7 @@
               <input type="checkbox" id="leadLgpd" required />
               <span data-txt="leadLgpd">Autorizo a Hype Select a entrar em contato e enviar novidades pelo WhatsApp conforme a LGPD. Posso solicitar a saída a qualquer momento.</span>
             </label>
+            <a href="privacidade.html" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--text-dim);">Ler a política de privacidade</a>
           </div>
         </div>
         <div style="margin-top: 14px;">
@@ -1103,6 +1104,7 @@
       <div class="fb" id="footerBrand">Hype Select</div>
       <div><a id="footerWa" href="#" target="_blank" rel="noopener">(91) 99270-7378</a></div>
       <div><a id="footerIg" href="https://instagram.com/hypeselect.br" target="_blank" rel="noopener">Instagram @hypeselect.br</a></div>
+      <div><a href="privacidade.html" style="color:var(--text-dim);font-size:12px;">Política de privacidade</a></div>
     </footer>
   </div>
 
@@ -1239,7 +1241,21 @@
         });
       }
 
+      // Pixel da Meta: só carrega se o ID estiver preenchido no painel
+      let pixelOn = false;
+      function initPixel() {
+        const id = String(storeConfig.pixelMeta || '');
+        if (pixelOn || !/^\d{10,20}$/.test(id)) return;
+        pixelOn = true;
+        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+          if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v;
+          s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', id); window.fbq('track', 'PageView');
+      }
+      function track(ev, params) { try { if (pixelOn && window.fbq) window.fbq('track', ev, params || {}); } catch (_) {} }
+
       function applyConfig() {
+        initPixel();
         document.title = `${storeConfig.nomeLoja || 'Hype Select'} | Curadoria`;
         document.getElementById('storeName').textContent = storeConfig.nomeLoja || 'Hype Select';
         document.getElementById('storeHandle').textContent = storeConfig.arroba || '@hypeselect.br';
@@ -1566,6 +1582,7 @@
 
       function triggerOrder(p, size, payMethod) {
         registerClick(p.id);
+        track('Contact', { content_name: p.nome, content_ids: [p.id], value: calcProductPrices(p).pix, currency: 'BRL' });
         const pr = calcProductPrices(p);
         const disp = p.disponibilidade === 'Pronta entrega'
           ? 'Pronta entrega'
@@ -1613,6 +1630,7 @@
         if (!p) return;
         currentModalProduct = p;
         selectedPay = 'Pix';
+        track('ViewContent', { content_name: p.nome, content_ids: [p.id], content_category: p.categoria, value: calcProductPrices(p).pix, currency: 'BRL' });
 
         document.getElementById('modalImgWrap').innerHTML = renderGallery(p);
         wireGallery();
@@ -1790,6 +1808,7 @@
           document.getElementById('leadForm').reset();
           fbEl.className = 'form-feedback ok';
           try { localStorage.setItem('hs_lead_done', '1'); } catch (_) {}
+          track('Lead', { content_category: interesse });
           fbEl.textContent = 'Cadastro confirmado! Você receberá as próximas seleções antecipadamente pelo WhatsApp.';
         } catch (err) {
           console.error(err);
