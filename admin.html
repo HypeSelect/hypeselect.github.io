@@ -1122,7 +1122,7 @@
 
     let fb = null; // { auth, db, authMod, fsMod, unsubs: [] }
 
-    // Seed inicial realista para modo demo (100% loja, peças originais/autorais, sem venda a prazo)
+    // Seed inicial realista para modo demo (100% loja, sem venda a prazo)
     function buildDemoSeed() {
       const today = todayStr();
       const thisMonth = today.slice(0, 7);
@@ -2914,7 +2914,7 @@
       openModal('Importar produtos em lote', `
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">
-            <b>1.</b> Escolha a pasta principal: dentro dela, <b>uma subpasta por produto/cor</b> com as fotos (ex.: <i>Sandália Hermes - Preto</i>; o que vem antes de " - " vira o Grupo e depois vira a Cor).<br>
+            <b>1.</b> Escolha a pasta principal: dentro dela, <b>uma subpasta por produto/cor</b> com as fotos (ex.: <i>Sandália de luxo - Preto</i>; o que vem antes de " - " vira o Grupo e depois vira a Cor).<br>
             <b>2.</b> Baixe as folhas e o pedido para a IA, cole a resposta aqui.<br>
             <b>3.</b> Confira, ponha preços e publique. Fotos: até 8 por produto, formato JPG/PNG/WEBP (HEIC do iPhone: converta antes).
           </div>
@@ -3223,7 +3223,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
         <div class="form-grid">
           <div><label class="fl">Nome da peça</label><input type="text" id="mPrNome" value="${esc(p.nome)}" /></div>
           <div><label class="fl">SKU / código</label><input type="text" id="mPrSku" value="${esc(p.sku)}" /></div>
-          <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália Hermes" /></div>
+          <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália de luxo" /></div>
           <div><label class="fl">Marca</label><input type="text" id="mPrMarca" list="mPrMarcas" value="${esc(p.marca || '')}" placeholder="Ex.: Nike" /><datalist id="mPrMarcas">${[...new Set(state.produtos.map(x => x.marca).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
           <div><label class="fl">Subcategoria</label><select id="mPrSub"><option value="">—</option>${subNames(p.categoria, p.subcategoria).map(s => `<option ${p.subcategoria===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
           <div><label class="fl">Categoria</label>
@@ -3966,7 +3966,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
 
       const TX = window.HS_TEXTOS || []; const txSaved = (pub.textos || {});
       const TXLINK = { comoSub: 'pagamentoResumo', faqA2: 'prazoPadrao', faqA3: 'regrasTroca' };
-      const txDefault = (k, d) => k === 'faqA4' ? 'Sim. ' + (pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.') : d;
+      const txDefault = (k, d) => d;
       const txValue = (t) => TXLINK[t[0]] ? (pub[TXLINK[t[0]]] || t[3]) : (txSaved[t[0]] !== undefined && txSaved[t[0]] !== '' ? txSaved[t[0]] : txDefault(t[0], t[3]));
       const txGroups = [...new Set(TX.map(t => t[1]))];
       const txHtml = txGroups.map(g => `<details style="border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:8px;">
@@ -3996,8 +3996,8 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
               <div><label class="fl">Desconto Pix (%)</label><input type="number" step="0.5" id="cfgDiscPix" value="${pub.descontoPixPct ?? 10}" /></div>
               <div><label class="fl">Desconto Espécie (%)</label><input type="number" step="0.5" id="cfgDiscEsp" value="${pub.descontoEspeciePct ?? 10}" /></div>
               <div class="full"><label class="fl">Subtítulo da vitrine</label><input type="text" id="cfgSub" value="${esc(pub.subtitulo || '')}" /></div>
-              <div class="full"><label class="fl">Frase de procedência (topo da vitrine e perguntas frequentes)</label><input type="text" id="cfgProv" value="${esc(pub.avisoProcedencia || 'Peças originais com procedência e nota fiscal.')}" /></div>
-              <div class="full"><label class="fl">Frase de cidade e envios (topo da vitrine)</label><input type="text" id="cfgLocal" value="${esc(pub.avisoLocal || 'Belém / Ananindeua e envios')}" /></div>
+              <div class="full"><label class="fl">Frase de procedência (topo da vitrine e perguntas frequentes)</label><input type="text" id="cfgProv" value="${esc(pub.avisoProcedencia || 'Pronta entrega retirada agendada em Belém-PA ou sob encomenda, com prazo estimado de 30 a 45 dias úteis após a confirmação do pagamento.')}" /></div>
+              <div class="full"><label class="fl">Frase de cidade e envios (topo da vitrine)</label><input type="text" id="cfgLocal" value="${esc(pub.avisoLocal || 'Envio para todo o Brasil')}" /></div>
               <div class="full"><label class="fl">Pixel da Meta (só o número do ID; deixe vazio para desligar)</label><input type="text" id="cfgPixel" inputmode="numeric" value="${esc(pub.pixelMeta || '')}" placeholder="Ex.: 1234567890123456" /></div>
             </div>
             <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" id="savePubBtn">Salvar dados públicos</button></div>

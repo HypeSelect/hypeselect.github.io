@@ -1,7 +1,7 @@
 {
   "name": "Hype Select | Curadoria",
   "short_name": "Hype Select",
-  "description": "Curadoria de peças originais e autorais. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros.",
+  "description": "Curadoria de importados premium. Envio para todo o Brasil. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#09090b",
