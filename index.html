@@ -8,10 +8,38 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Hype Select | Curadoria</title>
   <script>
-    /* Evita o "pisca" dos textos antigos: esconde os textos configuráveis até a configuração chegar (máx. 1,8 s). */
-    document.documentElement.classList.add('cfg-wait');
-    setTimeout(function () { document.documentElement.classList.remove('cfg-wait'); }, 1800);
+    /* Evita o "pisca" dos textos antigos: esconde os textos configuráveis até a configuração salva no painel chegar.
+       A configuração é pedida aqui mesmo, antes de qualquer outro arquivo, por uma leitura leve (REST) do Firestore,
+       que costuma chegar bem antes do SDK. Só se a internet falhar os textos padrão aparecem (após 6 s). */
+    (function () {
+      var h = document.documentElement;
+      h.classList.add('cfg-wait');
+      window.__hsCfgTimer = setTimeout(function () { h.classList.remove('cfg-wait'); }, 6000);
+      function val(v) {
+        if (!v) return null;
+        if ('stringValue' in v) return v.stringValue;
+        if ('integerValue' in v) return Number(v.integerValue);
+        if ('doubleValue' in v) return v.doubleValue;
+        if ('booleanValue' in v) return v.booleanValue;
+        if ('nullValue' in v) return null;
+        if ('timestampValue' in v) return v.timestampValue;
+        if ('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+        if ('mapValue' in v) return obj(v.mapValue.fields || {});
+        return null;
+      }
+      function obj(f) { var o = {}; for (var k in f) o[k] = val(f[k]); return o; }
+      window.__hsCfgRest = null;
+      try {
+        if (!window.fetch || !/^https?:$/.test(location.protocol)) return;
+        var KEY = 'AIzaSyDPxKIuis7dlKdj-W5687r4n7JWnsWYbfM', PROJ = 'hype-select';
+        window.__hsCfgRest = fetch('https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/config_publica/loja?key=' + KEY, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { return d && d.fields ? obj(d.fields) : null; })
+          .catch(function () { return null; });
+      } catch (_) {}
+    })();
   </script>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Hype Select | Curadoria de peças originais" />
   <meta property="og:description" content="Curadoria de peças originais e autorais. Pix com desconto, espécie ou cartão em até 10x sem juros." />
@@ -681,6 +709,14 @@
       color: #ffffff;
       font-weight: 600;
     }
+    .opt-pill.ready { border-color: rgba(52, 211, 153, 0.45); color: #d1fae5; }
+    .opt-pill.ready::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #34d399; margin-right: 6px; vertical-align: middle; }
+    .opt-pill.ready.active { border-color: #34d399; background: rgba(16, 185, 129, 0.18); color: #fff; }
+    .size-legend { font-size: 11.5px; color: var(--text-dim); margin-top: 7px; }
+    .size-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #34d399; margin-right: 5px; vertical-align: middle; }
+    .size-info { font-size: 12.5px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--text-muted); }
+    .size-info.ok { border-color: rgba(52, 211, 153, 0.35); background: rgba(16, 185, 129, 0.10); color: #a7f3d0; }
+    .size-info.warn { border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); color: #fde68a; }
     .modal-price-summary {
       padding: 12px 14px;
       border-radius: 12px;
@@ -1133,11 +1169,13 @@
         <div class="modal-top"><div id="modalBadge"></div><button type="button" class="share-btn" id="modalShare">Compartilhar</button></div>
         <h3 class="modal-title" id="modalTitle"></h3>
         <p id="modalDesc" style="font-size:13.5px; color:var(--text-muted);"></p>
-        <div class="modal-specs" id="modalSpecs"></div>
         <div class="selector-group" id="sizeGroup" style="display:none;">
-          <label>Tamanho</label>
+          <label id="sizeLabel">Tamanho</label>
           <div class="opt-pills" id="sizePills"></div>
+          <div class="size-legend" id="sizeLegend"></div>
+          <div class="size-info" id="sizeInfo" style="display:none;"></div>
         </div>
+        <div class="modal-specs" id="modalSpecs"></div>
         <div class="selector-group">
           <label>Forma de pagamento (integral no ato)</label>
           <div class="opt-pills" id="payPills">
@@ -1335,7 +1373,18 @@
         return (Array.isArray(p.videos) ? p.videos : []).map((v) => safeSrc(v, VID_RE)).filter(Boolean).slice(0, 2);
       }
       const coresDe = (p) => (window.hsCoresDe ? window.hsCoresDe(p.cores) : []);
-      const tamsDe = (p) => String(p.tamanhos || '').split(',').map((x) => x.trim()).filter((x) => x && norm(x) !== 'unico');
+      const tamsDe = (p) => (window.hsTamanhosLista ? window.hsTamanhosLista(p.tamanhos) : String(p.tamanhos || '').split(',').map((x) => x.trim()))
+        .filter((x) => x && norm(x) !== 'unico');
+      // Números em pronta entrega (cadastrados no painel, por cor/produto). Sem lista: vale a disponibilidade geral do produto.
+      const prontosDe = (p) => (window.hsTamProntos ? window.hsTamProntos(p) : []);
+      const temPronta = (p) => prontosDe(p).length > 0 || p.disponibilidade === 'Pronta entrega';
+      const prazoDe = (p) => Number(p.prazoDias) > 0 ? Number(p.prazoDias) : 25;
+      function tamPronto(p, t) {
+        const l = prontosDe(p);
+        if (!l.length) return p.disponibilidade === 'Pronta entrega';
+        return l.some((x) => x.toLowerCase() === String(t).toLowerCase());
+      }
+      const ehCalcado = (p) => /cal[cç]ad|t[eê]nis|sand[aá]lia|sapato|chinelo|bota/i.test(`${p.categoria} ${p.subcategoria || ''}`);
 
       function fotosDe(p) {
         const l = Array.isArray(p.fotos) && p.fotos.length ? p.fotos : (p.fotoUrl ? [p.fotoUrl] : []);
@@ -1445,7 +1494,7 @@
         renderChips(vis);
         const base = vis.filter((p) => {
           if (activeCat === 'Todos') return true;
-          if (activeCat === 'Pronta entrega') return p.disponibilidade === 'Pronta entrega';
+          if (activeCat === 'Pronta entrega') return temPronta(p);
           return p.categoria === activeCat && (!activeSub || p.subcategoria === activeSub);
         });
         const marcas = [...new Set(base.map((p) => String(p.marca || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
@@ -1476,9 +1525,13 @@
 
         grid.innerHTML = filtered.map((p) => {
           const pr = calcProductPrices(p);
-          const ready = p.disponibilidade === 'Pronta entrega';
+          const pl = prontosDe(p);
+          const grupoPronto = !temPronta(p) && outrasCores(p).some(temPronta);
+          const ready = temPronta(p) || grupoPronto;
           const badgeCls = ready ? 'badge-avail badge-ready' : 'badge-avail badge-order';
-          const badgeTxt = ready ? 'Pronta entrega' : `Encomenda · ${p.prazoDias || 25} dias`;
+          const badgeTxt = grupoPronto ? 'Pronta entrega em algumas cores'
+            : pl.length ? (pl.length <= 3 ? `Pronta entrega · nº ${pl.join(', ')}` : 'Pronta entrega em alguns números')
+            : ready ? 'Pronta entrega' : `Encomenda · ${prazoDe(p)} dias`;
           const sameCash = Math.abs(pr.pix - pr.esp) < 0.01;
           const cashLabel = sameCash ? 'no Pix ou espécie' : `no Pix (espécie ${brl(pr.esp)})`;
           return `
@@ -1519,7 +1572,9 @@
         grid.querySelectorAll('[data-wa]').forEach((el) => {
           el.addEventListener('click', () => {
             const p = products.find((x) => x.id === el.getAttribute('data-wa'));
-            if (p) triggerOrder(p, '', 'Pix');
+            if (!p) return;
+            if (tamsDe(p).length > 1) { openModal(p.id); pedirTamanho(); return; }
+            triggerOrder(p, tamsDe(p)[0] || '', 'Pix');
           });
         });
       }
@@ -1584,16 +1639,15 @@
         registerClick(p.id);
         track('Contact', { content_name: p.nome, content_ids: [p.id], value: calcProductPrices(p).pix, currency: 'BRL' });
         const pr = calcProductPrices(p);
-        const disp = p.disponibilidade === 'Pronta entrega'
-          ? 'Pronta entrega'
-          : `Sob encomenda (${p.prazoDias || 25} dias)`;
+        const pronto = size ? tamPronto(p, size) : temPronta(p) && !prontosDe(p).length;
+        const disp = pronto ? 'Pronta entrega' : `Sob encomenda (${prazoDe(p)} dias)`;
         let valorTxt = `${brl(pr.pix)} no Pix`;
         if (payMethod === 'Espécie') valorTxt = `${brl(pr.esp)} em espécie`;
         if (payMethod === 'Cartão') valorTxt = `${brl(pr.cheio)} em até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros no cartão`;
 
         const msg = [
           `Olá! Tenho interesse na peça *${p.nome}*${p.sku ? ` (${p.sku})` : ''}.`,
-          size ? `Tamanho: ${size}` : '',
+          size ? `${ehCalcado(p) ? 'Número' : 'Tamanho'}: ${size}` : '',
           p.cores ? `Cor: ${p.cores}` : '',
           `Disponibilidade: ${disp}`,
           `Forma de pagamento (integral): ${valorTxt}`,
@@ -1625,6 +1679,31 @@
         }
       }
 
+      function updateSizeInfo(aviso) {
+        const box = document.getElementById('sizeInfo');
+        const p = currentModalProduct;
+        if (!box || !p) return;
+        const palavra = ehCalcado(p) ? 'número' : 'tamanho';
+        if (aviso) {
+          box.className = 'size-info warn';
+          box.textContent = `Escolha o ${palavra} para continuar.`;
+          box.style.display = '';
+          return;
+        }
+        if (!selectedSize || tamsDe(p).length < 2) { box.style.display = 'none'; return; }
+        const pronto = tamPronto(p, selectedSize);
+        box.className = pronto ? 'size-info ok' : 'size-info';
+        box.textContent = pronto
+          ? `${ehCalcado(p) ? 'Número' : 'Tamanho'} ${selectedSize}: pronta entrega.`
+          : `${ehCalcado(p) ? 'Número' : 'Tamanho'} ${selectedSize}: sob encomenda, prazo de ${prazoDe(p)} dias.`;
+        box.style.display = '';
+      }
+      function pedirTamanho() {
+        updateSizeInfo(true);
+        const g = document.getElementById('sizeGroup');
+        if (g && g.style.display !== 'none') setTimeout(() => g.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      }
+
       function openModal(id) {
         const p = products.find((x) => x.id === id);
         if (!p) return;
@@ -1635,47 +1714,56 @@
         document.getElementById('modalImgWrap').innerHTML = renderGallery(p);
         wireGallery();
         const mEl = document.querySelector('.modal-backdrop .modal'); if (mEl) mEl.scrollTop = 0;
-        const ready = p.disponibilidade === 'Pronta entrega';
-        document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${ready ? 'Pronta entrega' : `Sob encomenda · ${p.prazoDias || 25} dias`}</span>`;
+        const pl = prontosDe(p);
+        const ready = temPronta(p);
+        const badgeTxt = pl.length ? `Pronta entrega: nº ${pl.join(', ')}` : ready ? 'Pronta entrega' : `Sob encomenda · ${prazoDe(p)} dias`;
+        document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${esc(badgeTxt)}</span>`;
         document.getElementById('modalTitle').textContent = p.nome;
         document.getElementById('modalDesc').textContent = p.descricao || '';
         let cw = document.getElementById('modalCores');
         if (!cw) { cw = document.createElement('div'); cw.id = 'modalCores'; document.getElementById('modalDesc').after(cw); }
         const sib = outrasCores(p);
-        cw.innerHTML = sib.length ? `<div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;">Outras cores</div><div class="opt-pills">${[p, ...sib].map((x) => `<button type="button" class="opt-pill ${x.id === p.id ? 'active' : ''}" data-cor="${esc(x.id)}">${esc(x.cores || x.nome)}</button>`).join('')}</div>` : '';
+        cw.innerHTML = sib.length ? `<div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;">Outras cores</div><div class="opt-pills">${[p, ...sib].map((x) => `<button type="button" class="opt-pill ${x.id === p.id ? 'active' : ''} ${temPronta(x) ? 'ready' : ''}" data-cor="${esc(x.id)}"${temPronta(x) ? ' title="Tem pronta entrega"' : ''}>${esc(x.cores || x.nome)}</button>`).join('')}</div>${[p, ...sib].some(temPronta) ? '<div class="size-legend"><i></i>Cor com pronta entrega</div>' : ''}` : '';
         cw.querySelectorAll('[data-cor]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== p.id) openModal(b.dataset.cor); }));
 
         const specs = [
           ...(p.marca ? [['Marca', p.marca]] : []),
           ['Material', p.material || '—'],
           ['Acabamento', p.acabamento || '—'],
-          ['Medidas', p.medidas || '—'],
+          ...(String(p.medidas || '').trim() ? [['Medidas', p.medidas]] : []),
           ['Cores', p.cores || '—']
         ];
         document.getElementById('modalSpecs').innerHTML = specs.map(([k, v]) =>
           `<div><span>${esc(k)}</span><strong>${renderTopicos(v)}</strong></div>`
         ).join('');
 
-        const sizes = String(p.tamanhos || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const sizes = tamsDe(p);
         const sizeGroup = document.getElementById('sizeGroup');
         const sizePills = document.getElementById('sizePills');
-        if (sizes.length > 0 && !(sizes.length === 1 && sizes[0].toLowerCase() === 'único')) {
-          selectedSize = sizes[0];
+        document.getElementById('sizeLabel').textContent = ehCalcado(p) ? 'Escolha o número' : 'Escolha o tamanho';
+        if (sizes.length > 0) {
+          selectedSize = sizes.length === 1 ? sizes[0] : '';
           sizeGroup.style.display = 'block';
-          sizePills.innerHTML = sizes.map((s, idx) =>
-            `<button type="button" class="opt-pill ${idx === 0 ? 'active' : ''}" data-size="${esc(s)}">${esc(s)}</button>`
+          sizePills.innerHTML = sizes.map((t) =>
+            `<button type="button" class="opt-pill ${t === selectedSize ? 'active' : ''} ${prontosDe(p).length && tamPronto(p, t) ? 'ready' : ''}" data-size="${esc(t)}">${esc(t)}</button>`
           ).join('');
+          const pl = prontosDe(p);
+          document.getElementById('sizeLegend').innerHTML = pl.length
+            ? `<i></i>Pronta entrega${sizes.some((t) => !tamPronto(p, t)) ? ` · demais ${ehCalcado(p) ? 'números' : 'tamanhos'} sob encomenda (${prazoDe(p)} dias)` : ''}`
+            : '';
           sizePills.querySelectorAll('[data-size]').forEach((btn) => {
             btn.addEventListener('click', () => {
               selectedSize = btn.getAttribute('data-size');
               sizePills.querySelectorAll('.opt-pill').forEach((b) => b.classList.remove('active'));
               btn.classList.add('active');
+              updateSizeInfo();
             });
           });
         } else {
-          selectedSize = sizes[0] || '';
+          selectedSize = '';
           sizeGroup.style.display = 'none';
         }
+        updateSizeInfo();
 
         document.querySelectorAll('#payPills .opt-pill').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-pay') === 'Pix');
@@ -1708,7 +1796,9 @@
       });
 
       document.getElementById('modalOrderBtn').addEventListener('click', () => {
-        if (currentModalProduct) triggerOrder(currentModalProduct, selectedSize, selectedPay);
+        if (!currentModalProduct) return;
+        if (tamsDe(currentModalProduct).length > 1 && !selectedSize) { pedirTamanho(); return; }
+        triggerOrder(currentModalProduct, selectedSize, selectedPay);
       });
 
       document.getElementById('categoryChips').addEventListener('click', (e) => {
@@ -1952,7 +2042,9 @@
       })();
 
       const CFG_CACHE = 'hs_pub_cfg_v1';
-      function cfgDone() { document.documentElement.classList.remove('cfg-wait'); }
+      function cfgDone() { clearTimeout(window.__hsCfgTimer); document.documentElement.classList.remove('cfg-wait'); }
+      // Se o SDK falhar, ainda espera a leitura leve (REST) antes de mostrar os textos padrão.
+      function cfgFallback() { if (window.__hsCfgRest) window.__hsCfgRest.then(cfgDone); else cfgDone(); }
       function cfgSave() { try { localStorage.setItem(CFG_CACHE, JSON.stringify(storeConfig)); } catch (_) {} }
 
       async function init() {
@@ -1963,6 +2055,18 @@
         } catch (_) {}
         applyConfig();
         if (cached) cfgDone();
+        let sdkCfg = false;
+        if (window.__hsCfgRest) {
+          window.__hsCfgRest.then((cfg) => {
+            if (cfg && !sdkCfg) {
+              storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}), ...cfg };
+              cfgSave();
+              applyConfig();
+              renderCatalog();
+            }
+            if (cfg) cfgDone();
+          });
+        }
         if (window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY()) {
           try {
             const ver = window.HS_FIREBASE_SDK_VERSION || '10.14.1';
@@ -1976,6 +2080,7 @@
             // Configuração pública em tempo real
             fsMod.onSnapshot(fsMod.doc(db, 'config_publica', 'loja'), (snap) => {
               if (snap.exists()) {
+                sdkCfg = true;
                 storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}), ...snap.data() };
                 cfgSave();
                 applyConfig();
@@ -1996,11 +2101,11 @@
             });
           } catch (err) {
             console.error('Falha Firebase na vitrine:', err);
-            cfgDone();
+            cfgFallback();
             loadDemo();
           }
         } else {
-          cfgDone();
+          cfgFallback();
           loadDemo();
         }
 
