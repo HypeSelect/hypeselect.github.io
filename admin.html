@@ -2910,7 +2910,7 @@
       openModal('Importar produtos em lote', `
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div style="font-size:12.5px;color:var(--text-muted);line-height:1.5;">
-            <b>1.</b> Escolha a pasta principal: dentro dela, <b>uma subpasta por produto/cor</b> com as fotos (ex.: <i>Sandália Hermes - Preto</i>; o que vem antes de " - " vira o Grupo e depois vira a Cor).<br>
+            <b>1.</b> Escolha a pasta principal: dentro dela, <b>uma subpasta por produto/cor</b> com as fotos (ex.: <i>Sandália de luxo - Preto</i>; o que vem antes de " - " vira o Grupo e depois vira a Cor).<br>
             <b>2.</b> Baixe as folhas e o pedido para a IA, cole a resposta aqui.<br>
             <b>3.</b> Confira, ponha preços e publique. Fotos: até 8 por produto, formato JPG/PNG/WEBP (HEIC do iPhone: converta antes).
           </div>
@@ -3219,7 +3219,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
         <div class="form-grid">
           <div><label class="fl">Nome da peça</label><input type="text" id="mPrNome" value="${esc(p.nome)}" /></div>
           <div><label class="fl">SKU / código</label><input type="text" id="mPrSku" value="${esc(p.sku)}" /></div>
-          <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália Hermes" /></div>
+          <div><label class="fl">Grupo / Linha (une cores do mesmo modelo)</label><input type="text" id="mPrGrupo" value="${esc(p.grupo || '')}" placeholder="Ex.: Sandália de luxo" /></div>
           <div><label class="fl">Marca</label><input type="text" id="mPrMarca" list="mPrMarcas" value="${esc(p.marca || '')}" placeholder="Ex.: Nike" /><datalist id="mPrMarcas">${[...new Set(state.produtos.map(x => x.marca).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
           <div><label class="fl">Subcategoria</label><select id="mPrSub"><option value="">—</option>${subNames(p.categoria, p.subcategoria).map(s => `<option ${p.subcategoria===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
           <div><label class="fl">Categoria</label>
