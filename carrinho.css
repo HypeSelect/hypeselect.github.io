@@ -40,3 +40,21 @@
 .cart-msg { font-size: 12.5px; color: #fca5a5; min-height: 1em; text-align: center; }
 .cart-clear { background: none; border: 0; color: var(--text-dim, #71717a); font-size: 12px; text-decoration: underline; cursor: pointer; align-self: center; }
 .modal-actions-2 { display: grid; gap: 8px; }
+.cart-sums { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted, #a1a1aa); padding-top: 10px; border-top: 1px solid rgba(255,255,255,.09); }
+.cart-sums > div { display: flex; justify-content: space-between; gap: 10px; }
+.cart-sums .ok { color: #86efac; }
+.cart-cond { list-style: none; font-size: 12px; color: var(--text-muted, #a1a1aa); display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.02); }
+.cart-cond li::before { content: '· '; }
+.cart-ok { position: fixed; z-index: 110; right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: min(360px, calc(100% - 32px)); background: #111115; border: 1px solid rgba(255,255,255,.16);
+  border-radius: 16px; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.6); transform: translateY(-140%); opacity: 0; transition: transform .3s ease, opacity .3s; pointer-events: none; }
+.cart-ok.show { transform: none; opacity: 1; pointer-events: auto; }
+.cart-ok-head { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; margin-bottom: 10px; }
+.cart-ok-head .cart-x { font-size: 22px; }
+.cart-ok-item { display: grid; grid-template-columns: 56px 1fr; gap: 10px; }
+.cart-ok-item img, .cart-ok-item > span { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: #1a1a20; display: block; }
+.cart-ok-item strong { display: block; font-size: 13px; line-height: 1.35; }
+.cart-ok-item small { display: block; font-size: 11.5px; color: var(--text-muted, #a1a1aa); }
+.cart-ok-item small.ok { color: #86efac; }
+.cart-ok-item b { display: block; font-size: 13px; margin-top: 2px; }
+.cart-ok-sum { font-size: 12px; color: var(--text-muted, #a1a1aa); margin: 10px 0; }
+.cart-ok-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

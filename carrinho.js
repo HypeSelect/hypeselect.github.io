@@ -66,8 +66,29 @@
     v.track('AddToCart', { content_name: p.nome, content_ids: [p.id], value: pr.pix, currency: 'BRL' });
     if (C() && C().user) C().evento('carrinho');
     persist();
-    abrir();
+    confirmar(p, tam, pronta, pr);
   }
+
+  // Confirmação ao adicionar (como nas grandes lojas): continuar comprando ou ir ao carrinho.
+  var ok = document.createElement('div');
+  ok.className = 'cart-ok'; ok.setAttribute('role', 'status'); ok.setAttribute('aria-live', 'polite');
+  document.body.appendChild(ok);
+  var okTimer = null;
+  function confirmar(p, tam, pronta, pr) {
+    var t = totais(), v = V(), src = v && v.fotosDe(p)[0];
+    ok.innerHTML = '<div class="cart-ok-head"><b>✓ Adicionado ao carrinho</b><button type="button" class="cart-x" data-ok-x aria-label="Fechar">×</button></div>' +
+      '<div class="cart-ok-item">' + (src ? '<img src="' + esc(src) + '" alt="" />' : '<span></span>') + '<div><strong>' + esc(p.nome) + '</strong><small>' +
+      esc([p.cores, tam ? (v.ehCalcado(p) ? 'nº ' : 'tam. ') + tam : ''].filter(Boolean).join(' · ')) + '</small><small class="' + (pronta ? 'ok' : '') + '">' +
+      (pronta ? 'Pronta entrega' : 'Encomenda · ' + v.prazoDe(p) + ' dias') + '</small><b>' + brl(pr.pix) + ' no Pix</b></div></div>' +
+      '<p class="cart-ok-sum">Carrinho: ' + t.qtd + ' ' + (t.qtd === 1 ? 'peça' : 'peças') + ' · ' + brl(t.pix) + ' no Pix ou ' + t.parcelas + 'x de ' + brl(t.cheio / t.parcelas) + '</p>' +
+      '<div class="cart-ok-btns"><button type="button" class="btn btn-sm" data-ok-x>Continuar comprando</button><button type="button" class="btn btn-primary btn-sm" data-ok-ver>Ver carrinho</button></div>';
+    ok.querySelectorAll('[data-ok-x]').forEach(function (b) { b.onclick = fecharOk; });
+    ok.querySelector('[data-ok-ver]').onclick = function () { fecharOk(); abrir(); };
+    ok.classList.add('show');
+    clearTimeout(okTimer); okTimer = setTimeout(fecharOk, 7000);
+  }
+  function fecharOk() { ok.classList.remove('show'); clearTimeout(okTimer); }
+  ok.addEventListener('mouseenter', function () { clearTimeout(okTimer); });
 
   function msgWhatsApp(nome) {
     var t = totais();
@@ -130,6 +151,15 @@
     var forma = ['Pix', 'Espécie', 'Cartão'].map(function (f) {
       return '<button type="button" class="opt-pill ' + (pay === f ? 'active' : '') + '" data-pay-c="' + f + '">' + (f === 'Cartão' ? 'Cartão até ' + t.parcelas + 'x' : f) + '</button>';
     }).join('');
+    var desc = t.cheio - t.pix;
+    var resumoTot = '<div class="cart-sums"><div><span>Subtotal (' + t.qtd + ' ' + (t.qtd === 1 ? 'peça' : 'peças') + ')</span><span>' + brl(t.cheio) + '</span></div>' +
+      (pay !== 'Cartão' && desc > 0.009 ? '<div class="ok"><span>Desconto ' + (pay === 'Pix' ? 'no Pix' : 'em espécie') + '</span><span>−' + brl(desc) + '</span></div>' : '') +
+      '<div><span>Frete</span><span>combinado no WhatsApp</span></div></div>';
+    var temEnc = itens.some(function (i) { return !i.pronta; });
+    var cond = '<ul class="cart-cond"><li>Pix com desconto ou cartão em até ' + t.parcelas + 'x sem juros, pagamento integral no ato.</li>' +
+      (temEnc ? '<li>Encomenda: prazo estimado de 30 a 45 dias úteis após o pagamento.</li>' : '') +
+      (itens.some(function (i) { return i.pronta; }) ? '<li>Pronta entrega: envio após a confirmação do pagamento.</li>' : '') +
+      '<li>Envio para todo o Brasil.</li></ul>';
     var total = pay === 'Cartão' ? brl(t.cheio) + '<small>em até ' + t.parcelas + 'x de ' + brl(t.cheio / t.parcelas) + ' sem juros</small>'
       : brl(t.pix) + '<small>' + (pay === 'Pix' ? 'no Pix' : 'em espécie') + ' · ' + brl(t.cheio) + ' no cartão</small>';
     var form = logado
@@ -143,15 +173,17 @@
     body.innerHTML = '<div class="cart-list">' + lista + '</div>' +
       (misto ? '<p class="cart-note">Seu carrinho tem itens de pronta entrega e de encomenda. Combinamos o envio pelo WhatsApp.</p>' : '') +
       '<div class="cart-pay"><span>Forma de pagamento (integral no ato)</span><div class="opt-pills">' + forma + '</div></div>' +
-      '<div class="cart-total"><span>Total</span><b>' + total + '</b></div>' + form +
+      resumoTot + '<div class="cart-total"><span>Total</span><b>' + total + '</b></div>' + cond + form +
       '<button type="button" class="btn btn-primary btn-block" id="cartGo">' + (logado || etapa === 'dados' ? 'Enviar pedido pelo WhatsApp' : 'Finalizar pelo WhatsApp') + '</button>' +
       '<p class="cart-msg" id="cartMsg"></p>' +
+      '<button type="button" class="btn btn-block" id="cartMore">Continuar comprando</button>' +
       '<button type="button" class="cart-clear" id="cartClear">Esvaziar carrinho</button>';
 
     body.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { var i = itens[+b.dataset.q]; i.qtd = Math.max(1, Math.min(5, i.qtd + Number(b.dataset.d))); persist(); }; });
     body.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { itens.splice(+b.dataset.rm, 1); persist(); }; });
     body.querySelectorAll('[data-pay-c]').forEach(function (b) { b.onclick = function () { pay = b.dataset.payC; persist(); }; });
-    document.getElementById('cartClear').onclick = function () { itens = []; persist(); };
+    document.getElementById('cartClear').onclick = function () { if (confirm('Tirar todas as peças do carrinho?')) { itens = []; persist(); } };
+    document.getElementById('cartMore').onclick = function () { fechar(); var c = document.getElementById('catalogo'); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
     document.getElementById('cartGo').onclick = finalizar;
   }
 
