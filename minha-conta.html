@@ -226,8 +226,9 @@
       }
       try { var ct = await C.salvar(d); editando = false; tela(C.user, ct); }
       catch (e) {
+        console.warn('cadastro:', e && e.code, e && e.message);
         if (d.clubToken) { delete d.clubToken; try { var ct2 = await C.salvar(d); editando = false; tela(C.user, ct2); return; } catch (_) {} }
-        msg('mCad', 'Não foi possível salvar. Tente de novo.');
+        msg('mCad', (e && e.code === 'permission-denied') ? 'O banco recusou o cadastro (regras do Firestore). Avise a loja.' : 'Não foi possível salvar. Tente de novo.' + (e && e.code ? ' (' + e.code + ')' : ''));
       }
     };
     $('bEditar').onclick = function () { editando = true; tela(C.user, C.conta); };
