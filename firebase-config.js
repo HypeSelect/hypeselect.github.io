@@ -85,6 +85,8 @@ window.HS_DEFAULT_PRIVATE = {
     resgateMaxPct: 15,       // resgate limitado a X% do valor do pedido
     descontoIndicadoReais: 25, // desconto na primeira compra de quem usa código de cliente ou de parceiro
     fundadorVagas: 30,
+    reservaPct: 4,           // provisão do programa (% de cada venda) que entra no custo da peça e no caixa comprometido
+    tetoMesPct: 8,           // alerta se o custo do HS Club + parceiros no mês passar de X% do faturamento
     circuloVagas: 10,
     recompensas: [
       { id: "c1", pontos: 1000, valor: 25 },

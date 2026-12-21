@@ -1415,9 +1415,15 @@
       const impRS = bruto * impPct / 100;
       const liquido = bruto - taxaRS - impRS;
       const custo = Number(o.custoTotal || 0);
-      const lucro = liquido - custo;
+      // HS Club entra no custo: reserva para os pontos que a venda gera e comissão do Parceiro HS, se houver.
+      // Não sai do caixa na hora: vira caixa comprometido até o resgate ou o pagamento da comissão.
+      const clubeRS = o.semClube ? 0 : bruto * Number(clubeCfg().reservaPct || 0) / 100;
+      const aff = o.afiliadoId ? state.afiliados.find(a => a.id === o.afiliadoId) : null;
+      const comissaoPct = aff ? (o.comissaoPctAplicada != null ? Number(o.comissaoPctAplicada) : getAffiliateLevel(aff, toDateStr(o.dataPagamento) || toDateStr(o.data) || todayStr()).pct) : 0;
+      const comissaoRS = bruto * comissaoPct / 100;
+      const lucro = liquido - custo - clubeRS - comissaoRS;
       const margem = bruto > 0 ? (lucro / bruto) * 100 : 0;
-      return { bruto, taxaRS, impRS, totalDeducoes: taxaRS + impRS, liquido, custo, lucro, margem };
+      return { bruto, taxaRS, impRS, totalDeducoes: taxaRS + impRS, liquido, custo, clubeRS, comissaoRS, comissaoPct, lucro, margem };
     }
 
     // ===== HS Club (dez/2026): classes Select, Hype, Icon e Círculo HS =====
@@ -1613,9 +1619,12 @@
         .filter(o => ['pagamento_confirmado', 'encomendado', 'recebido'].includes(o.etapa) && !o.pagoFornecedor && !o.finCustoId)
         .reduce((s, o) => s + Number(o.custoTotal || 0), 0);
 
-      // Soma também comissões de afiliados elegíveis não pagas
-      const affPend = getAffiliatePendingTotal();
-      return { saldoCaixa, comprometido: comprometido + affPend, disponivelLivre: saldoCaixa - (comprometido + affPend), comprometidoFornecedor: comprometido, comissoesPend: affPend };
+      // Comissões de Parceiros HS ainda não pagas (pendentes e elegíveis)
+      const affPend = state.afiliados.reduce((s, a) => { const st = getAffiliateStats(a); return s + st.elegivel + st.pendente; }, 0);
+      // Pontos do HS Club em aberto (liberados e pendentes) valem dinheiro: ficam reservados no caixa
+      const pontosAberto = state.clientes.reduce((s, c) => { const m = getClientMetrics(c.id); return s + ptsEmReais(m.saldoReal + m.saldoPend); }, 0);
+      const total = comprometido + affPend + pontosAberto;
+      return { saldoCaixa, comprometido: total, disponivelLivre: saldoCaixa - total, comprometidoFornecedor: comprometido, comissoesPend: affPend, pontosAberto };
     }
 
     function getAffiliateOrders(affId) {
@@ -1869,6 +1878,19 @@
     }
 
     // ============ DASHBOARD ============
+    // Custo do programa no mês: valor dos pontos gerados, comissões de parceiros e descontos de 1ª compra com código
+    function getClubCostMonth(mes, faturamento) {
+      const k = clubeCfg();
+      const pontos = state.hs_movimentos
+        .filter(m => Number(m.pontos) > 0 && monthStr(m.data) === mes)
+        .reduce((s, m) => s + ptsEmReais(ptsOf(m)), 0);
+      const vendas = state.pedidos.filter(o => !['interesse', 'cancelado'].includes(o.etapa) && monthStr(o.dataPagamento || o.data) === mes);
+      const comissoes = vendas.reduce((s, o) => s + calcOrderFinancials(o).comissaoRS, 0);
+      const descontos = vendas.filter(o => o.refCodigo).length * Number(k.descontoIndicadoReais || 0);
+      const total = pontos + comissoes + descontos;
+      return { pontos, comissoes, descontos, total, pct: faturamento > 0 ? total / faturamento * 100 : 0 };
+    }
+
     function renderDashboard() {
       const thisMonth = todayStr().slice(0, 7);
       const validOrdersMonth = state.pedidos.filter(o => !['interesse', 'cancelado'].includes(o.etapa) && monthStr(o.dataPagamento || o.data) === thisMonth);
@@ -1900,8 +1922,18 @@
         <div class="kpi">
           <div class="kpi-label"><span>Caixa comprometido</span></div>
           <div class="kpi-val kpi-warn">${brl(caixa.comprometido)}</div>
-          <div class="kpi-hint">${ativos} ativo(s) · Fornec. ${brl(caixa.comprometidoFornecedor)} · Afil. ${brl(caixa.comissoesPend)}</div>
+          <div class="kpi-hint">${ativos} ativo(s) · Fornec. ${brl(caixa.comprometidoFornecedor)} · Parceiros ${brl(caixa.comissoesPend)} · Pontos ${brl(caixa.pontosAberto)}</div>
         </div>
+        ${(() => {
+          const c = getClubCostMonth(thisMonth, faturamentoMes);
+          const teto = Number(clubeCfg().tetoMesPct || 0);
+          const alto = teto > 0 && c.pct > teto;
+          return `<div class="kpi">
+            <div class="kpi-label"><span>Custo HS Club + parceiros</span><span>teto ${teto}%</span></div>
+            <div class="kpi-val ${alto ? 'kpi-bad' : 'kpi-ok'}">${brl(c.total)} · ${c.pct.toFixed(1)}%</div>
+            <div class="kpi-hint">Pontos gerados ${brl(c.pontos)} · Comissões ${brl(c.comissoes)} · Descontos de código ${brl(c.descontos)}${alto ? ' · acima do teto' : ''}</div>
+          </div>`;
+        })()}
       `;
 
       const eligCount = state.hs_movimentos.filter(isEligibleToRelease).length;
@@ -2236,6 +2268,9 @@
 
       const refreshCalc = () => {
         const tmp = {
+          afiliadoId: document.getElementById('mOrdAff').value,
+          comissaoPctAplicada: o.comissaoPctAplicada,
+          dataPagamento: document.getElementById('mOrdDtPgto').value,
           valorBruto: Number(document.getElementById('mOrdValor').value || 0),
           formaPagamento: document.getElementById('mOrdForma').value,
           parcelas: Number(document.getElementById('mOrdParc').value || 1),
@@ -2247,6 +2282,7 @@
         const f = calcOrderFinancials(tmp);
         document.getElementById('mOrdCalcBox').innerHTML = `
           <div><span>Taxas + imposto</span><strong>${brl(f.totalDeducoes)}</strong></div>
+          <div><span>HS Club + parceiro</span><strong>${brl(f.clubeRS + f.comissaoRS)}</strong></div>
           <div><span>Valor líquido</span><strong>${brl(f.liquido)}</strong></div>
           <div><span>Lucro líquido</span><strong style="color:${f.lucro>=0?'var(--ok)':'var(--bad)'};">${brl(f.lucro)}</strong></div>
           <div><span>Margem real</span><strong>${f.margem.toFixed(1)}%</strong></div>
@@ -2291,7 +2327,7 @@
         document.getElementById('mOrdTaxa').value = getTaxaPagamentoPct(document.getElementById('mOrdForma').value, document.getElementById('mOrdParc').value);
         refreshCalc();
       });
-      ['mOrdValor', 'mOrdTaxa', 'mOrdAnt', 'mOrdImp', 'mOrdCusto'].forEach(id => {
+      ['mOrdValor', 'mOrdTaxa', 'mOrdAnt', 'mOrdImp', 'mOrdCusto', 'mOrdAff'].forEach(id => {
         document.getElementById(id).addEventListener('input', refreshCalc);
       });
       document.getElementById('mOrdEtapa').addEventListener('change', () => {
@@ -2838,6 +2874,8 @@
               ${fld('kInat', 'Select: pontos vencem após (meses sem compra)', k.inatividadeMeses)}
               ${fld('kFund', 'Vagas de Fundador', k.fundadorVagas)}
               ${fld('kCirc', 'Vagas no Círculo HS', k.circuloVagas)}
+              ${fld('kRes', 'Reserva no custo da peça (% da venda)', k.reservaPct, '0.5')}
+              ${fld('kTeto', 'Teto do custo do programa no mês (% do faturamento)', k.tetoMesPct, '0.5')}
             </div>
             <div style="margin-top:16px;font-weight:600;font-size:13.5px;margin-bottom:8px;">Tabela de resgates (pontos = crédito em R$)</div>
             <div class="form-grid-3">
@@ -2866,6 +2904,7 @@
             ptsBoasVindas: n('kBV'), ptsIndicacao: n('kInd'), metaIndicacaoReais: n('kIndMeta'), limiteIndicacoesAno: n('kIndLim'),
             descontoIndicadoReais: n('kDescInd'), ptsStories: n('kSto'), ptsAvaliacao: n('kAval'), carenciaDias: n('kCar'),
             inatividadeMeses: n('kInat') || 12, fundadorVagas: n('kFund'), circuloVagas: n('kCirc'),
+            reservaPct: n('kRes'), tetoMesPct: n('kTeto'),
             recompensas: (k.recompensas || []).map((r, i) => ({ ...r, pontos: n('kRp' + i), valor: n('kRv' + i) }))
           };
           state.configPrivada.parceiros = {
@@ -3941,6 +3980,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
               <div><label class="fl">Frete unitário (R$)</label><input type="number" step="0.01" id="prFrete" value="40" /></div>
               <div><label class="fl">Embalagem (R$)</label><input type="number" step="0.01" id="prEmb" value="20" /></div>
               <div><label class="fl">Antecipação extra (%)</label><input type="number" step="0.1" id="prAnt" value="${priv.taxaAntecipacaoPct || 0}" /></div>
+              <div><label class="fl">Reserva HS Club (% da venda)</label><input type="number" step="0.5" id="prClube" value="${clubeCfg().reservaPct ?? 4}" /></div>
               <div id="prMargemWrap"><label class="fl">Margem líquida alvo no 10x (%)</label><input type="number" step="0.5" id="prMargem" value="35" /></div>
               <div id="prCheioWrap" style="display:none;"><label class="fl">Preço cheio desejado 10x (R$)</label><input type="number" step="1" id="prCheio" value="980" /></div>
               <div><label class="fl">Desconto Pix (%)</label><input type="number" step="0.5" id="prDiscPix" value="${pub.descontoPixPct || 10}" /></div>
@@ -3969,12 +4009,15 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
         const ant = Number(document.getElementById('prAnt').value || 0);
         const dPix = Number(document.getElementById('prDiscPix').value || 0);
         const dEsp = Number(document.getElementById('prDiscEsp').value || 0);
+        const clubePct = Number(document.getElementById('prClube').value || 0);
+        const k = clubeCfg(), pk = parceirosCfg();
+        const descCod = Number(k.descontoIndicadoReais || 0);
         const tx10 = getTaxaPagamentoPct('Cartão', 10);
 
         let precoCheio = Number(document.getElementById('prCheio').value || 0);
         if (mode === 'direto') {
           const m = Number(document.getElementById('prMargem').value || 0);
-          const denom = 1 - (tx10 + ant + imp + m) / 100;
+          const denom = 1 - (tx10 + ant + imp + clubePct + m) / 100;
           precoCheio = denom > 0.05 ? Math.ceil(custoTot / denom) : 0;
         }
         const precoPix = Math.round(precoCheio * (1 - dPix / 100));
@@ -3985,18 +4028,23 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           { label: `Espécie (−${dEsp}%)`, valor: precoEsp, tx: getTaxaPagamentoPct('Espécie', 1), ant: 0 },
           { label: 'Cartão 1x', valor: precoCheio, tx: getTaxaPagamentoPct('Cartão', 1), ant },
           { label: 'Cartão 5x sem juros', valor: precoCheio, tx: getTaxaPagamentoPct('Cartão', 5), ant },
-          { label: 'Cartão 10x sem juros', valor: precoCheio, tx: tx10, ant }
+          { label: 'Cartão 10x sem juros', valor: precoCheio, tx: tx10, ant },
+          // Vendas que chegam por indicação: R$ de desconto no preço; quem indicou ganha pontos (cliente) ou comissão (parceiro)
+          { label: `Pix com código de cliente (−${brl(descCod)})`, valor: precoPix - descCod, tx: getTaxaPagamentoPct('Pix', 1), ant: 0, fixo: ptsEmReais(Number(k.ptsIndicacao || 0)) },
+          { label: `Pix via Parceiro HS ${pk.pctDestaque}% (−${brl(descCod)})`, valor: precoPix - descCod, tx: getTaxaPagamentoPct('Pix', 1), ant: 0, pctExtra: Number(pk.pctDestaque || 0) }
         ];
 
         const rows = scenarios.map(s => {
           const ded = s.valor * (s.tx + s.ant + imp) / 100;
+          const clube = s.valor * (clubePct + (s.pctExtra || 0)) / 100 + (s.fixo || 0);
           const liq = s.valor - ded;
-          const luc = liq - custoTot;
+          const luc = liq - custoTot - clube;
           const mar = s.valor > 0 ? (luc / s.valor) * 100 : 0;
           return `<tr>
             <td><strong>${s.label}</strong></td>
             <td class="num">${brl(s.valor)}</td>
             <td class="num">${brl(ded)}</td>
+            <td class="num">${brl(clube)}</td>
             <td class="num" style="color:${luc>=0?'var(--ok)':'var(--bad)'};font-weight:600;">${brl(luc)}</td>
             <td class="num">${mar.toFixed(1)}%</td>
           </tr>`;
@@ -4009,14 +4057,14 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
             <div><span>10x sem juros</span><strong>${brl(precoCheio)}</strong></div>
           </div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Forma</th><th class="num">Preço</th><th class="num">Taxas+Imp.</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
+            <thead><tr><th>Forma</th><th class="num">Preço</th><th class="num">Taxas+Imp.</th><th class="num">HS Club</th><th class="num">Lucro</th><th class="num">Margem</th></tr></thead>
             <tbody>${rows}</tbody>
           </table></div>
         `;
         return { custo, frete, embalagem: emb, precoCheio, precoPix, precoEspecie: precoEsp };
       };
 
-      ['prMode','prImp','prCusto','prFrete','prEmb','prAnt','prMargem','prCheio','prDiscPix','prDiscEsp'].forEach(id => {
+      ['prMode','prImp','prCusto','prFrete','prEmb','prAnt','prClube','prMargem','prCheio','prDiscPix','prDiscEsp'].forEach(id => {
         document.getElementById(id).addEventListener('input', calc);
         document.getElementById(id).addEventListener('change', calc);
       });
