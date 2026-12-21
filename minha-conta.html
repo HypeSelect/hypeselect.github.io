@@ -148,8 +148,10 @@
     var ERR = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'Não achamos esse e-mail. Toque em "Criar com e-mail".',
       'auth/email-already-in-use': 'Esse e-mail já tem cadastro. Toque em "Entrar com e-mail".', 'auth/weak-password': 'Use uma senha com pelo menos 6 caracteres.',
       'auth/invalid-email': 'E-mail inválido.', 'auth/popup-closed-by-user': 'Janela do Google fechada antes de concluir.', 'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco.',
-      'auth/operation-not-allowed': 'Esse tipo de login ainda não foi ativado pela loja.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de excluir.' };
-    var erro = function (e) { return ERR[e && e.code] || 'Não foi possível concluir agora. Tente de novo.'; };
+      'auth/operation-not-allowed': 'Esse tipo de login ainda não foi ativado pela loja.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de excluir.',
+      'auth/unauthorized-domain': 'Este endereço ainda não está liberado no login da loja.', 'auth/network-request-failed': 'Sem conexão. Confira a internet e tente de novo.',
+      'auth/account-exists-with-different-credential': 'Esse e-mail já tem cadastro com senha. Entre com e-mail e senha.', 'auth/user-disabled': 'Esta conta foi desativada.' };
+    var erro = function (e) { if (e) console.warn('login:', e.code, e.message); return ERR[e && e.code] || 'Não foi possível concluir agora. Tente de novo.' + (e && e.code ? ' (' + e.code + ')' : ''); };
 
     if (!(window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY())) { $('offline').hidden = false; return; }
 
@@ -166,9 +168,13 @@
       var a = ctx.a;
       $('bGoogle').onclick = async function () {
         msg('mLogin', '');
+        // Redirecionamento (sem janela pop-up): mais estável no celular e no Safari,
+        // já que o login passa pelo próprio hypeselect.com.br.
         var prov = new a.GoogleAuthProvider();
-        try { await a.signInWithPopup(ctx.auth, prov); }
-        catch (e) { if (e && e.code === 'auth/popup-blocked') a.signInWithRedirect(ctx.auth, prov); else msg('mLogin', erro(e)); }
+        prov.setCustomParameters({ prompt: 'select_account' });
+        $('bGoogle').disabled = true; $('bGoogle').textContent = 'Abrindo o Google...';
+        try { await a.signInWithRedirect(ctx.auth, prov); }
+        catch (e) { $('bGoogle').disabled = false; $('bGoogle').textContent = 'Continuar com Google'; msg('mLogin', erro(e)); }
       };
       $('fEmail').onsubmit = async function (ev) {
         ev.preventDefault(); msg('mLogin', '');
@@ -181,6 +187,7 @@
         if (!m) return msg('mLogin', 'Digite seu e-mail acima primeiro.');
         try { await a.sendPasswordResetEmail(ctx.auth, m); msg('mLogin', 'Enviamos um link para criar uma nova senha.', true); } catch (e) { msg('mLogin', erro(e)); }
       };
+      a.getRedirectResult(ctx.auth).catch(function (e) { show('secLogin'); msg('mLogin', erro(e)); });
       $('bSair').onclick = function () { a.signOut(ctx.auth); };
       document.addEventListener('hs-conta', function (e) { tela(e.detail.user, e.detail.conta); });
       C.quando().then(function (u) { tela(u, C.conta); });
