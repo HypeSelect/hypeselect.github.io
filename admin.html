@@ -704,6 +704,10 @@
           <span class="nav-btn-left">Clientes e leads</span>
           <span class="nav-badge" id="badgeLeads" style="display:none;">0</span>
         </button>
+        <button class="nav-btn" data-view="funil">
+          <span class="nav-btn-left">Funil e carrinhos</span>
+          <span class="nav-badge" id="badgeFunil" style="display:none;">0</span>
+        </button>
         <button class="nav-btn" data-view="hsclub">
           <span class="nav-btn-left">HS Club e parceiros</span>
         </button>
@@ -981,6 +985,7 @@
         </section>
 
         <!-- VIEW: CONFIGURAÇÕES -->
+        <section class="view" id="view-funil"></section>
         <section class="view" id="view-config"></section>
       </div>
     </div>
@@ -1119,7 +1124,10 @@
       hs_movimentos: [],
       afiliados: [],
       atividades: [],
-      vitrineStats: {}
+      vitrineStats: {},
+      contas: [],
+      carrinhos: [],
+      ftab: 'abandonados'
     };
 
     let fb = null; // { auth, db, authMod, fsMod, unsubs: [] }
@@ -1268,7 +1276,9 @@
         afiliados: state.afiliados,
         atividades: state.atividades.slice(0, 40),
         vitrineStats: state.vitrineStats,
-        club_links: state.clubLinks || {}
+        club_links: state.clubLinks || {},
+        contas: state.contas || [],
+        carrinhos: state.carrinhos || []
       };
       localStorage.setItem(DEMO_KEY, JSON.stringify(payload));
     }
@@ -1672,6 +1682,7 @@
       dashboard: 'Visão geral',
       pedidos: 'Pedidos',
       clientes: 'Clientes e leads',
+      funil: 'Funil do site e carrinhos',
       hsclub: 'HS Club e parceiros',
       produtos: 'Produtos e precificador',
       financeiro: 'Financeiro',
@@ -1772,6 +1783,8 @@
       bLeads.style.display = newLeads > 0 ? 'inline-block' : 'none';
       document.getElementById('leadsTabCount').textContent = newLeads > 0 ? `(${newLeads})` : '';
 
+      const bF = document.getElementById('badgeFunil');
+      if (bF) { const nAb = funilRows().filter(r => r.abandonado && r.crm === 'novo').length; bF.textContent = nAb; bF.style.display = nAb ? 'inline-block' : 'none'; }
       const attCount = buildAttentionItems().length;
       const bAtt = document.getElementById('badgeAtt');
       bAtt.textContent = attCount;
@@ -1794,10 +1807,143 @@
       if (state.view === 'dashboard') renderDashboard();
       else if (state.view === 'pedidos') renderPedidos();
       else if (state.view === 'clientes') renderClientes();
+      else if (state.view === 'funil') renderFunil();
       else if (state.view === 'hsclub') renderHsClub();
       else if (state.view === 'produtos') renderProdutos();
       else if (state.view === 'financeiro') renderFinanceiro();
       else if (state.view === 'config') renderConfig();
+    }
+
+    // ============ FUNIL DO SITE E CARRINHOS ============
+    const FUNIL = [['cadastro', 'Cadastro'], ['visita', 'Voltou ao site'], ['viu_produto', 'Viu peça'], ['carrinho', 'Pôs no carrinho'], ['checkout', 'Enviou no WhatsApp'], ['comprou', 'Comprou']];
+    const FUNIL_LABEL = Object.fromEntries(FUNIL);
+    const CRM_ST = [['novo', 'Novo'], ['contatado', 'Contatado'], ['convertido', 'Convertido'], ['descartado', 'Descartado']];
+    const tsMs = (v) => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : (Date.parse(v) || 0);
+    const fone11 = (w) => String(w || '').replace(/\D/g, '').slice(-11);
+    const ABANDONO_MS = 2 * 3600000;
+    function tempoParado(ms) {
+      if (!ms) return '—';
+      const h = (Date.now() - ms) / 3600000;
+      return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} dias`;
+    }
+    function funilRows() {
+      const now = Date.now();
+      const acharCliente = (token, wa) => state.clientes.find(c => token && c.tokenVitrine === token) || (fone11(wa).length >= 10 ? state.clientes.find(c => fone11(c.whatsapp) === fone11(wa)) : null);
+      const ultimaCompra = (c) => !c ? 0 : Math.max(0, ...state.pedidos.filter(o => o.clienteId === c.id && !['interesse', 'cancelado'].includes(o.etapa)).map(o => tsMs(toDateStr(o.dataPagamento) || toDateStr(o.data))));
+      const rows = [];
+      (state.contas || []).forEach(x => {
+        const f = x.funil || {}, car = x.carrinho || {}, itens = Array.isArray(car.itens) ? car.itens : [];
+        const cli = acharCliente(x.clubToken, x.whatsapp), compra = ultimaCompra(cli), carAt = tsMs(car.atualizadoEm);
+        const etapa = compra ? 'comprou' : f.checkout ? 'checkout' : f.carrinho ? 'carrinho' : f.viu_produto ? 'viu_produto' : f.visita ? 'visita' : 'cadastro';
+        rows.push({ tipo: 'conta', id: x.id, nome: x.nome || '(sem nome)', email: x.email || '', whatsapp: x.whatsapp || '', contatoOk: !!x.contatoOk, cli, clube: !!(cli || x.clubToken),
+          etapa, f, itens, valorPix: Number(car.valorPix || 0), carAt, enviado: !!car.enviadoEm, vistos: Array.isArray(x.vistos) ? x.vistos : [],
+          crm: (x.crm && x.crm.status) || 'novo', criado: tsMs(x.criadoEm), ultimo: Math.max(tsMs(x.atualizadoEm), carAt),
+          abandonado: itens.length > 0 && carAt > 0 && now - carAt > ABANDONO_MS && !(compra && compra >= carAt - 86400000) });
+      });
+      (state.carrinhos || []).forEach(x => {
+        const itens = Array.isArray(x.itens) ? x.itens : [], at = tsMs(x.atualizadoEm), cli = acharCliente('', x.whatsapp), compra = ultimaCompra(cli);
+        rows.push({ tipo: 'visitante', id: x.id, nome: x.nome || '(sem nome)', email: '', whatsapp: x.whatsapp || '', contatoOk: !!x.contatoOk, cli, clube: !!cli,
+          etapa: compra && compra >= at - 86400000 ? 'comprou' : x.status === 'whatsapp' ? 'checkout' : 'carrinho', f: {}, itens, valorPix: Number(x.valorPix || 0), carAt: at,
+          enviado: x.status === 'whatsapp', vistos: [], crm: (x.crm && x.crm.status) || 'novo', criado: tsMs(x.criadoEm), ultimo: at,
+          abandonado: itens.length > 0 && now - at > ABANDONO_MS && !(compra && compra >= at - 86400000) });
+      });
+      return rows;
+    }
+    async function dbMerge(col, id, data) {
+      if (state.mode === 'firebase') {
+        const { doc, setDoc } = fb.fsMod;
+        try { await setDoc(doc(fb.db, col, id), data, { merge: true }); } catch (e) { showDbError(e, 'salvar'); throw e; }
+      } else {
+        const arr = state[col] || []; const it = arr.find(x => x.id === id); if (it) Object.assign(it, data); persistDemo();
+      }
+    }
+    function funilMsg(r) {
+      const nome = String(r.nome).split(' ')[0];
+      if (r.itens.length) {
+        const pecas = r.itens.slice(0, 3).map(i => `${i.nome}${i.tam ? ` (${i.tam})` : ''}`).join(', ') + (r.itens.length > 3 ? ` e mais ${r.itens.length - 3}` : '');
+        return `Oi, ${nome}! Aqui é da ${state.configPublica.nomeLoja || 'Hype Select'}. Vi que você separou ${pecas} no carrinho (${brl(r.valorPix)} no Pix). Ficou alguma dúvida de número, prazo ou pagamento? Posso te ajudar a finalizar.`;
+      }
+      const v = r.vistos[0];
+      return v ? `Oi, ${nome}! Aqui é da ${state.configPublica.nomeLoja || 'Hype Select'}. Obrigado pelo cadastro no site. Vi que você olhou ${v.nome}. Quer mais fotos ou que eu confirme seu número?`
+        : `Oi, ${nome}! Aqui é da ${state.configPublica.nomeLoja || 'Hype Select'}. Obrigado pelo cadastro no site. Posso te ajudar a encontrar alguma peça?`;
+    }
+    function renderFunil() {
+      const wrap = document.getElementById('view-funil');
+      const all = funilRows();
+      const contas = all.filter(r => r.tipo === 'conta');
+      const idx = (e) => FUNIL.findIndex(x => x[0] === e);
+      const alcance = FUNIL.map(([k], i) => contas.filter(r => idx(r.etapa) >= i || (k !== 'comprou' && r.f[k])).length);
+      const total = alcance[0] || 0;
+      const nVis = all.filter(r => r.tipo === 'visitante').length, nAb = all.filter(r => r.abandonado).length;
+      const q = (state.fq || '').toLowerCase();
+      const tab = state.ftab;
+      const rows = all.filter(r => tab === 'todos' ? true : tab === 'abandonados' ? r.abandonado && !['convertido', 'descartado'].includes(r.crm)
+          : tab === 'clube' ? r.clube : tab.startsWith('crm:') ? r.crm === tab.slice(4) : r.etapa === tab)
+        .filter(r => !q || `${r.nome} ${r.email} ${r.whatsapp}`.toLowerCase().includes(q))
+        .sort((a, b) => b.ultimo - a.ultimo);
+      wrap.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-head"><div><div class="card-title">Funil de quem tem cadastro no site</div>
+          <div class="card-sub">${total} cadastro(s) · ${nVis} carrinho(s) de visitantes que deixaram o WhatsApp · ${nAb} carrinho(s) parados há mais de 2 h. "Comprou" conta pedidos lançados no painel para o mesmo cliente (link do HS Club ou mesmo WhatsApp).</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${FUNIL.map(([k, l], i) => { const n = alcance[i], pct = total ? Math.round(n / total * 100) : 0, prev = i ? alcance[i - 1] : n;
+              return `<button type="button" class="btn btn-xs" data-ftab="${k}" style="display:grid;grid-template-columns:150px 1fr 210px;gap:10px;align-items:center;text-align:left;padding:8px 10px;${tab === k ? 'border-color:var(--border-strong);' : ''}">
+                <span>${l}</span><span class="prog" style="margin:0;"><i style="width:${pct}%"></i></span>
+                <span style="text-align:right;"><b>${n}</b> · ${pct}%${i && prev ? ` <span style="color:var(--text-dim);">(${Math.round(n / prev * 100)}% da etapa)</span>` : ''}</span></button>`; }).join('')}
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="search" id="fSearch" placeholder="Buscar nome, e-mail ou WhatsApp..." value="${esc(state.fq || '')}" />
+            <select id="fTab">
+              <option value="abandonados">Carrinhos abandonados</option>
+              <option value="todos">Todos</option>
+              ${FUNIL.map(([k, l]) => `<option value="${k}">Parou em: ${l}</option>`).join('')}
+              <option value="clube">Ligados ao HS Club</option>
+              ${CRM_ST.map(([k, l]) => `<option value="crm:${k}">Status: ${l}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Pessoa</th><th>Etapa</th><th>Carrinho</th><th>Parado há</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>${rows.length ? rows.map(r => `<tr>
+            <td><strong>${esc(r.nome)}</strong> <span class="badge">${r.tipo === 'conta' ? 'Cadastro' : 'Visitante'}</span>${r.clube ? ' <span class="badge ok">HS Club</span>' : ''}
+              <div style="font-size:11.5px;color:var(--text-dim);">${esc(r.whatsapp)}${r.email ? ` · ${esc(r.email)}` : ''}${r.cli ? ` · cliente ${esc(r.cli.nome)}` : ''}</div>
+              <div style="font-size:11px;color:${r.contatoOk ? 'var(--ok)' : 'var(--bad)'};">${r.contatoOk ? 'Autorizou contato no WhatsApp' : 'Não autorizou contato ativo'}</div></td>
+            <td>${esc(FUNIL_LABEL[r.etapa])}${r.abandonado ? '<div><span class="badge warn">Abandonado</span></div>' : ''}
+              ${r.vistos.length ? `<div style="font-size:11px;color:var(--text-dim);max-width:220px;">Viu: ${esc(r.vistos.slice(0, 3).map(v => v.nome).join(', '))}</div>` : ''}</td>
+            <td>${r.itens.length ? `<strong>${brl(r.valorPix)}</strong> no Pix<div style="font-size:11px;color:var(--text-dim);max-width:240px;">${esc(r.itens.map(i => `${i.qtd > 1 ? i.qtd + 'x ' : ''}${i.nome}${i.tam ? ` (${i.tam})` : ''}`).join(', '))}</div>${r.enviado ? '<div style="font-size:11px;color:var(--text-muted);">Enviou no WhatsApp</div>' : ''}` : '<span style="color:var(--text-dim);">vazio</span>'}</td>
+            <td>${r.itens.length ? tempoParado(r.carAt) : tempoParado(r.ultimo)}</td>
+            <td><select data-fcrm="${r.tipo}|${esc(r.id)}">${CRM_ST.map(([k, l]) => `<option value="${k}" ${r.crm === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+            <td style="white-space:nowrap;">
+              ${r.contatoOk ? `<button class="btn btn-xs btn-ok" data-fwa="${r.tipo}|${esc(r.id)}">WhatsApp</button>` : ''}
+              ${r.tipo === 'visitante' ? `<button class="btn btn-xs btn-danger" data-fdel="${esc(r.id)}" title="Apagar este carrinho (pedido de exclusão do cliente)">×</button>` : ''}
+            </td></tr>`).join('') : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-dim);">Nada nesta visualização.</td></tr>`}</tbody>
+        </table></div>
+        <p style="font-size:12px;color:var(--text-dim);margin-top:10px;">O botão de WhatsApp só aparece para quem autorizou contato. Nada é enviado automaticamente. Para atualizar pontos e pedidos que o cliente vê em "Minha conta", use Clientes > Link vitrine (ou salve um pedido do cliente).</p>`;
+      document.getElementById('fTab').value = tab;
+      document.getElementById('fTab').onchange = (e) => { state.ftab = e.target.value; renderFunil(); };
+      document.getElementById('fSearch').oninput = (e) => { state.fq = e.target.value; clearTimeout(state.__fqT); state.__fqT = setTimeout(() => { renderFunil(); const el = document.getElementById('fSearch'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 300); };
+      wrap.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { state.ftab = b.dataset.ftab; renderFunil(); });
+      const col = (t) => t === 'conta' ? 'contas' : 'carrinhos';
+      const setCrm = async (t, id, st) => {
+        await dbMerge(col(t), id, { crm: { status: st, em: new Date().toISOString() } });
+        const it = (state[col(t)] || []).find(x => x.id === id); if (it) it.crm = { status: st };
+      };
+      wrap.querySelectorAll('[data-fcrm]').forEach(s => s.onchange = async () => {
+        const [t, id] = s.dataset.fcrm.split('|');
+        try { await setCrm(t, id, s.value); toast('Status atualizado.'); renderFunil(); updateBadges(); } catch (_) {}
+      });
+      wrap.querySelectorAll('[data-fwa]').forEach(b => b.onclick = async () => {
+        const [t, id] = b.dataset.fwa.split('|');
+        const r = all.find(x => x.tipo === t && x.id === id); if (!r) return;
+        openWa(r.whatsapp, funilMsg(r));
+        if (r.crm === 'novo') { try { await setCrm(t, id, 'contatado'); renderFunil(); updateBadges(); } catch (_) {} }
+      });
+      wrap.querySelectorAll('[data-fdel]').forEach(b => b.onclick = async () => {
+        if (!confirm('Apagar este carrinho e o contato do visitante?')) return;
+        try { await dbDelete('carrinhos', b.dataset.fdel); if (state.mode === 'firebase') state.carrinhos = state.carrinhos.filter(x => x.id !== b.dataset.fdel); renderFunil(); updateBadges(); } catch (_) {}
+      });
     }
 
     // ============ ATTENTION ITEMS ============
@@ -2403,6 +2549,13 @@
         const id = existing ? existing.id : uid('ord');
         await dbSet('pedidos', id, data);
         await logActivity(`${existing ? 'Atualizado' : 'Criado'} pedido ${data.codigo} (${STAGE_LABEL[data.etapa]}).`);
+        // Mantém a área do cliente (link pessoal do HS Club) em dia com o pedido salvo.
+        const cliLink = state.clientes.find(c => c.id === data.clienteId && c.tokenVitrine);
+        if (cliLink) {
+          const i = state.pedidos.findIndex(o => o.id === id);
+          if (i >= 0) state.pedidos[i] = { id, ...data }; else state.pedidos.push({ id, ...data });
+          syncClubLink(cliLink).catch(() => {});
+        }
         toast('Pedido salvo!');
         closeModal();
         renderCurrent();
@@ -3830,7 +3983,13 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       const token = c.tokenVitrine || randToken();
       const benef = benefOverride !== undefined ? benefOverride : (c.beneficioVitrine !== undefined ? c.beneficioVitrine
         : (m.nivel === 'Círculo HS' ? 'Você vê cada lote novo antes de ele ser anunciado.' : m.nivel === 'Icon' ? 'Você vê e reserva os lotes novos 48h antes de todo mundo.' : m.nivel === 'Hype' ? 'Você vê os lotes novos 24h antes de todo mundo.' : ''));
-      await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, credito: m.saldoReais, codigo: clientRefCode(c), beneficio: benef, atualizadoEm: new Date().toISOString() });
+      // Resumo da área do cliente (minha-conta.html): sem custos, margens, fornecedor ou endereço.
+      const pedidos = state.pedidos.filter(o => o.clienteId === c.id && !['interesse', 'cancelado'].includes(o.etapa))
+        .sort((x, y) => String(y.dataPagamento || y.data || '').localeCompare(String(x.dataPagamento || x.data || ''))).slice(0, 10)
+        .map(o => ({ codigo: String(o.codigo || ''), peca: String(o.itemNome || '').slice(0, 100), etapa: STAGE_LABEL[o.etapa] || '', data: toDateStr(o.dataPagamento) || toDateStr(o.data),
+          previsao: ['entregue', 'pos_venda'].includes(o.etapa) ? '' : toDateStr(o.previsaoEntrega), rastreio: String(o.rastreio || '').slice(0, 120) }));
+      await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, credito: m.saldoReais, pendentes: m.saldoPend,
+        proxNivel: m.proxNivel, falta: Math.round(m.falta), pct: Math.round(m.pct), pedidos, codigo: clientRefCode(c), beneficio: benef, atualizadoEm: new Date().toISOString() });
       if (c.tokenVitrine !== token || (benefOverride !== undefined && c.beneficioVitrine !== benefOverride)) {
         const upd = { ...c, tokenVitrine: token }; if (benefOverride !== undefined) upd.beneficioVitrine = benefOverride; delete upd.id;
         await dbSet('clientes', c.id, upd);
@@ -4612,6 +4771,8 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       });
       state.vitrineStats = db.vitrineStats || {};
       state.clubLinks = db.club_links || {};
+      state.contas = Array.isArray(db.contas) ? db.contas : [];
+      state.carrinhos = Array.isArray(db.carrinhos) ? db.carrinhos : [];
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       renderCurrent();
@@ -4640,6 +4801,13 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           if (col === 'atividades') state.atividades.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
           renderFromStream();
         }, (err) => console.error(col, err)));
+      });
+      // Cadastros do site e carrinhos de visitantes (funil). Erro aqui não derruba o painel.
+      ['contas', 'carrinhos'].forEach(col => {
+        unsubs.push(onSnapshot(collection(fb.db, col), (snap) => {
+          state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (state.view === 'funil') renderFromStream(); else updateBadges();
+        }, (err) => console.warn(col, err.message)));
       });
       unsubs.push(onSnapshot(collection(fb.db, 'vitrine_stats'), (snap) => {
         const map = {};
@@ -4717,6 +4885,13 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           authMod.onAuthStateChanged(auth, (user) => {
             clearFirebaseStreams();
             if (user) {
+              // Só a conta do dono abre o painel. Cadastro de cliente do site não entra aqui.
+              fb.fsMod.getDoc(fb.fsMod.doc(fb.db, 'config_privada', 'loja')).catch((e) => {
+                if (/permission|insufficient/i.test(String(e && e.message))) {
+                  toast('Esta conta não tem acesso ao painel.', 'err');
+                  authMod.signOut(auth);
+                }
+              });
               state.user = user;
               document.getElementById('authScreen').classList.add('hidden');
               document.getElementById('appShell').classList.remove('hidden');

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Minha conta | Hype Select</title>
+  <meta name="description" content="Cadastro e área do cliente Hype Select: HS Club, pontos, pedidos e carrinho." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./paginas.css" />
+  <style>
+    .acc { max-width: 560px; }
+    .box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin: 16px 0; }
+    .box h2 { margin-top: 0; }
+    .f { display: flex; flex-direction: column; gap: 5px; margin: 10px 0; font-size: 12.5px; color: var(--text-muted); }
+    .f input { padding: 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: #16161b; color: #fff; font-size: 15px; }
+    .chk { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--text-muted); margin: 10px 0; line-height: 1.5; }
+    .chk input { margin-top: 4px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .btn-g { background: #fff; color: #111; }
+    .tabs { display: flex; gap: 8px; margin: 14px 0 4px; }
+    .tabs button { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .tabs button.on { color: #fff; border-color: var(--border-strong); background: var(--surface-hover); }
+    .msg { font-size: 13px; min-height: 1.2em; margin-top: 8px; }
+    .msg.err { color: #fca5a5; } .msg.ok { color: #86efac; }
+    .big { font-size: 30px; font-weight: 600; line-height: 1.1; }
+    .muted { color: var(--text-muted); font-size: 13px; }
+    .prog { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); margin: 10px 0 4px; overflow: hidden; }
+    .prog i { display: block; height: 100%; background: var(--silver-grad); }
+    .ped { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    .ped:last-child { border-bottom: 0; }
+    .link-del { background: none; border: 0; color: var(--text-dim); text-decoration: underline; cursor: pointer; font-size: 12.5px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="site-nav">
+    <a class="nb" href="./" data-brand>Hype Select</a>
+    <nav>
+      <span class="site-nav-links"><a href="./">Catálogo</a><a href="hs-club.html">HS Club</a><a href="como-comprar.html">Como comprar</a></span>
+      <a class="btn btn-primary" href="./#carrinho">Carrinho</a>
+    </nav>
+  </header>
+
+  <main class="acc">
+    <div class="kicker">Área do cliente</div>
+    <h1>Minha conta</h1>
+    <p class="muted" id="offline" hidden>A área do cliente funciona só no site publicado (hypeselect.com.br).</p>
+
+    <!-- 1. Entrar ou criar cadastro -->
+    <section class="box" id="secLogin" hidden>
+      <h2>Entre ou crie seu cadastro</h2>
+      <p class="muted">Com o cadastro você salva o carrinho, acompanha seus pedidos e vê seus pontos do HS Club.</p>
+      <div class="row"><button class="btn btn-g" id="bGoogle" type="button" style="width:100%;">Continuar com Google</button></div>
+      <div class="tabs"><button type="button" class="on" data-tab="entrar">Entrar com e-mail</button><button type="button" data-tab="criar">Criar com e-mail</button></div>
+      <form id="fEmail">
+        <label class="f">E-mail<input type="email" id="eMail" autocomplete="email" required /></label>
+        <label class="f">Senha<input type="password" id="eSenha" autocomplete="current-password" minlength="6" required /></label>
+        <button class="btn btn-primary" type="submit" id="bEmail" style="width:100%;">Entrar</button>
+        <div class="row"><button class="link-del" type="button" id="bReset">Esqueci minha senha</button></div>
+      </form>
+      <p class="msg" id="mLogin"></p>
+    </section>
+
+    <!-- 2. Completar cadastro -->
+    <section class="box" id="secCad" hidden>
+      <h2 id="cadTitulo">Complete seu cadastro</h2>
+      <p class="muted">Pedimos só o necessário para atender seus pedidos.</p>
+      <form id="fCad">
+        <label class="f">Nome<input id="cNome" maxlength="100" autocomplete="name" required /></label>
+        <label class="f">WhatsApp com DDD<input id="cWa" maxlength="25" inputmode="tel" autocomplete="tel" required /></label>
+        <label class="f">E-mail<input id="cMail" disabled /></label>
+        <label class="chk"><input type="checkbox" id="cLgpd" required /> <span>Li e aceito a <a href="privacidade.html" target="_blank">Política de privacidade</a>. A Hype Select guarda meus dados de cadastro, carrinho e as peças que vejo no site para atender meus pedidos.</span></label>
+        <label class="chk"><input type="checkbox" id="cContato" /> <span>Aceito que a Hype Select me chame no WhatsApp sobre meu carrinho, pedidos e novidades. (Opcional, posso desmarcar quando quiser.)</span></label>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Salvar cadastro</button>
+      </form>
+      <p class="msg" id="mCad"></p>
+    </section>
+
+    <!-- 3. Área do cliente -->
+    <div id="secArea" hidden>
+      <p class="muted">Olá, <b id="aNome"></b>. <button class="link-del" type="button" id="bSair">Sair</button></p>
+
+      <section class="box" id="boxClub">
+        <h2>HS Club</h2>
+        <div id="clubOn" hidden>
+          <div class="muted">Sua classe</div>
+          <div class="big" id="clNivel"></div>
+          <div id="clProx" class="muted"></div>
+          <div class="prog"><i id="clPct" style="width:0"></i></div>
+          <div class="row" style="justify-content:space-between;">
+            <div><div class="muted">Pontos disponíveis</div><div class="big" id="clPts"></div><div class="muted" id="clCred"></div></div>
+            <div><div class="muted">Pendentes</div><div class="big" id="clPend" style="font-size:22px;"></div></div>
+          </div>
+          <p class="muted" id="clBenef"></p>
+          <h3 style="margin-top:18px;">Indique amigos</h3>
+          <p class="muted">Seu código: <b id="clCod"></b>. Quem compra pelo seu link ganha desconto na 1ª compra e você ganha pontos.</p>
+          <div class="row"><button class="btn" type="button" id="bCopiar">Copiar meu link de indicação</button></div>
+          <p class="muted" id="clAtual" style="font-size:11.5px;margin-top:10px;"></p>
+        </div>
+        <div id="clubOff" hidden>
+          <p class="muted">Já comprou com a gente? Cole aqui o link pessoal do HS Club que enviamos no WhatsApp para ligar seus pontos a este cadastro.</p>
+          <label class="f">Link pessoal<input id="clLink" placeholder="https://hypeselect.com.br/?c=..." /></label>
+          <div class="row"><button class="btn btn-primary" type="button" id="bLigar">Ligar meus pontos</button><a class="btn" id="bPedirLink" href="#">Pedir meu link no WhatsApp</a></div>
+          <p class="msg" id="mClub"></p>
+        </div>
+      </section>
+
+      <section class="box" id="boxPed" hidden>
+        <h2>Meus pedidos</h2>
+        <div id="pedLista"></div>
+      </section>
+
+      <section class="box">
+        <h2>Carrinho</h2>
+        <p class="muted" id="carTxt">Seu carrinho está vazio.</p>
+        <div class="row"><a class="btn btn-primary" href="./#carrinho">Abrir carrinho</a><a class="btn" href="./#catalogo">Ver catálogo</a></div>
+      </section>
+
+      <section class="box">
+        <h2>Meus dados</h2>
+        <p class="muted" id="dadosTxt"></p>
+        <div class="row"><button class="btn" type="button" id="bEditar">Editar dados e autorizações</button></div>
+        <div class="row"><button class="link-del" type="button" id="bExcluir">Excluir meu cadastro</button></div>
+        <p class="msg" id="mDados"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"><a class="fb" href="./" data-brand>Hype Select</a> · <a href="privacidade.html">Privacidade</a></footer>
+
+  <script src="./firebase-config.js"></script>
+  <script src="./paginas.js"></script>
+  <script src="./conta.js"></script>
+  <script>
+  (function () {
+    var C = window.HSConta, $ = function (id) { return document.getElementById(id); };
+    var brl = function (v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
+    var ls = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } };
+    var modo = 'entrar', club = null, editando = false;
+    function show(id) { ['secLogin', 'secCad', 'secArea'].forEach(function (s) { $(s).hidden = s !== id; }); }
+    function msg(id, t, ok) { $(id).textContent = t || ''; $(id).className = 'msg ' + (ok ? 'ok' : 'err'); }
+    var ERR = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'Não achamos esse e-mail. Toque em "Criar com e-mail".',
+      'auth/email-already-in-use': 'Esse e-mail já tem cadastro. Toque em "Entrar com e-mail".', 'auth/weak-password': 'Use uma senha com pelo menos 6 caracteres.',
+      'auth/invalid-email': 'E-mail inválido.', 'auth/popup-closed-by-user': 'Janela do Google fechada antes de concluir.', 'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco.',
+      'auth/operation-not-allowed': 'Esse tipo de login ainda não foi ativado pela loja.', 'auth/requires-recent-login': 'Por segurança, saia e entre de novo antes de excluir.' };
+    var erro = function (e) { return ERR[e && e.code] || 'Não foi possível concluir agora. Tente de novo.'; };
+
+    if (!(window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY())) { $('offline').hidden = false; return; }
+
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.onclick = function () {
+        modo = b.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        $('bEmail').textContent = modo === 'criar' ? 'Criar cadastro' : 'Entrar';
+        $('eSenha').autocomplete = modo === 'criar' ? 'new-password' : 'current-password';
+      };
+    });
+
+    C.load().then(function (ctx) {
+      var a = ctx.a;
+      $('bGoogle').onclick = async function () {
+        msg('mLogin', '');
+        var prov = new a.GoogleAuthProvider();
+        try { await a.signInWithPopup(ctx.auth, prov); }
+        catch (e) { if (e && e.code === 'auth/popup-blocked') a.signInWithRedirect(ctx.auth, prov); else msg('mLogin', erro(e)); }
+      };
+      $('fEmail').onsubmit = async function (ev) {
+        ev.preventDefault(); msg('mLogin', '');
+        var m = $('eMail').value.trim(), s = $('eSenha').value;
+        try { if (modo === 'criar') await a.createUserWithEmailAndPassword(ctx.auth, m, s); else await a.signInWithEmailAndPassword(ctx.auth, m, s); }
+        catch (e) { msg('mLogin', erro(e)); }
+      };
+      $('bReset').onclick = async function () {
+        var m = $('eMail').value.trim();
+        if (!m) return msg('mLogin', 'Digite seu e-mail acima primeiro.');
+        try { await a.sendPasswordResetEmail(ctx.auth, m); msg('mLogin', 'Enviamos um link para criar uma nova senha.', true); } catch (e) { msg('mLogin', erro(e)); }
+      };
+      $('bSair').onclick = function () { a.signOut(ctx.auth); };
+      document.addEventListener('hs-conta', function (e) { tela(e.detail.user, e.detail.conta); });
+      C.quando().then(function (u) { tela(u, C.conta); });
+    }).catch(function () { $('offline').hidden = false; });
+
+    function tela(u, conta) {
+      if (!u) { show('secLogin'); return; }
+      if (!conta || editando) {
+        $('cadTitulo').textContent = conta ? 'Editar meus dados' : 'Complete seu cadastro';
+        $('cNome').value = (conta && conta.nome) || u.displayName || '';
+        $('cWa').value = (conta && conta.whatsapp) || '';
+        $('cMail').value = u.email || '';
+        $('cLgpd').checked = !!(conta && conta.lgpd);
+        $('cContato').checked = !!(conta && conta.contatoOk);
+        show('secCad'); return;
+      }
+      show('secArea');
+      $('aNome').textContent = conta.nome.split(' ')[0];
+      $('dadosTxt').textContent = conta.nome + ' · ' + conta.whatsapp + ' · ' + (u.email || '') + ' · Contato pelo WhatsApp: ' + (conta.contatoOk ? 'autorizado' : 'não autorizado');
+      var car = conta.carrinho && Array.isArray(conta.carrinho.itens) ? conta.carrinho.itens : [];
+      $('carTxt').textContent = car.length ? car.length + ' peça(s) salvas · ' + brl(conta.carrinho.valorPix) + ' no Pix' : 'Seu carrinho está vazio.';
+      carregarClub(conta);
+    }
+
+    $('fCad').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var nome = $('cNome').value.trim(), wa = $('cWa').value.trim();
+      if (nome.length < 2) return msg('mCad', 'Informe seu nome.');
+      if (wa.replace(/\D/g, '').length < 10) return msg('mCad', 'Informe seu WhatsApp com DDD.');
+      if (!$('cLgpd').checked) return msg('mCad', 'Para criar o cadastro, aceite a Política de privacidade.');
+      var d = { nome: nome.slice(0, 100), whatsapp: wa.slice(0, 25), email: String(C.user.email || '').slice(0, 120), lgpd: true, contatoOk: $('cContato').checked };
+      if (!C.conta) {
+        d.lgpdEm = C.ctx.f.serverTimestamp();
+        var tk = ls('hs_club_token'); if (tk && /^[a-z0-9]{10,40}$/i.test(tk)) d.clubToken = tk;
+        try { var r = JSON.parse(ls('hs_ref') || 'null'); if (r && r.c) d.ref = String(r.c).slice(0, 20); } catch (_) {}
+      }
+      try { var ct = await C.salvar(d); editando = false; tela(C.user, ct); }
+      catch (e) {
+        if (d.clubToken) { delete d.clubToken; try { var ct2 = await C.salvar(d); editando = false; tela(C.user, ct2); return; } catch (_) {} }
+        msg('mCad', 'Não foi possível salvar. Tente de novo.');
+      }
+    };
+    $('bEditar').onclick = function () { editando = true; tela(C.user, C.conta); };
+
+    async function carregarClub(conta) {
+      var f = C.ctx.f, tk = conta.clubToken;
+      club = null;
+      if (tk) { try { var s = await f.getDoc(f.doc(C.ctx.db, 'club_links', tk)); if (s.exists()) club = s.data(); } catch (_) {} }
+      $('clubOn').hidden = !club; $('clubOff').hidden = !!club;
+      var wa = String((window.HS_DEFAULT_PUBLIC || {}).whatsapp || '5591992707378').replace(/\D/g, '');
+      $('bPedirLink').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Olá! Fiz meu cadastro no site (' + conta.nome + ') e quero meu link pessoal do HS Club.');
+      $('bPedirLink').target = '_blank';
+      $('boxPed').hidden = !(club && Array.isArray(club.pedidos) && club.pedidos.length);
+      if (!club) return;
+      $('clNivel').textContent = club.nivel || 'Select';
+      $('clProx').textContent = club.proxNivel ? 'Faltam ' + brl(club.falta) + ' em compras para a classe ' + club.proxNivel + '.' : 'Você está na classe mais alta.';
+      $('clPct').style.width = Math.max(0, Math.min(100, Number(club.pct || (club.proxNivel ? 0 : 100)))) + '%';
+      $('clPts').textContent = Math.round(Number(club.pontos) || 0).toLocaleString('pt-BR');
+      $('clCred').textContent = club.credito != null ? brl(club.credito) + ' em crédito' : '';
+      $('clPend').textContent = Math.round(Number(club.pendentes) || 0).toLocaleString('pt-BR');
+      $('clBenef').textContent = club.beneficio || '';
+      $('clCod').textContent = club.codigo || '';
+      $('clAtual').textContent = club.atualizadoEm ? 'Atualizado em ' + new Date(club.atualizadoEm).toLocaleDateString('pt-BR') + '.' : '';
+      $('pedLista').innerHTML = '';
+      (club.pedidos || []).forEach(function (p) {
+        var d = document.createElement('div'); d.className = 'ped';
+        var l = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('div');
+        b.textContent = (p.codigo ? p.codigo + ' · ' : '') + (p.peca || '');
+        sm.className = 'muted';
+        sm.textContent = [p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : '', p.previsao ? 'previsão ' + new Date(p.previsao + 'T12:00').toLocaleDateString('pt-BR') : '', p.rastreio ? 'rastreio ' + p.rastreio : ''].filter(Boolean).join(' · ');
+        l.appendChild(b); l.appendChild(sm);
+        var st = document.createElement('span'); st.textContent = p.etapa || '';
+        d.appendChild(l); d.appendChild(st); $('pedLista').appendChild(d);
+      });
+    }
+
+    $('bCopiar').onclick = function () {
+      var url = location.origin + '/?ref=' + encodeURIComponent((club && club.codigo) || '');
+      if (navigator.share) { navigator.share({ title: 'Hype Select', text: 'Conheça a Hype Select pelo meu link:', url: url }).catch(function () {}); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { $('bCopiar').textContent = 'Link copiado'; }, function () { prompt('Copie o link:', url); });
+    };
+    $('bLigar').onclick = async function () {
+      var v = $('clLink').value.trim(), m = v.match(/[?&]c=([a-z0-9]{10,40})/i) || v.match(/^([a-z0-9]{10,40})$/i);
+      if (!m) return msg('mClub', 'Cole o link completo que recebeu no WhatsApp.');
+      try { var ct = await C.salvar({ clubToken: m[1] }); msg('mClub', ''); carregarClub(ct); }
+      catch (_) { msg('mClub', 'Esse link não foi encontrado. Peça um novo pelo WhatsApp.'); }
+    };
+    $('bExcluir').onclick = async function () {
+      if (!confirm('Excluir seu cadastro, carrinho salvo e histórico do site? Seus pedidos e pontos do HS Club continuam com a loja.')) return;
+      var ctx = C.ctx;
+      try {
+        await ctx.f.deleteDoc(ctx.f.doc(ctx.db, 'contas', C.user.uid));
+        await ctx.a.deleteUser(C.user);
+      } catch (e) { msg('mDados', erro(e)); }
+    };
+  })();
+  </script>
+</body>
+</html>

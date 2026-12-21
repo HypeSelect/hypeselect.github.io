@@ -38,7 +38,7 @@ window.HS_TEXTOS = [
   ['comoTitulo', 'Como funciona', 'Título', 'Como funciona'],
   ['comoSub', 'Como funciona', 'Frase abaixo do título (política de pagamento)', 'Pedido confirmado mediante pagamento integral no ato: Pix com desconto, espécie ou cartão em até 10x sem juros. Não trabalhamos com sinal parcial, boleto parcelado ou pagamento na entrega.', 'area'],
   ['como1t', 'Como funciona', 'Passo 1: título', 'Escolha sua peça'],
-  ['como1d', 'Como funciona', 'Passo 1: texto', 'Toque em "Pedir" para abrir o WhatsApp com tamanho e forma de pagamento já selecionados.', 'area'],
+  ['como1d', 'Como funciona', 'Passo 1: texto', 'Adicione as peças ao carrinho com o número escolhido e envie o pedido pronto pelo WhatsApp.', 'area'],
   ['como2t', 'Como funciona', 'Passo 2: título', 'Pagamento integral no ato'],
   ['como2d', 'Como funciona', 'Passo 2: texto', 'Reserva e compra imediata via Pix com desconto, espécie ou cartão em até 10x sem juros.', 'area'],
   ['como3t', 'Como funciona', 'Passo 3: título', 'Conferência e entrega'],
