@@ -45,6 +45,9 @@
   <meta property="og:description" content="Curadoria de importados premium. Envio para todo o Brasil. Pix com desconto, espécie ou cartão em até 10x sem juros." />
   <meta property="og:image" content="https://hypeselect.github.io/og-image.png" />
   <meta property="og:url" content="https://hypeselect.github.io/" />
+  <meta property="og:site_name" content="Hype Select" />
+  <link rel="canonical" href="https://hypeselect.github.io/" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Store", "name": "Hype Select", "url": "https://hypeselect.github.io/", "image": "https://hypeselect.github.io/og-image.png", "logo": "https://hypeselect.github.io/icon-512.png", "description": "Loja online de curadoria de importados premium, com envio para todo o Brasil.", "telephone": "+55 91 99270-7378", "areaServed": "BR", "sameAs": ["https://instagram.com/hypeselect.br"], "paymentAccepted": "Pix, dinheiro, cartão de crédito"}</script>
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="description" content="Curadoria de importados premium. Envio para todo o Brasil. Pagamento integral via Pix com desconto, espécie ou cartão em até 10x sem juros." />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -596,6 +599,10 @@
       align-items: center;
     }
     footer a:hover { color: var(--text); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 12px; }
+    .more-link { text-align: center; margin-top: 18px; font-size: 13px; }
+    .more-link a, .faq-more a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+    .more-link a:hover, .faq-more a:hover { color: #fff; }
 
     /* Floating WhatsApp */
     .wa-float {
@@ -934,6 +941,7 @@
       <a href="#padrao" data-txt="navPadrao">Nosso padrão</a>
       <a href="#como-comprar" data-txt="navComo">Como funciona</a>
       <a href="#club" data-txt="navClub">HS Club</a>
+      <a href="sobre.html">Sobre</a>
       <a href="#" class="btn btn-primary" id="navWa" data-txt="navContato">Falar no WhatsApp</a>
     </nav>
   </div>
@@ -1067,6 +1075,9 @@
       </div>
     </section>
 
+    <p class="more-link"><a href="hs-club.html">Ver todas as regras do HS Club</a></p>
+    </section>
+
     <section class="section reveal" id="depoimentos" style="display:none">
       <div class="sec-title" style="margin-top:0"><h2 data-txt="provTitulo">O que dizem nossos clientes</h2><p data-txt="provSub">Relatos reais de quem já comprou com a gente.</p></div>
       <div class="deps" id="depGrid"></div>
@@ -1127,6 +1138,7 @@
         </details>
         <details class="faq-item">
           <summary data-txt="faqQ3">Como funcionam trocas e arrependimento?</summary>
+          <p class="faq-more"><a href="trocas.html">Ver a política de trocas e devoluções</a></p>
           <p id="faqTroca">Cada peça passa por conferência de acabamento antes da entrega. Antes de concluir seu pedido, confirme medidas, modelo e cor pelo nosso WhatsApp. Por se tratar de itens importados e de reposição restrita, não mantemos troca automática; casos pontuais são analisados individualmente pelo atendimento.</p>
         </details>
         <details class="faq-item">
@@ -1140,7 +1152,8 @@
       <div class="fb" id="footerBrand">Hype Select</div>
       <div><a id="footerWa" href="#" target="_blank" rel="noopener">(91) 99270-7378</a></div>
       <div><a id="footerIg" href="https://instagram.com/hypeselect.br" target="_blank" rel="noopener">Instagram @hypeselect.br</a></div>
-      <div><a href="privacidade.html" style="color:var(--text-dim);font-size:12px;">Política de privacidade</a></div>
+      <div style="color:var(--text);">Loja online · Entregas para todo o Brasil</div>
+      <div class="footer-links"><a href="sobre.html">Sobre</a><a href="como-comprar.html">Como comprar</a><a href="trocas.html">Trocas e devoluções</a><a href="hs-club.html">HS Club</a><a href="privacidade.html">Privacidade</a></div>
     </footer>
   </div>
 
