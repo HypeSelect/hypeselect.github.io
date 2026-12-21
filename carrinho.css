@@ -58,3 +58,9 @@
 .cart-ok-item b { display: block; font-size: 13px; margin-top: 2px; }
 .cart-ok-sum { font-size: 12px; color: var(--text-muted, #a1a1aa); margin: 10px 0; }
 .cart-ok-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.cart-login { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid rgba(255,255,255,.16); border-radius: 14px; background: #15151a; }
+.cart-login b { font-size: 14px; }
+.cart-login span { font-size: 12px; color: var(--text-muted, #a1a1aa); line-height: 1.45; }
+.cart-ok-login { font-size: 12px; color: var(--text-muted, #a1a1aa); margin: 10px 0 0; line-height: 1.45; }
+.cart-ok-login button { background: none; border: 0; padding: 0; color: #fff; text-decoration: underline; font: inherit; cursor: pointer; }
