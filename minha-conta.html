@@ -34,6 +34,20 @@
     .prog i { display: block; height: 100%; background: var(--silver-grad); }
     .ped { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
     .ped:last-child { border-bottom: 0; }
+    .ped { flex-direction: column; }
+    .ped-top { display: flex; justify-content: space-between; gap: 10px; }
+    .tl { display: flex; margin: 10px 0 4px; }
+    .tl span { flex: 1; position: relative; padding-top: 16px; font-size: 10.5px; color: var(--text-muted); text-align: center; line-height: 1.25; }
+    .tl span::before { content: ''; position: absolute; top: 4px; left: 0; right: 0; height: 2px; background: rgba(255,255,255,.1); }
+    .tl span:first-child::before { left: 50%; } .tl span:last-child::before { right: 50%; }
+    .tl span::after { content: ''; position: absolute; top: 0; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: #2a2a31; }
+    .tl span.on { color: #fff; } .tl span.on::after, .tl span.on::before { background: #e5e7eb; }
+    .rast { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+    .vistos { display: flex; flex-direction: column; }
+    .vistos a { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; text-decoration: none; }
+    .vistos a:last-child { border-bottom: 0; }
+    .ajuda { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ajuda a { text-align: center; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: normal; font-size: 12.5px; }
     .link-del { background: none; border: 0; color: var(--text-dim); text-decoration: underline; cursor: pointer; font-size: 12.5px; }
     [hidden] { display: none !important; }
   </style>
@@ -97,6 +111,8 @@
             <div><div class="muted">Pontos disponíveis</div><div class="big" id="clPts"></div><div class="muted" id="clCred"></div></div>
             <div><div class="muted">Pendentes</div><div class="big" id="clPend" style="font-size:22px;"></div></div>
           </div>
+          <p class="muted" id="clResg"></p>
+          <p class="muted" id="clVence"></p>
           <p class="muted" id="clBenef"></p>
           <h3 style="margin-top:18px;">Indique amigos</h3>
           <p class="muted">Seu código: <b id="clCod"></b>. Quem compra pelo seu link ganha desconto na 1ª compra e você ganha pontos.</p>
@@ -116,10 +132,27 @@
         <div id="pedLista"></div>
       </section>
 
+      <section class="box" id="boxVistos" hidden>
+        <h2>Peças que você viu</h2>
+        <div class="vistos" id="vistosLista"></div>
+      </section>
+
       <section class="box">
         <h2>Carrinho</h2>
         <p class="muted" id="carTxt">Seu carrinho está vazio.</p>
         <div class="row"><a class="btn btn-primary" href="./#carrinho">Abrir carrinho</a><a class="btn" href="./#catalogo">Ver catálogo</a></div>
+      </section>
+
+      <section class="box">
+        <h2>Precisa de ajuda?</h2>
+        <div class="ajuda">
+          <a class="btn" id="bAjudaWa" href="#">Falar no WhatsApp</a>
+          <a class="btn" href="como-comprar.html">Como comprar</a>
+          <a class="btn" href="como-comprar.html">Prazos</a>
+          <a class="btn" href="trocas.html">Trocas</a>
+          <a class="btn" href="hs-club.html">Regras do HS Club</a>
+          <a class="btn" href="privacidade.html">Privacidade</a>
+        </div>
       </section>
 
       <section class="box">
@@ -212,6 +245,7 @@
       $('dadosTxt').textContent = conta.nome + ' · ' + conta.whatsapp + ' · ' + (u.email || '') + ' · Contato pelo WhatsApp: ' + (conta.contatoOk ? 'autorizado' : 'não autorizado');
       var car = conta.carrinho && Array.isArray(conta.carrinho.itens) ? conta.carrinho.itens : [];
       $('carTxt').textContent = car.length ? car.length + ' peça(s) salvas · ' + brl(conta.carrinho.valorPix) + ' no Pix' : 'Seu carrinho está vazio.';
+      vistos(conta);
       carregarClub(conta);
     }
 
@@ -244,6 +278,8 @@
       var wa = String((window.HS_DEFAULT_PUBLIC || {}).whatsapp || '5591992707378').replace(/\D/g, '');
       $('bPedirLink').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Olá! Fiz meu cadastro no site (' + conta.nome + ') e quero meu link pessoal do HS Club.');
       $('bPedirLink').target = '_blank';
+      $('bAjudaWa').href = 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Olá! Sou ' + conta.nome + ' e preciso de ajuda com meu pedido.');
+      $('bAjudaWa').target = '_blank';
       $('boxPed').hidden = !(club && Array.isArray(club.pedidos) && club.pedidos.length);
       if (!club) return;
       $('clNivel').textContent = club.nivel || 'Select';
@@ -254,17 +290,60 @@
       $('clPend').textContent = Math.round(Number(club.pendentes) || 0).toLocaleString('pt-BR');
       $('clBenef').textContent = club.beneficio || '';
       $('clCod').textContent = club.codigo || '';
+      var pts = Math.round(Number(club.pontos) || 0);
+      $('clResg').textContent = pts >= 1000 ? 'Você já pode trocar ' + Math.floor(pts / 1000) * 1000 + ' pontos por crédito. Peça no WhatsApp ao fazer o próximo pedido.' : 'Faltam ' + (1000 - pts).toLocaleString('pt-BR') + ' pontos para o seu primeiro resgate (1.000 pontos = R$ 25 em crédito).';
+      $('clVence').textContent = club.venceEm ? 'Seus pontos vencem em ' + dt(club.venceEm) + ' se não houver nova compra até lá.'
+        : (club.nivel && club.nivel !== 'Select' && club.venceEm !== undefined ? 'Na classe ' + club.nivel + ' seus pontos não vencem' + (club.nivelAte ? ' (classe garantida até ' + dt(club.nivelAte) + ').' : '.') : '');
       $('clAtual').textContent = club.atualizadoEm ? 'Atualizado em ' + new Date(club.atualizadoEm).toLocaleDateString('pt-BR') + '.' : '';
       $('pedLista').innerHTML = '';
       (club.pedidos || []).forEach(function (p) {
         var d = document.createElement('div'); d.className = 'ped';
+        var top = document.createElement('div'); top.className = 'ped-top';
         var l = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('div');
         b.textContent = (p.codigo ? p.codigo + ' · ' : '') + (p.peca || '');
         sm.className = 'muted';
-        sm.textContent = [p.data ? new Date(p.data + 'T12:00').toLocaleDateString('pt-BR') : '', p.previsao ? 'previsão ' + new Date(p.previsao + 'T12:00').toLocaleDateString('pt-BR') : '', p.rastreio ? 'rastreio ' + p.rastreio : ''].filter(Boolean).join(' · ');
+        sm.textContent = [p.data ? 'pago em ' + dt(p.data) : '', p.previsao ? 'previsão ' + dt(p.previsao) : ''].filter(Boolean).join(' · ');
         l.appendChild(b); l.appendChild(sm);
         var st = document.createElement('span'); st.textContent = p.etapa || '';
-        d.appendChild(l); d.appendChild(st); $('pedLista').appendChild(d);
+        top.appendChild(l); top.appendChild(st); d.appendChild(top);
+        // Linha do tempo: pago, encomendado, na loja, enviado (quando há rastreio) e entregue.
+        var k = p.etapaKey || ETAPA_KEY[p.etapa] || '';
+        var passos = [['pagamento_confirmado', 'Pago'], ['encomendado', 'Encomendado'], ['recebido', 'Na loja']];
+        if (p.rastreio) passos.push(['enviado', 'Enviado']);
+        passos.push(['entregue', 'Entregue']);
+        var nivel = k === 'pos_venda' || k === 'entregue' ? 99 : k === 'recebido' ? (p.rastreio ? 3 : 2) : k === 'encomendado' ? 1 : k === 'pagamento_confirmado' ? 0 : -1;
+        if (nivel >= 0) {
+          var tl = document.createElement('div'); tl.className = 'tl';
+          passos.forEach(function (ps, i) { var x = document.createElement('span'); x.textContent = ps[1]; if (i <= nivel) x.className = 'on'; tl.appendChild(x); });
+          d.appendChild(tl);
+        }
+        if (p.rastreio) {
+          var r = document.createElement('div'); r.className = 'rast muted';
+          if (/^https:\/\//i.test(p.rastreio)) { var a = document.createElement('a'); a.href = p.rastreio; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Acompanhar entrega'; r.appendChild(a); }
+          else {
+            var t = document.createElement('span'); t.textContent = 'Rastreio: ' + p.rastreio; r.appendChild(t);
+            var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'link-del'; cb.textContent = 'Copiar';
+            cb.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(p.rastreio) : Promise.reject()).then(function () { cb.textContent = 'Copiado'; }, function () { prompt('Código de rastreio:', p.rastreio); }); };
+            r.appendChild(cb);
+          }
+          d.appendChild(r);
+        }
+        $('pedLista').appendChild(d);
+      });
+    }
+
+    var ETAPA_KEY = { 'Pagamento confirmado': 'pagamento_confirmado', 'Encomendado': 'encomendado', 'Recebido': 'recebido', 'Entregue': 'entregue', 'Pós-venda': 'pos_venda' };
+    function dt(s) { var d = new Date(String(s).length === 10 ? s + 'T12:00' : s); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
+
+    function vistos(conta) {
+      var v = Array.isArray(conta.vistos) ? conta.vistos.slice(0, 6) : [];
+      $('boxVistos').hidden = !v.length;
+      $('vistosLista').innerHTML = '';
+      v.forEach(function (x) {
+        var a = document.createElement('a'); a.href = './?p=' + encodeURIComponent(x.id);
+        var n = document.createElement('span'); n.textContent = x.nome || 'Peça';
+        var q = document.createElement('span'); q.className = 'muted'; q.textContent = 'Ver peça';
+        a.appendChild(n); a.appendChild(q); $('vistosLista').appendChild(a);
       });
     }
 
