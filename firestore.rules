@@ -72,6 +72,53 @@ service cloud.firestore {
       allow list, write: if isAdmin();
     }
 
+    // ===== Cadastro do cliente no site (minha-conta.html) =====
+    // Cada pessoa lê e edita só o próprio cadastro. Status de atendimento (crm) e
+    // ligação com o cliente do painel (clienteId) só o admin altera.
+    function isSelf(uid) { return request.auth != null && request.auth.uid == uid; }
+    function contaValida(d) {
+      return d.keys().hasOnly(['nome', 'email', 'whatsapp', 'lgpd', 'lgpdEm', 'contatoOk', 'clubToken', 'ref',
+                               'criadoEm', 'atualizadoEm', 'funil', 'vistos', 'carrinho', 'crm', 'clienteId'])
+        && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 100
+        && d.whatsapp is string && d.whatsapp.size() >= 8 && d.whatsapp.size() <= 25
+        && d.email is string && d.email.size() <= 120
+        && d.lgpd == true && d.contatoOk is bool
+        && (!('clubToken' in d) || d.clubToken == '' || (d.clubToken is string && d.clubToken.size() <= 40
+              && exists(/databases/$(database)/documents/club_links/$(d.clubToken))))
+        && (!('ref' in d) || (d.ref is string && d.ref.size() <= 20))
+        && (!('funil' in d) || (d.funil is map && d.funil.keys().hasOnly(['visita', 'viu_produto', 'carrinho', 'checkout'])))
+        && (!('vistos' in d) || (d.vistos is list && d.vistos.size() <= 12))
+        && (!('carrinho' in d) || (d.carrinho is map && d.carrinho.itens is list && d.carrinho.itens.size() <= 30));
+    }
+    match /contas/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if isSelf(uid) && contaValida(request.resource.data)
+                    && !request.resource.data.keys().hasAny(['crm', 'clienteId']);
+      allow update: if isAdmin() || (isSelf(uid) && contaValida(request.resource.data)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['crm', 'clienteId', 'criadoEm']));
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+
+    // Carrinho de visitante sem cadastro: só é gravado quando a pessoa informa nome e
+    // WhatsApp e autoriza o contato. O id é aleatório e fica só no aparelho dela.
+    function carrinhoValido(d) {
+      return d.keys().hasOnly(['nome', 'whatsapp', 'contatoOk', 'status', 'origem', 'ref', 'itens', 'valorPix',
+                               'valorCheio', 'pagamento', 'criadoEm', 'atualizadoEm', 'crm'])
+        && d.nome is string && d.nome.size() >= 2 && d.nome.size() <= 100
+        && d.whatsapp is string && d.whatsapp.size() >= 8 && d.whatsapp.size() <= 25
+        && d.contatoOk == true && d.status in ['aberto', 'whatsapp'] && d.origem == 'site'
+        && d.itens is list && d.itens.size() >= 1 && d.itens.size() <= 30
+        && d.valorPix is number && d.valorCheio is number
+        && d.atualizadoEm == request.time;
+    }
+    match /carrinhos/{id} {
+      allow read: if isAdmin();
+      allow create: if carrinhoValido(request.resource.data) && !('crm' in request.resource.data);
+      allow update: if isAdmin() || (carrinhoValido(request.resource.data)
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['crm', 'criadoEm']));
+      allow delete: if true;
+    }
+
     // Bloqueia qualquer outra coleção por padrão
     match /{document=**} {
       allow read, write: if false;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hs-v3-shell-9';
+const CACHE_NAME = 'hs-v3-shell-10';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,9 @@ const APP_SHELL = [
   './firebase-config.js',
   './icon.svg',
   './vitrine-textos.js',
+  './conta.js',
+  './carrinho.js',
+  './carrinho.css',
   './icon-192.png',
   './apple-touch-icon.png',
   './manifest.json',

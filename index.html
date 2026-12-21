@@ -928,6 +928,7 @@
     .pop-no { margin-top: 12px; background: none; border: 0; color: var(--text-dim); font-size: 12.5px; cursor: pointer; } .pop-no:hover { color: var(--text); }
     @media (prefers-reduced-motion: reduce) { .hero > *, .product-card, .wa-float, .pill-dot { animation: none !important; } }
   </style>
+  <link rel="stylesheet" href="./carrinho.css" />
 </head>
 <body>
   <div id="demoBanner" class="demo-banner">
@@ -943,6 +944,8 @@
       <a href="#como-comprar" data-txt="navComo">Como funciona</a>
       <a href="#club" data-txt="navClub">HS Club</a>
       <a href="sobre.html">Sobre</a>
+      <a href="minha-conta.html" data-acc-link>Minha conta</a>
+      <a href="#carrinho" class="btn" data-cart-open>Carrinho <span data-cart-count></span></a>
       <a href="#" class="btn btn-primary" id="navWa" data-txt="navContato">Falar no WhatsApp</a>
     </nav>
   </div>
@@ -967,6 +970,7 @@
         <a href="#catalogo" class="btn btn-primary" data-txt="btnCatalogo">Ver catálogo</a>
         <a href="#lista-vip" class="btn" data-txt="btnNovidades">Receber novidades</a>
         <a href="#como-comprar" class="btn" data-txt="btnComo">Como funciona</a>
+        <a href="minha-conta.html" class="btn" data-acc-link>Entrar / Cadastrar</a>
       </div>
     </header>
 
@@ -1037,7 +1041,7 @@
         <div class="step-card">
           <span class="step-num">1</span>
           <h3 data-txt="como1t">Escolha sua peça</h3>
-          <p data-txt="como1d">Toque em "Pedir" para abrir o WhatsApp com tamanho e forma de pagamento já selecionados.</p>
+          <p data-txt="como1d">Adicione as peças ao carrinho com o número escolhido e envie o pedido pronto pelo WhatsApp.</p>
         </div>
         <div class="step-card">
           <span class="step-num">2</span>
@@ -1200,7 +1204,10 @@
           </div>
         </div>
         <div class="modal-price-summary" id="modalPriceBox"></div>
-        <button class="btn btn-primary btn-block" id="modalOrderBtn">Quero esta peça no WhatsApp</button>
+        <div class="modal-actions-2">
+          <button class="btn btn-primary btn-block" id="modalCartBtn">Adicionar ao carrinho</button>
+          <button class="btn btn-block" id="modalOrderBtn">Comprar só esta peça pelo WhatsApp</button>
+        </div>
         <p style="font-size:11.5px; color:var(--text-dim); text-align:center;">
           Pagamento integral na confirmação do pedido · Sem venda a prazo.
         </p>
@@ -1210,6 +1217,7 @@
 
   <script src="./firebase-config.js"></script>
   <script src="./vitrine-textos.js"></script>
+  <script src="./conta.js"></script>
   <script>
     (function () {
       const DEMO_KEY = 'hs_v3_demo_db';
@@ -1583,7 +1591,7 @@
                   <div class="price-card">ou até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros (${brl(pr.cheio)})</div>
                 </div>
                 <div class="card-actions">
-                  <button class="btn btn-primary btn-sm" data-wa="${esc(p.id)}">Pedir no WhatsApp</button>
+                  <button class="btn btn-primary btn-sm" data-wa="${esc(p.id)}">Adicionar ao carrinho</button>
                   <button class="btn btn-sm" data-open="${esc(p.id)}">Detalhes</button>
                 </div>
               </div>
@@ -1599,7 +1607,7 @@
             const p = products.find((x) => x.id === el.getAttribute('data-wa'));
             if (!p) return;
             if (tamsDe(p).length > 1) { openModal(p.id); pedirTamanho(); return; }
-            triggerOrder(p, tamsDe(p)[0] || '', 'Pix');
+            if (window.HSCarrinho) window.HSCarrinho.add(p, tamsDe(p)[0] || ''); else triggerOrder(p, tamsDe(p)[0] || '', 'Pix');
           });
         });
       }
@@ -1794,6 +1802,7 @@
           b.classList.toggle('active', b.getAttribute('data-pay') === 'Pix');
         });
         updateModalPriceBox();
+        if (window.HSConta && window.HSConta.user) window.HSConta.evento('viu_produto', p);
         document.getElementById('productModal').classList.add('open');
         document.body.style.overflow = 'hidden';
       }
@@ -1824,6 +1833,12 @@
         if (!currentModalProduct) return;
         if (tamsDe(currentModalProduct).length > 1 && !selectedSize) { pedirTamanho(); return; }
         triggerOrder(currentModalProduct, selectedSize, selectedPay);
+      });
+      document.getElementById('modalCartBtn').addEventListener('click', () => {
+        const p = currentModalProduct; if (!p) return;
+        if (tamsDe(p).length > 1 && !selectedSize) { pedirTamanho(); return; }
+        closeModal();
+        if (window.HSCarrinho) window.HSCarrinho.add(p, selectedSize);
       });
 
       document.getElementById('categoryChips').addEventListener('click', (e) => {
@@ -2155,6 +2170,21 @@
         }
       }
 
+      // Ponte para carrinho.js e conta.js
+      window.__hsVit = {
+        get products() { return products; }, get fb() { return fb; },
+        prices: calcProductPrices, tamPronto, temPronta, prontosDe, prazoDe, ehCalcado, fotosDe,
+        esc, openWhatsApp, track, refCode: getRefCode
+      };
+      // Cliente que já entrou na conta neste aparelho: carrega a sessão e marca a visita no funil.
+      if (window.HSConta && window.HSConta.temSessao()) {
+        window.HSConta.load().then(() => window.HSConta.quando()).then((u) => {
+          if (!u) return;
+          document.querySelectorAll('[data-acc-link]').forEach((a) => { a.textContent = 'Minha conta'; });
+          window.HSConta.evento('visita');
+        }).catch(() => {});
+      }
+
       init();
     })();
   
@@ -2173,5 +2203,6 @@
         setTimeout(() => els.forEach((e) => e.classList.add('in')), 2500);
       })();
 </script>
+  <script src="./carrinho.js"></script>
 </body>
 </html>
