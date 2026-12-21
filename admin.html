@@ -3986,10 +3986,10 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       // Resumo da área do cliente (minha-conta.html): sem custos, margens, fornecedor ou endereço.
       const pedidos = state.pedidos.filter(o => o.clienteId === c.id && !['interesse', 'cancelado'].includes(o.etapa))
         .sort((x, y) => String(y.dataPagamento || y.data || '').localeCompare(String(x.dataPagamento || x.data || ''))).slice(0, 10)
-        .map(o => ({ codigo: String(o.codigo || ''), peca: String(o.itemNome || '').slice(0, 100), etapa: STAGE_LABEL[o.etapa] || '', data: toDateStr(o.dataPagamento) || toDateStr(o.data),
+        .map(o => ({ codigo: String(o.codigo || ''), peca: String(o.itemNome || '').slice(0, 100), etapa: STAGE_LABEL[o.etapa] || '', etapaKey: String(o.etapa || ''), data: toDateStr(o.dataPagamento) || toDateStr(o.data),
           previsao: ['entregue', 'pos_venda'].includes(o.etapa) ? '' : toDateStr(o.previsaoEntrega), rastreio: String(o.rastreio || '').slice(0, 120) }));
       await dbSet('club_links', token, { nome: String(c.nome || '').split(' ')[0], nivel: m.nivel, pontos: m.saldoReal, credito: m.saldoReais, pendentes: m.saldoPend,
-        proxNivel: m.proxNivel, falta: Math.round(m.falta), pct: Math.round(m.pct), pedidos, codigo: clientRefCode(c), beneficio: benef, atualizadoEm: new Date().toISOString() });
+        proxNivel: m.proxNivel, falta: Math.round(m.falta), pct: Math.round(m.pct), venceEm: m.vencido ? '' : (m.venceEm || ''), nivelAte: toDateStr(m.nivelAte) || '', pedidos, codigo: clientRefCode(c), beneficio: benef, atualizadoEm: new Date().toISOString() });
       if (c.tokenVitrine !== token || (benefOverride !== undefined && c.beneficioVitrine !== benefOverride)) {
         const upd = { ...c, tokenVitrine: token }; if (benefOverride !== undefined) upd.beneficioVitrine = benefOverride; delete upd.id;
         await dbSet('clientes', c.id, upd);
