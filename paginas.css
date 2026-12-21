@@ -37,6 +37,7 @@ a { color: inherit; }
 .site-nav nav a { text-decoration: none; }
 .site-nav nav a:hover, .site-nav nav a[aria-current="page"] { color: #fff; }
 .site-nav-links { display: flex; gap: 20px; }
+.site-nav .nav-acc { white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; color: #fff; }
 @media (max-width: 760px) {
   .site-nav { flex-wrap: wrap; padding-left: 16px; padding-right: 16px; }
   .site-nav .nb { font-size: 17px; letter-spacing: .12em; }

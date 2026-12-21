@@ -204,6 +204,9 @@
         $('cContato').checked = !!(conta && conta.contatoOk);
         show('secCad'); return;
       }
+      // Veio do carrinho (ou de outra página) para entrar: volta para lá com o carrinho salvo.
+      var volta = null; try { volta = sessionStorage.getItem('hs_volta'); sessionStorage.removeItem('hs_volta'); } catch (_) {}
+      if (volta && (volta === '/' || /^\/[^\/]/.test(volta))) { location.replace(volta); return; }
       show('secArea');
       $('aNome').textContent = conta.nome.split(' ')[0];
       $('dadosTxt').textContent = conta.nome + ' · ' + conta.whatsapp + ' · ' + (u.email || '') + ' · Contato pelo WhatsApp: ' + (conta.contatoOk ? 'autorizado' : 'não autorizado');

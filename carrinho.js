@@ -81,9 +81,11 @@
       esc([p.cores, tam ? (v.ehCalcado(p) ? 'nº ' : 'tam. ') + tam : ''].filter(Boolean).join(' · ')) + '</small><small class="' + (pronta ? 'ok' : '') + '">' +
       (pronta ? 'Pronta entrega' : 'Encomenda · ' + v.prazoDe(p) + ' dias') + '</small><b>' + brl(pr.pix) + ' no Pix</b></div></div>' +
       '<p class="cart-ok-sum">Carrinho: ' + t.qtd + ' ' + (t.qtd === 1 ? 'peça' : 'peças') + ' · ' + brl(t.pix) + ' no Pix ou ' + t.parcelas + 'x de ' + brl(t.cheio / t.parcelas) + '</p>' +
-      '<div class="cart-ok-btns"><button type="button" class="btn btn-sm" data-ok-x>Continuar comprando</button><button type="button" class="btn btn-primary btn-sm" data-ok-ver>Ver carrinho</button></div>';
+      '<div class="cart-ok-btns"><button type="button" class="btn btn-sm" data-ok-x>Continuar comprando</button><button type="button" class="btn btn-primary btn-sm" data-ok-ver>Ver carrinho</button></div>' +
+      (C() && C().temSessao() ? '' : '<p class="cart-ok-login">Para salvar o carrinho e somar pontos no HS Club, <button type="button" data-entrar>entre ou crie sua conta</button>.</p>');
     ok.querySelectorAll('[data-ok-x]').forEach(function (b) { b.onclick = fecharOk; });
     ok.querySelector('[data-ok-ver]').onclick = function () { fecharOk(); abrir(); };
+    ok.querySelectorAll('[data-entrar]').forEach(function (b) { b.onclick = entrar; });
     ok.classList.add('show');
     clearTimeout(okTimer); okTimer = setTimeout(fecharOk, 7000);
   }
@@ -168,13 +170,14 @@
         '<label>Seu nome<input id="cgNome" maxlength="100" autocomplete="name" value="' + esc(g.nome || '') + '" /></label>' +
         '<label>WhatsApp com DDD<input id="cgWa" maxlength="25" inputmode="tel" autocomplete="tel" value="' + esc(g.whatsapp || '') + '" /></label>' +
         '<label class="cart-chk"><input type="checkbox" id="cgOk"' + (g.id ? ' checked' : '') + ' /> <span>Guardar meu carrinho e autorizar a Hype Select a me chamar no WhatsApp para ajudar a concluir a compra. Posso pedir a exclusão a qualquer momento (<a href="privacidade.html" target="_blank">privacidade</a>).</span></label>' +
-        '</div>' +
-        '<p class="cart-note">Tem cadastro? <a href="minha-conta.html">Entre na sua conta</a> para salvar o carrinho e somar pontos no HS Club.</p>';
+        '</div>';
+    var login = logado ? '' : '<div class="cart-login"><b>Entre ou crie sua conta</b><span>Seu carrinho fica salvo, você acompanha seus pedidos e soma pontos no HS Club.</span>' +
+      '<button type="button" class="btn btn-primary btn-block" data-entrar>Entrar ou criar conta</button></div>';
     body.innerHTML = '<div class="cart-list">' + lista + '</div>' +
       (misto ? '<p class="cart-note">Seu carrinho tem itens de pronta entrega e de encomenda. Combinamos o envio pelo WhatsApp.</p>' : '') +
       '<div class="cart-pay"><span>Forma de pagamento (integral no ato)</span><div class="opt-pills">' + forma + '</div></div>' +
-      resumoTot + '<div class="cart-total"><span>Total</span><b>' + total + '</b></div>' + cond + form +
-      '<button type="button" class="btn btn-primary btn-block" id="cartGo">' + (logado || etapa === 'dados' ? 'Enviar pedido pelo WhatsApp' : 'Finalizar pelo WhatsApp') + '</button>' +
+      resumoTot + '<div class="cart-total"><span>Total</span><b>' + total + '</b></div>' + cond + login + form +
+      '<button type="button" class="btn ' + (logado || etapa === 'dados' ? 'btn-primary ' : '') + 'btn-block" id="cartGo">' + (logado || etapa === 'dados' ? 'Enviar pedido pelo WhatsApp' : 'Continuar sem cadastro') + '</button>' +
       '<p class="cart-msg" id="cartMsg"></p>' +
       '<button type="button" class="btn btn-block" id="cartMore">Continuar comprando</button>' +
       '<button type="button" class="cart-clear" id="cartClear">Esvaziar carrinho</button>';
@@ -185,6 +188,12 @@
     document.getElementById('cartClear').onclick = function () { if (confirm('Tirar todas as peças do carrinho?')) { itens = []; persist(); } };
     document.getElementById('cartMore').onclick = function () { fechar(); var c = document.getElementById('catalogo'); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
     document.getElementById('cartGo').onclick = finalizar;
+    body.querySelectorAll('[data-entrar]').forEach(function (b) { b.onclick = entrar; });
+  }
+
+  function entrar() {
+    var c = C();
+    if (c && c.entrar) c.entrar(location.pathname + '#carrinho'); else location.href = 'minha-conta.html';
   }
 
   async function finalizar() {

@@ -818,7 +818,8 @@
     .topnav nav a:hover { color: #fff; }
     .topnav .btn { padding: 8px 14px; font-size: 12px; }
     .topnav .nb, .topnav .btn { white-space: nowrap; }
-    @media (max-width: 760px) { .topnav nav a:not(.btn) { display: none; } .topnav { padding-left: 16px; padding-right: 16px; } .topnav .nb { font-size: 17px; letter-spacing: .12em; } }
+    .topnav nav a.nav-acc { color: #fff; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 760px) { .topnav nav a:not(.btn):not(.nav-acc), .topnav #navWa { display: none; } .topnav nav { gap: 14px; } .topnav { padding-left: 16px; padding-right: 16px; } .topnav .nb { font-size: 17px; letter-spacing: .12em; } }
 
     .hero { padding: 84px 0 56px; position: relative; }
     .hero::before { content: ''; position: absolute; left: 50%; top: 30px; width: 560px; height: 560px; transform: translateX(-50%);
@@ -944,7 +945,7 @@
       <a href="#como-comprar" data-txt="navComo">Como funciona</a>
       <a href="#club" data-txt="navClub">HS Club</a>
       <a href="sobre.html">Sobre</a>
-      <a href="minha-conta.html" data-acc-link>Minha conta</a>
+      <a href="minha-conta.html" class="nav-acc" data-acc-link>Entrar</a>
       <a href="#carrinho" class="btn" data-cart-open>Carrinho <span data-cart-count></span></a>
       <a href="#" class="btn btn-primary" id="navWa" data-txt="navContato">Falar no WhatsApp</a>
     </nav>
@@ -970,7 +971,7 @@
         <a href="#catalogo" class="btn btn-primary" data-txt="btnCatalogo">Ver catálogo</a>
         <a href="#lista-vip" class="btn" data-txt="btnNovidades">Receber novidades</a>
         <a href="#como-comprar" class="btn" data-txt="btnComo">Como funciona</a>
-        <a href="minha-conta.html" class="btn" data-acc-link>Entrar / Cadastrar</a>
+        <a href="minha-conta.html" class="btn" data-acc-hero>Entrar / Cadastrar</a>
       </div>
     </header>
 
@@ -2180,7 +2181,6 @@
       if (window.HSConta && window.HSConta.temSessao()) {
         window.HSConta.load().then(() => window.HSConta.quando()).then((u) => {
           if (!u) return;
-          document.querySelectorAll('[data-acc-link]').forEach((a) => { a.textContent = 'Minha conta'; });
           window.HSConta.evento('visita');
         }).catch(() => {});
       }

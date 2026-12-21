@@ -3,7 +3,7 @@
    trocar a sessão do painel admin no mesmo navegador. Sem rastreadores externos:
    os eventos do funil ficam só no Firestore da loja e só para quem tem cadastro. */
 (function () {
-  var FLAG = 'hs_conta';
+  var FLAG = 'hs_conta', NOME = 'hs_conta_nome';
   var ETAPAS = ['visita', 'viu_produto', 'carrinho', 'checkout'];
   var ctx = null, loading = null, conta = null, user = null, ready = false, waiters = [];
 
@@ -36,8 +36,10 @@
         if (user) {
           ls(FLAG, '1');
           try { var s = await f.getDoc(f.doc(ctx.db, 'contas', user.uid)); conta = s.exists() ? s.data() : null; } catch (e) { console.debug('conta:', e && e.message); }
-        } else ls(FLAG, null);
+          if (conta && conta.nome) ls(NOME, primeiroNome(conta.nome));
+        } else { ls(FLAG, null); ls(NOME, null); }
         ready = true;
+        pintar();
         var w = waiters; waiters = []; w.forEach(function (fn) { try { fn(user, conta); } catch (_) {} });
         document.dispatchEvent(new CustomEvent('hs-conta', { detail: { user: user, conta: conta } }));
       });
@@ -45,6 +47,20 @@
     })();
     return loading;
   }
+
+  function primeiroNome(n) { return String(n || '').trim().split(/\s+/)[0].slice(0, 20); }
+
+  // Barra superior: "Olá, nome" para quem entrou neste aparelho, "Entrar" para quem não entrou.
+  // Usa só o que ficou salvo no aparelho, sem carregar o Firebase, para não atrasar a página.
+  function pintar() {
+    var on = ls(FLAG) === '1', nome = ls(NOME);
+    document.querySelectorAll('[data-acc-link]').forEach(function (a) {
+      a.textContent = on ? (nome ? 'Olá, ' + nome : 'Minha conta') : 'Entrar';
+      a.title = on ? 'Minha conta' : 'Entrar ou criar conta';
+    });
+    document.querySelectorAll('[data-acc-hero]').forEach(function (a) { a.textContent = on ? 'Minha conta' : 'Entrar / Cadastrar'; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintar); else pintar();
 
   function quando() {
     return new Promise(function (res) { if (ready) res(user); else waiters.push(function (u) { res(u); }); });
@@ -89,6 +105,9 @@
 
   window.HSConta = {
     temSessao: function () { return ls(FLAG) === '1'; },
+    pintar: pintar,
+    // Leva ao login e, depois de entrar, volta para onde a pessoa estava (ex.: o carrinho).
+    entrar: function (volta) { ss('hs_volta', volta || location.pathname + location.hash); location.href = 'minha-conta.html'; },
     load: load, quando: quando, salvar: salvar, evento: evento, salvarCarrinho: salvarCarrinho,
     get ctx() { return ctx; }, get user() { return user; }, get conta() { return conta; }
   };

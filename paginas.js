@@ -23,6 +23,18 @@
 
   aplicar(base);
 
+  // Link da conta na barra superior: "Olá, nome" para quem entrou, "Entrar" para quem não entrou.
+  var nav = document.querySelector('.site-nav nav');
+  if (nav && !nav.querySelector('[data-acc-link]')) {
+    var a = document.createElement('a');
+    a.href = 'minha-conta.html'; a.className = 'nav-acc'; a.setAttribute('data-acc-link', '');
+    var on = false, nm = '';
+    try { on = localStorage.getItem('hs_conta') === '1'; nm = localStorage.getItem('hs_conta_nome') || ''; } catch (_) {}
+    a.textContent = on ? (nm ? 'Olá, ' + nm : 'Minha conta') : 'Entrar';
+    if (/minha-conta\.html$/.test(location.pathname)) a.setAttribute('aria-current', 'page');
+    nav.insertBefore(a, nav.querySelector('.btn'));
+  }
+
   var c = window.HS_FIREBASE_CONFIG || {};
   if (!window.fetch || !c.apiKey || !c.projectId || !/^https?:$/.test(location.protocol)) return;
   fetch('https://firestore.googleapis.com/v1/projects/' + c.projectId + '/databases/(default)/documents/config_publica/loja?key=' + c.apiKey, { cache: 'no-store' })
