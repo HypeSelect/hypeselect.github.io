@@ -11,6 +11,14 @@
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (_) { return null; } }
   var ok = function () { return window.HS_IS_FIREBASE_READY && window.HS_IS_FIREBASE_READY(); };
 
+  // No site oficial o login passa pelo próprio domínio (arquivos em /__/auth/), então a tela do
+  // Google mostra hypeselect.com.br e o Safari não bloqueia. Fora dele, usa o domínio do Firebase.
+  function cfgCliente() {
+    var c = Object.assign({}, window.HS_FIREBASE_CONFIG);
+    if (location.hostname === 'hypeselect.com.br') c.authDomain = 'hypeselect.com.br';
+    return c;
+  }
+
   function load() {
     if (loading) return loading;
     loading = (async function () {
@@ -20,7 +28,7 @@
       var appMod = await import(base + 'firebase-app.js');
       var a = await import(base + 'firebase-auth.js');
       var f = await import(base + 'firebase-firestore.js');
-      var app = appMod.getApps().find(function (x) { return x.name === 'cliente'; }) || appMod.initializeApp(window.HS_FIREBASE_CONFIG, 'cliente');
+      var app = appMod.getApps().find(function (x) { return x.name === 'cliente'; }) || appMod.initializeApp(cfgCliente(), 'cliente');
       ctx = { app: app, auth: a.getAuth(app), db: f.getFirestore(app), a: a, f: f };
       ctx.auth.languageCode = 'pt';
       a.onAuthStateChanged(ctx.auth, async function (u) {

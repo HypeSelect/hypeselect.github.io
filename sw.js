@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hs-v3-shell-10';
+const CACHE_NAME = 'hs-v3-shell-11';
 const APP_SHELL = [
   './',
   './index.html',
@@ -38,6 +38,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/__/')) return; // login do Firebase: nunca cachear
   event.respondWith(
     fetch(req)
       .then((res) => {
