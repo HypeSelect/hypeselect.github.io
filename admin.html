@@ -823,7 +823,7 @@
         <section class="view" id="view-clientes">
           <div class="subtabs">
             <button class="subtab active" data-ctab="crm">Clientes (CRM)</button>
-            <button class="subtab" data-ctab="leads">Leads da vitrine <span id="leadsTabCount"></span></button>
+            <button class="subtab" data-ctab="leads">Leads e cadastros do site <span id="leadsTabCount"></span></button>
           </div>
           <div id="ctab-crm">
             <div class="toolbar">
@@ -1720,9 +1720,6 @@
     document.querySelectorAll('[data-ctab]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.ctab = btn.getAttribute('data-ctab');
-        document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b === btn));
-        document.getElementById('ctab-crm').style.display = state.ctab === 'crm' ? 'block' : 'none';
-        document.getElementById('ctab-leads').style.display = state.ctab === 'leads' ? 'block' : 'none';
         renderClientes();
       });
     });
@@ -1777,7 +1774,7 @@
     // Badges e render dispatcher
     function updateBadges() {
       document.getElementById('sideStoreName').textContent = state.configPublica.nomeLoja || 'Hype Select';
-      const newLeads = state.leads.filter(l => l.status === 'novo').length;
+      const newLeads = leadRows().filter(l => l.status === 'novo').length;
       const bLeads = document.getElementById('badgeLeads');
       bLeads.textContent = newLeads;
       bLeads.style.display = newLeads > 0 ? 'inline-block' : 'none';
@@ -1848,6 +1845,21 @@
           abandonado: itens.length > 0 && now - at > ABANDONO_MS && !(compra && compra >= at - 86400000) });
       });
       return rows;
+    }
+    // Lista única de leads: formulário da vitrine (coleção leads) + quem criou conta no site (coleção contas).
+    // O cadastro continua salvo só em contas. O status é o mesmo do funil ("descartado" aparece como "arquivado").
+    function leadRows() {
+      const doSite = funilRows().filter(r => r.tipo === 'conta').map(r => ({
+        id: r.id, conta: r, nome: r.nome, whatsapp: r.whatsapp, interesse: 'Cadastro no site', observacao: r.email,
+        lgpd: true, contatoOk: r.contatoOk, criadoEm: { seconds: (r.criado || r.ultimo) / 1000 },
+        status: r.cli ? 'convertido' : r.crm === 'descartado' ? 'arquivado' : r.crm
+      }));
+      return [...state.leads, ...doSite].sort((a, b) => tsMs(b.criadoEm) - tsMs(a.criadoEm));
+    }
+    async function setContaCrm(id, status) {
+      const crm = { status, em: new Date().toISOString() };
+      await dbMerge('contas', id, { crm });
+      const it = state.contas.find(x => x.id === id); if (it) it.crm = crm;
     }
     async function dbMerge(col, id, data) {
       if (state.mode === 'firebase') {
@@ -1950,10 +1962,10 @@
     function buildAttentionItems() {
       const today = todayStr();
       const items = [];
-      state.leads.filter(l => l.status === 'novo').forEach(l => {
+      leadRows().filter(l => l.status === 'novo').forEach(l => {
         items.push({
           kind: 'lead', title: `Novo lead: ${l.nome}`,
-          sub: `Interesse em ${l.interesse} · ${l.whatsapp}`,
+          sub: `${l.conta ? 'Cadastro no site' : `Interesse em ${l.interesse}`} · ${l.whatsapp}`,
           btn: 'Ver leads', action: () => { state.ctab = 'leads'; switchView('clientes'); }
         });
       });
@@ -2664,6 +2676,9 @@
     document.getElementById('newLeadBtn').addEventListener('click', () => openLeadModal());
 
     function renderClientes() {
+      // Mantém a aba visível igual ao estado (ex.: botão "Ver leads" da Visão geral).
+      document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-ctab') === state.ctab));
+      ['crm', 'leads'].forEach(t => { document.getElementById(`ctab-${t}`).style.display = state.ctab === t ? 'block' : 'none'; });
       if (state.ctab === 'crm') {
         const q = document.getElementById('cliSearch').value.trim().toLowerCase();
         const niv = document.getElementById('cliNivelFilter').value;
@@ -2725,26 +2740,45 @@
         }));
       } else {
         const st = document.getElementById('leadStatusFilter').value;
-        const rows = state.leads.filter(l => !st || l.status === st);
+        const rows = leadRows().filter(l => !st || l.status === st);
         document.getElementById('leadsTableWrap').innerHTML = `<div class="table-wrap"><table>
           <thead><tr>
             <th>Data</th><th>Nome</th><th>WhatsApp</th><th>Interesse</th><th>LGPD</th><th>Status</th><th>Ações</th>
           </tr></thead>
           <tbody>${rows.length ? rows.map(l => `<tr>
             <td>${fmtDateBR(l.criadoEm)}</td>
-            <td><strong>${esc(l.nome)}</strong>${l.observacao?`<div style="font-size:11.5px;color:var(--text-dim);">${esc(l.observacao)}</div>`:''}</td>
+            <td><strong>${esc(l.nome)}</strong>${l.conta ? ' <span class="badge">Cadastro</span>' : ''}${l.observacao?`<div style="font-size:11.5px;color:var(--text-dim);">${esc(l.observacao)}</div>`:''}</td>
             <td>${esc(l.whatsapp)}</td>
             <td>${esc(l.interesse)}</td>
-            <td><span class="badge ok">${l.lgpd?'Sim':'Não'}</span></td>
+            <td><span class="badge ok">${l.lgpd?'Sim':'Não'}</span>${l.conta && !l.contatoOk ? '<div style="font-size:11px;color:var(--bad);">Sem contato ativo</div>' : ''}</td>
             <td><span class="badge ${l.status==='novo'?'warn':(l.status==='convertido'?'ok':'')}">${esc(l.status)}</span></td>
             <td style="white-space:nowrap;">
-              <button class="btn btn-xs" data-lead-wa="${esc(l.id)}">WhatsApp</button>
+              ${l.conta ? `${l.contatoOk?`<button class="btn btn-xs" data-lct-wa="${esc(l.id)}">WhatsApp</button>`:''}
+              ${l.status!=='convertido'?`<button class="btn btn-xs btn-ok" data-lct-conv="${esc(l.id)}">Virar cliente</button>`:''}
+              ${l.status!=='arquivado'&&l.status!=='convertido'?`<button class="btn btn-xs" data-lct-arq="${esc(l.id)}">Arquivar</button>`:''}` : `<button class="btn btn-xs" data-lead-wa="${esc(l.id)}">WhatsApp</button>
               ${l.status!=='convertido'?`<button class="btn btn-xs btn-ok" data-lead-conv="${esc(l.id)}">Virar cliente</button>`:''}
               ${l.status!=='arquivado'&&l.status!=='convertido'?`<button class="btn btn-xs" data-lead-arq="${esc(l.id)}">Arquivar</button>`:''}
-              <button class="btn btn-xs btn-danger" data-lead-del="${esc(l.id)}">×</button>
+              <button class="btn btn-xs btn-danger" data-lead-del="${esc(l.id)}">×</button>`}
             </td>
           </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum lead nesta visualização.</td></tr>`}</tbody>
         </table></div>`;
+
+        // Ações de quem veio do cadastro do site (coleção contas)
+        const acaoConta = (attr, fn) => document.querySelectorAll(`[${attr}]`).forEach(b => b.addEventListener('click', async () => {
+          const l = rows.find(x => x.conta && x.id === b.getAttribute(attr));
+          if (l) { try { await fn(l); } catch (_) {} renderCurrent(); }
+        }));
+        acaoConta('data-lct-wa', async (l) => {
+          openWa(l.whatsapp, funilMsg(l.conta));
+          if (l.status === 'novo') await setContaCrm(l.id, 'contatado');
+        });
+        acaoConta('data-lct-arq', (l) => setContaCrm(l.id, 'descartado'));
+        acaoConta('data-lct-conv', async (l) => {
+          await dbSet('clientes', uid('cli'), { nome: l.nome, whatsapp: l.whatsapp, origem: 'Vitrine', lgpd: true, obs: `Cadastro no site${l.observacao ? ` (${l.observacao})` : ''}.`, criadoEm: todayStr() });
+          await setContaCrm(l.id, 'convertido');
+          await logActivity(`Cadastro do site ${l.nome} convertido em cliente.`);
+          toast(`${l.nome} adicionado ao CRM!`);
+        });
 
         document.querySelectorAll('[data-lead-wa]').forEach(b => b.addEventListener('click', async () => {
           const l = state.leads.find(x => x.id === b.getAttribute('data-lead-wa'));
@@ -4740,7 +4774,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           res.push({ tag: 'Produto', title: p.nome, sub: `${p.sku || ''} · ${brl(p.precoPix)} Pix`, go: () => { closeCmd(); openProductModal(p.id); } });
         }
       });
-      state.leads.forEach(l => {
+      leadRows().forEach(l => {
         if (!q || `${l.nome} ${l.whatsapp} ${l.interesse}`.toLowerCase().includes(q)) {
           res.push({ tag: 'Lead', title: l.nome, sub: `${l.interesse} · ${l.status}`, go: () => { closeCmd(); state.ctab = 'leads'; switchView('clientes'); } });
         }
@@ -4806,7 +4840,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       ['contas', 'carrinhos'].forEach(col => {
         unsubs.push(onSnapshot(collection(fb.db, col), (snap) => {
           state[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (state.view === 'funil') renderFromStream(); else updateBadges();
+          if (['funil', 'clientes', 'dashboard'].includes(state.view)) renderFromStream(); else updateBadges();
         }, (err) => console.warn(col, err.message)));
       });
       unsubs.push(onSnapshot(collection(fb.db, 'vitrine_stats'), (snap) => {
