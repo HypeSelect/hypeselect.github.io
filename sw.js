@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hs-v3-shell-14';
+const CACHE_NAME = 'hs-v3-shell-15';
 const APP_SHELL = [
   './',
   './index.html',
