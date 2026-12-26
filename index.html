@@ -234,22 +234,7 @@
     }
     .pay-card span { font-size: 12px; color: var(--text-muted); }
 
-    /* Filter toolbar */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    /* Filtros */
     .chip {
       padding: 8px 14px;
       border-radius: 999px;
@@ -744,8 +729,6 @@
       .grid { grid-template-columns: 1fr; }
       .form-grid { grid-template-columns: 1fr; }
       .section { padding: 20px 16px; }
-      .toolbar { flex-direction: column; align-items: stretch; }
-      .search-box { flex: 1 1 auto; }
     }
   
     /* iPhone (PWA): respeita a área do relógio, da câmera e da barra inferior */
@@ -779,14 +762,31 @@
     .modal-backdrop { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   
     /* Filtros, vídeos, depoimentos */
-    .subchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-    .chip.sm { padding: 5px 11px; font-size: 12px; }
+    .cat-busca { max-width: 420px; margin: 26px auto 22px; }
+    .tipos { position: relative; display: flex; align-items: flex-start; gap: 18px; width: fit-content; max-width: 100%; margin: 0 auto 20px; padding: 4px 4px 6px; overflow-x: auto; scrollbar-width: none; }
+    .tipos::-webkit-scrollbar, .linhas::-webkit-scrollbar { display: none; }
+    .tipo { flex: 0 0 auto; width: 84px; background: none; border: 0; padding: 0; color: var(--text-muted); font: inherit; font-size: 12.5px; line-height: 1.25; cursor: pointer; text-align: center; }
+    .tipo i { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1px var(--border-strong); font: 600 22px var(--serif); color: var(--silver); }
+    .tipo i img { width: 100%; height: 100%; object-fit: cover; }
+    .tipo small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .tipo:hover { color: var(--text); }
+    .tipo.active { color: #fff; font-weight: 600; }
+    .tipo.active small { font-weight: 400; }
+    .tipo.active i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--silver); }
+    .linhas { display: flex; gap: 8px; width: fit-content; max-width: 100%; margin: 0 auto 18px; overflow-x: auto; scrollbar-width: none; }
+    .linhas .chip { flex: 0 0 auto; white-space: nowrap; }
+    .cat-info { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 16px; font-size: 12.5px; color: var(--text-muted); }
+    .ver-mais { text-align: center; margin-top: 30px; }
+    .card-cor { font-size: 13px; color: var(--text); }
+    .mais-cores { align-self: flex-start; background: none; border: 0; padding: 4px 0; font: inherit; font-size: 12px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+    .mais-cores:hover { color: var(--text); }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; align-items: center; }
     .filters select { background: #0f0f13; color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; font-size: 12.5px; max-width: 100%; font-family: inherit; }
     .filters .chip { padding: 7px 12px; font-size: 12px; }
     .pv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s ease; z-index: 1; pointer-events: none; background: #000; }
     .pv.on { opacity: 1; }
     .product-media .badge-avail { z-index: 3; }
+    .product-media .badge-ready { background: rgba(6, 40, 29, .88); }
     .vbadge { position: absolute; right: 10px; bottom: 10px; z-index: 3; font-size: 10.5px; padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); color: #fff; letter-spacing: .06em; }
     .brand-line { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--silver); margin: 2px 0; }
     .gal-track video { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; background: #000; scroll-snap-align: center; }
@@ -831,7 +831,7 @@
     @media (max-width: 760px) { .topnav nav a:not(.btn):not(.nav-acc), .topnav #navWa { display: none; } .topnav nav { gap: 14px; } .topnav { padding-left: 16px; padding-right: 16px; } .topnav .nb { font-size: 17px; letter-spacing: .12em; } }
 
     .hero { padding: 84px 0 56px; position: relative; }
-    .hero::before { content: ''; position: absolute; left: 50%; top: 30px; width: 560px; height: 560px; transform: translateX(-50%);
+    .hero::before { content: ''; position: absolute; left: 50%; top: 30px; width: min(560px, 100%); height: 560px; transform: translateX(-50%);
       background: radial-gradient(circle, rgba(220,224,232,.10), transparent 65%); pointer-events: none; }
     .hero > * { position: relative; }
     .hero-kicker { font-size: 11.5px; letter-spacing: .36em; text-transform: uppercase; color: var(--silver); margin-bottom: 22px; opacity: .9; }
@@ -861,7 +861,6 @@
     .sec-title::after, .section-head::after { content: ''; display: block; width: 64px; height: 1px; background: var(--gold-line); margin: 18px auto 0; }
     .section-head { text-align: center; }
     .section-head p { margin-left: auto; margin-right: auto; max-width: 620px; }
-    .toolbar { margin-top: 26px; border-bottom: 0; }
 
     .grid { gap: 30px 24px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
     .product-card { background: transparent; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
@@ -875,6 +874,19 @@
     .product-material { font-size: 12.5px; }
     .price-pix { font-size: 20px; font-weight: 600; letter-spacing: .01em; }
     .card-actions { margin-top: 12px; }
+    @media (max-width: 620px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 12px; }
+      .product-name { font-size: 18px; }
+      .product-meta, .product-material, .card-actions [data-open] { display: none; }
+      .price-pix { font-size: 17px; }
+      .product-card .price-card { font-size: 11.5px; }
+      .product-media .badge-avail { font-size: 10px; padding: 4px 8px; left: 8px; top: 8px; max-width: calc(100% - 16px); }
+      .card-actions .btn { width: 100%; }
+      .so-largo { display: none; }
+      .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
+      .filters::-webkit-scrollbar { display: none; }
+      .filters > * { flex: 0 0 auto; }
+    }
 
     .section { margin-top: 70px; }
     .step-card, .tier-card { background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); border-radius: 16px; }
@@ -1000,29 +1012,35 @@
     </section>
 
     <section id="catalogo">
-      <div class="sec-title reveal"><h2 data-txt="catTitulo">A curadoria</h2><p data-txt="catSub">Peças selecionadas uma a uma. Toque em uma peça para ver fotos, detalhes e cores.</p></div>
-      <div class="toolbar">
-        <div class="chips" id="categoryChips">
-          <button class="chip active" data-cat="Todos">Todos</button>
-          <button class="chip" data-cat="Pronta entrega">Pronta entrega</button>
-        </div>
-        <div class="search-box">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input type="search" id="searchInput" placeholder="Buscar peça, marca ou material..." data-txt-ph="catBusca" />
-        </div>
+      <div class="sec-title reveal"><h2 data-txt="catTitulo">A curadoria</h2><p data-txt="catSub">Escolha o tipo de peça, depois a marca ou o modelo. Cada cor aparece separada.</p></div>
+      <div class="search-box cat-busca">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="searchInput" aria-label="Buscar no catálogo" placeholder="Buscar peça, marca ou modelo..." data-txt-ph="catBusca" />
       </div>
-
-      <div class="subchips" id="subChips" style="display:none"></div>
+      <nav class="tipos" id="tipoNav" aria-label="Tipo de produto"></nav>
+      <div class="linhas" id="linhaChips" role="group" aria-label="Marca ou modelo" style="display:none"></div>
       <div class="filters" id="filters" style="display:none">
-        <select id="fMarca" aria-label="Filtrar por marca"><option value="">Todas as marcas</option></select>
-        <select id="fCor" aria-label="Filtrar por cor"><option value="">Todas as cores</option></select>
-        <select id="fTam" aria-label="Filtrar por tamanho"><option value="">Todos os tamanhos</option></select>
+        <button class="chip" id="fPronta" type="button" aria-pressed="false">Pronta entrega</button>
+        <select id="fLinha" aria-label="Filtrar por marca ou modelo"></select>
+        <select id="fModelo" aria-label="Filtrar por modelo"></select>
+        <select id="fCor" aria-label="Filtrar por cor"></select>
+        <select id="fTam" aria-label="Filtrar por tamanho"></select>
+        <select id="fOrdem" aria-label="Ordenar">
+          <option value="">Destaques primeiro</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+        </select>
         <button class="chip" id="fClear" type="button" style="display:none">Limpar filtros</button>
+      </div>
+      <div class="cat-info" id="catInfo" style="display:none">
+        <span id="catCount" aria-live="polite"></span>
+        <button type="button" class="share-btn" id="catShare">Compartilhar seleção</button>
       </div>
 
       <div class="grid" id="catalogGrid">
         <div class="empty-state">Carregando curadoria...</div>
       </div>
+      <div class="ver-mais" id="verMais" style="display:none"><button type="button" class="btn" id="verMaisBtn"></button></div>
     </section>
 
     <section class="section" id="padrao">
@@ -1293,8 +1311,11 @@
       let storeConfig = { ...(window.HS_DEFAULT_PUBLIC || {}) };
       window.__hsCfg = () => storeConfig;
       let products = [];
-      let activeCat = 'Todos';
-      let activeSub = '', fMarca = '', fCor = '', fTam = '';
+      // Navegação: tipo > marca/modelo (guardados como slug, iguais aos do link). '' = todos.
+      let fTipo = '', fLinha = '', fModelo = '', fPronta = false, fCor = '', fTam = '', fOrdem = '';
+      const POR_PAGINA = 12;
+      let mostrar = POR_PAGINA;
+      let rotaPendente = true, carregou = false;
       let pendingP = null;
       try { pendingP = new URLSearchParams(location.search).get('p'); } catch (_) {}
       let searchTerm = '';
@@ -1493,90 +1514,194 @@
         const c = Array.isArray(storeConfig.categorias) && storeConfig.categorias.length ? storeConfig.categorias : (window.HS_CATEGORIAS_PADRAO || []);
         return c.map((x) => ({ nome: x.nome, subs: x.subs || [] }));
       }
-      function renderChips(vis) {
+      const slug = (x) => norm(x).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const chaveGrupo = (p) => slug(p.grupo);
+      // Subcategoria vazia: deduz o tipo pelo nome, para o produto antigo já cair no lugar certo.
+      const TIPOS_POR_NOME = [
+        [/calcad/, /corrida|running/, 'Tênis de Corrida'], [/calcad/, /tenis/, 'Tênis Casual'],
+        [/calcad/, /sandalia|chinelo|slide/, 'Sandálias'], [/calcad/, /sapato|mocassim|loafer|\bbotas?\b/, 'Sapatos'],
+        [/acessorio/, /\bcintos?\b/, 'Cintos'], [/acessorio/, /carteira/, 'Carteiras']
+      ];
+      function tipoDe(p) {
+        const sub = String(p.subcategoria || '').trim();
+        if (sub) return sub;
+        const cat = String(p.categoria || '').trim() || 'Outros';
+        const r = TIPOS_POR_NOME.find(([c, n]) => c.test(norm(cat)) && n.test(norm(`${p.nome} ${p.grupo || ''}`)));
+        if (!r) return cat;
+        const c = cfgCats().find((x) => x.nome === cat);
+        return (c && c.subs.find((x) => r[1].test(norm(x)))) || r[2];
+      }
+      // "Tênis Mexico 66" vira "Mexico 66"; "Sandália de luxo" continua inteiro.
+      function nomeLinha(g) {
+        const curto = g.replace(/^(t[eê]nis|bolsas?|sand[aá]lias?|sapatos?|rel[oó]gios?|cintos?|carteiras?)\s+(?!d[aeo]s?\s)/i, '');
+        return curto.length > 1 ? curto : g;
+      }
+      // Marca quando preenchida; sem marca, vale o Grupo. Uma cor com marca vale para o grupo todo.
+      function montarCatalogo(vis) {
+        const marcaDoGrupo = {}, porGrupo = {};
+        vis.forEach((p) => {
+          const g = chaveGrupo(p), m = String(p.marca || '').trim();
+          if (!g) return;
+          (porGrupo[g] = porGrupo[g] || []).push(p);
+          if (m && !marcaDoGrupo[g]) marcaDoGrupo[g] = m;
+        });
+        const itens = vis.map((p) => {
+          const g = chaveGrupo(p), grupo = String(p.grupo || '').trim();
+          const tipo = tipoDe(p);
+          const linha = String(p.marca || '').trim() || marcaDoGrupo[g] || (grupo ? nomeLinha(grupo) : '');
+          return { p, tipo, tipoK: slug(tipo), linha, linhaK: slug(linha), modelo: grupo ? nomeLinha(grupo) : '', modeloK: slug(nomeLinha(grupo)), cores: g ? porGrupo[g].length - 1 : 0 };
+        });
+        const tipos = [];
+        const add = (nome, cat) => { const k = slug(nome); if (!tipos.some((t) => t.k === k)) tipos.push({ k, nome, cat }); };
+        cfgCats().forEach((c) => { c.subs.forEach((x) => add(x, c.nome)); add(c.nome, c.nome); });
+        itens.forEach((x) => add(x.tipo, x.p.categoria));
+        const usados = tipos.map((t) => ({ ...t, itens: itens.filter((x) => x.tipoK === t.k) })).filter((t) => t.itens.length);
+        // Peças sem tipo definido, quando a categoria já tem outros tipos na tela
+        usados.forEach((t) => { if (t.nome === t.cat && usados.some((o) => o !== t && o.cat === t.cat)) t.nome = `Mais ${t.cat.toLowerCase()}`; });
+        return { itens, tipos: usados };
+      }
+      function opcoes(itens, k, nome) {
+        const m = new Map();
+        itens.forEach((x) => { if (x[k] && !m.has(x[k])) m.set(x[k], x[nome]); });
+        return [...m].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+      }
+      // Alterna os modelos para a lista não virar uma parede do mesmo produto
+      function intercalar(l) {
+        const filas = new Map();
+        l.forEach((x) => { const k = x.modeloK || `id:${x.p.id}`; if (!filas.has(k)) filas.set(k, []); filas.get(k).push(x); });
+        const out = [], fs = [...filas.values()];
+        for (let i = 0; out.length < l.length; i++) fs.forEach((f) => { if (f[i]) out.push(f[i]); });
+        return out;
+      }
+      function lerRota() {
+        const q = new URLSearchParams(location.search);
+        fTipo = slug(q.get('tipo')); fLinha = slug(q.get('modelo')); fModelo = slug(q.get('linha')); fPronta = q.get('pronta') === '1';
+      }
+      function urlSelecao(base) {
+        const u = new URL(base);
+        [['tipo', fTipo], ['modelo', fLinha], ['linha', fModelo], ['pronta', fPronta ? '1' : '']].forEach(([k, v]) => { if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); });
+        return u;
+      }
+      function navegar() {
+        mostrar = POR_PAGINA;
+        renderCatalog();
+        const u = urlSelecao(location.href); u.searchParams.delete('p');
+        if (u.href !== location.href) history.pushState(null, '', u);
+      }
+      function verModelo(id) {
+        const x = montarCatalogo(products.filter((p) => p.visivel !== false)).itens.find((i) => i.p.id === id);
+        if (!x) return;
+        limparFiltros(); fTipo = x.tipoK; fLinha = x.linhaK; fModelo = x.linhaK === x.modeloK ? '' : x.modeloK;
+        navegar();
+        document.getElementById('tipoNav').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      function limparFiltros() {
+        fLinha = fModelo = fCor = fTam = ''; fPronta = false;
+        searchTerm = ''; document.getElementById('searchInput').value = '';
+      }
+      function renderInteresses() {
         const cats = cfgCats();
-        vis.forEach((p) => { if (p.categoria && !cats.some((c) => c.nome === p.categoria)) cats.push({ nome: p.categoria, subs: [] }); });
-        const have = new Set(vis.map((p) => p.categoria));
-        const shown = cats.filter((c) => have.has(c.nome));
-        if (activeCat !== 'Todos' && activeCat !== 'Pronta entrega' && !shown.some((c) => c.nome === activeCat)) { activeCat = 'Todos'; activeSub = ''; }
-        const mk = (v) => `<button class="chip ${activeCat === v ? 'active' : ''}" data-cat="${esc(v)}">${esc(v)}</button>`;
-        document.getElementById('categoryChips').innerHTML = mk('Todos') + mk('Pronta entrega') + shown.map((c) => mk(c.nome)).join('');
-        const cur = shown.find((c) => c.nome === activeCat);
-        let subs = [];
-        if (cur) {
-          const hs = new Set(vis.filter((p) => p.categoria === cur.nome).map((p) => p.subcategoria).filter(Boolean));
-          subs = cur.subs.filter((x) => hs.has(x));
-          hs.forEach((x) => { if (!subs.includes(x)) subs.push(x); });
-        }
-        if (activeSub && !subs.includes(activeSub)) activeSub = '';
-        const sb = document.getElementById('subChips');
-        sb.style.display = subs.length ? '' : 'none';
-        sb.innerHTML = subs.length ? `<button class="chip sm ${!activeSub ? 'active' : ''}" data-sub="">Todos</button>` + subs.map((x) => `<button class="chip sm ${activeSub === x ? 'active' : ''}" data-sub="${esc(x)}">${esc(x)}</button>`).join('') : '';
-        const ls = document.getElementById('leadInteresse');
-        if (ls) {
-          const sig = cats.map((c) => c.nome).join('|');
-          if (ls.dataset.sig !== sig) {
-            const v = ls.value; ls.dataset.sig = sig;
-            ls.innerHTML = '<option value="Geral">Todas as categorias</option>' + cats.map((c) => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('');
-            ls.value = Array.from(ls.options).some((o) => o.value === v) ? v : 'Geral';
-          }
-        }
+        products.forEach((p) => { if (p.categoria && !cats.some((c) => c.nome === p.categoria)) cats.push({ nome: p.categoria }); });
+        const ls = document.getElementById('leadInteresse'), sig = cats.map((c) => c.nome).join('|');
+        if (!ls || ls.dataset.sig === sig) return;
+        const v = ls.value; ls.dataset.sig = sig;
+        ls.innerHTML = '<option value="Geral">Todas as categorias</option>' + cats.map((c) => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('');
+        ls.value = Array.from(ls.options).some((o) => o.value === v) ? v : 'Geral';
+      }
+      // Só redesenha quando muda, para não perder a rolagem lateral nem o foco
+      function htmlSeMudou(el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
+      function renderNav(cat) {
+        const capa = (l) => { const x = l.find((i) => fotosDe(i.p).length); return x ? `<img src="${esc(fotosDe(x.p)[0])}" alt="" />` : 'HS'; };
+        const bt = (k, nome, l, img) => `<button type="button" class="tipo" data-tipo="${esc(k)}" data-nome="${esc(nome)}"><i>${img}</i>${esc(nome)}<small>${l.length}</small></button>`;
+        const nav = document.getElementById('tipoNav');
+        htmlSeMudou(nav, cat.tipos.length ? bt('', 'Todos', cat.itens, 'HS') + cat.tipos.map((t) => bt(t.k, t.nome, t.itens, capa(t.itens))).join('') : '');
+        nav.querySelectorAll('[data-tipo]').forEach((b) => { const on = b.dataset.tipo === fTipo; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+        const at = nav.querySelector('.active');
+        if (at && (at.offsetLeft < nav.scrollLeft || at.offsetLeft + at.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = at.offsetLeft - 20;
+        const doTipo = fTipo ? cat.itens.filter((x) => x.tipoK === fTipo) : [];
+        const linhas = opcoes(doTipo, 'linhaK', 'linha');
+        const box = document.getElementById('linhaChips');
+        const tem = linhas.length > 1 || (linhas.length === 1 && doTipo.some((x) => !x.linhaK));
+        box.style.display = tem ? '' : 'none';
+        htmlSeMudou(box, tem ? [['', 'Todos'], ...linhas].map(([k, n]) => `<button type="button" class="chip" data-linha="${esc(k)}" data-nome="${esc(n)}">${esc(n)}</button>`).join('') : '');
+        box.querySelectorAll('[data-linha]').forEach((b) => { const on = b.dataset.linha === fLinha; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
       }
       const SZ_ORD = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
       const szRank = (x) => /^\d+([.,]\d+)?$/.test(x) ? Number(x.replace(',', '.')) : (SZ_ORD.includes(x.toUpperCase()) ? 1000 + SZ_ORD.indexOf(x.toUpperCase()) : 2000);
       function fillSel(id, vals, cur, label) {
         const el = document.getElementById(id);
-        el.innerHTML = `<option value="">${label}</option>` + vals.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-        el.value = vals.includes(cur) ? cur : '';
-        el.style.display = vals.length ? '' : 'none';
+        const ops = vals.map((v) => Array.isArray(v) ? v : [v, v]);
+        htmlSeMudou(el, `<option value="">${label}</option>` + ops.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(''));
+        el.value = ops.some(([v]) => v === cur) ? cur : '';
+        el.style.display = ops.length > 1 || el.value ? '' : 'none';
         return el.value;
       }
 
       function renderCatalogCore() {
         const grid = document.getElementById('catalogGrid');
-        const q = norm(searchTerm.trim());
-        const seenGrupo = new Set();
-        const vis = products.filter((p) => p.visivel !== false);
-        renderChips(vis);
-        const base = vis.filter((p) => {
-          if (activeCat === 'Todos') return true;
-          if (activeCat === 'Pronta entrega') return temPronta(p);
-          return p.categoria === activeCat && (!activeSub || p.subcategoria === activeSub);
-        });
-        const marcas = [...new Set(base.map((p) => String(p.marca || '').trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
-        const cores = [...new Set(base.flatMap(coresDe))];
-        const tams = [...new Set(base.flatMap(tamsDe))].sort((x, y) => szRank(x) - szRank(y) || x.localeCompare(y, 'pt-BR'));
-        fMarca = fillSel('fMarca', marcas, fMarca, 'Todas as marcas');
-        fCor = fillSel('fCor', cores, fCor, 'Todas as cores');
-        fTam = fillSel('fTam', tams, fTam, 'Todos os tamanhos');
-        document.getElementById('filters').style.display = (marcas.length || cores.length || tams.length) ? '' : 'none';
-        document.getElementById('fClear').style.display = (fMarca || fCor || fTam || activeSub) ? '' : 'none';
-        const filtered = base
-          .filter((p) => !fMarca || String(p.marca || '').trim() === fMarca)
-          .filter((p) => !fCor || coresDe(p).includes(fCor))
-          .filter((p) => !fTam || tamsDe(p).some((x) => x.toLowerCase() === fTam.toLowerCase()))
-          .filter((p) => !q || norm(`${p.nome} ${p.marca || ''} ${p.categoria} ${p.subcategoria || ''} ${p.material} ${p.cores} ${p.descricao} ${p.destaques || ''} ${p.idealPara || ''}`).includes(q))
-          .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.ordem || 99) - (b.ordem || 99))
-          .filter((p) => {
-            const g = String(p.grupo || '').trim().toLowerCase();
-            if (!g) return true;
-            if (seenGrupo.has(g)) return false;
-            seenGrupo.add(g); return true;
+        renderInteresses();
+        if (!carregou) return;
+        const cat = montarCatalogo(products.filter((p) => p.visivel !== false));
+        const abriuPorLink = rotaPendente;
+        if (rotaPendente) { rotaPendente = false; lerRota(); }
+        if (fTipo && !cat.tipos.some((t) => t.k === fTipo)) fTipo = '';
+        const doTipo = cat.itens.filter((x) => !fTipo || x.tipoK === fTipo);
+        if (fLinha && !doTipo.some((x) => x.linhaK === fLinha)) {
+          // Link antigo com o nome do modelo continua valendo depois que a Marca é preenchida
+          const m = doTipo.find((x) => x.modeloK === fLinha);
+          fLinha = m ? m.linhaK : ''; fModelo = m ? m.modeloK : '';
+        }
+        const daLinha = doTipo.filter((x) => !fLinha || x.linhaK === fLinha);
+        if (abriuPorLink && !pendingP && (fTipo || fLinha || fPronta)) document.getElementById('catalogo').scrollIntoView();
+        renderNav(cat);
+        fillSel('fLinha', fTipo ? [] : opcoes(cat.itens, 'linhaK', 'linha'), fLinha, 'Todas as marcas e modelos');
+        fModelo = fillSel('fModelo', fLinha ? opcoes(daLinha, 'modeloK', 'modelo') : [], fModelo, 'Todos os modelos');
+        const base = daLinha.filter((x) => !fModelo || x.modeloK === fModelo);
+        const nProntas = base.filter((x) => temPronta(x.p)).length;
+        const btP = document.getElementById('fPronta');
+        btP.style.display = fPronta || (nProntas && nProntas < base.length) ? '' : 'none';
+        btP.classList.toggle('active', fPronta); btP.setAttribute('aria-pressed', fPronta);
+        fCor = fillSel('fCor', [...new Set(base.flatMap((x) => coresDe(x.p)))], fCor, 'Todas as cores');
+        fTam = fillSel('fTam', [...new Set(base.flatMap((x) => tamsDe(x.p)))].sort((x, y) => szRank(x) - szRank(y) || x.localeCompare(y, 'pt-BR')), fTam, 'Todos os tamanhos');
+        const termos = norm(searchTerm).split(/\s+/).filter(Boolean);
+        document.getElementById('filters').style.display = cat.itens.length > 1 ? '' : 'none';
+        document.getElementById('fClear').style.display = (fLinha || fModelo || fPronta || fCor || fTam || termos.length) ? '' : 'none';
+        let filtered = base
+          .filter((x) => !fPronta || temPronta(x.p))
+          .filter((x) => !fCor || coresDe(x.p).includes(fCor))
+          .filter((x) => !fTam || tamsDe(x.p).some((t) => t.toLowerCase() === fTam.toLowerCase()))
+          .filter((x) => {
+            if (!termos.length) return true;
+            const p = x.p;
+            const txt = norm(`${p.nome} ${x.linha} ${p.grupo || ''} ${p.categoria} ${x.tipo} ${p.material} ${p.cores} ${p.descricao} ${p.destaques || ''} ${p.idealPara || ''}`);
+            return termos.every((t) => txt.includes(t));
           });
+        if (fOrdem) {
+          const v = (x) => calcProductPrices(x.p).pix;
+          filtered.sort((a, b) => fOrdem === 'menor' ? v(a) - v(b) : v(b) - v(a));
+        } else {
+          const ordem = (l) => intercalar(l.sort((a, b) => (a.p.ordem || 99) - (b.p.ordem || 99)));
+          filtered = ordem(filtered.filter((x) => x.p.destaque)).concat(ordem(filtered.filter((x) => !x.p.destaque)));
+        }
 
-        if (!filtered.length) {
-          grid.innerHTML = `<div class="empty-state">Nenhuma peça encontrada com esse filtro. Use "Solicitar curadoria" abaixo para buscar sob medida.</div>`;
+        const total = filtered.length;
+        document.getElementById('catInfo').style.display = total ? '' : 'none';
+        document.getElementById('catCount').textContent = total === 1 ? '1 opção' : `${total} opções`;
+        const resto = total - mostrar;
+        document.getElementById('verMais').style.display = resto > 0 ? '' : 'none';
+        document.getElementById('verMaisBtn').textContent = `Ver mais ${Math.min(resto, POR_PAGINA)} de ${resto}`;
+        if (!total) {
+          grid.innerHTML = `<div class="empty-state">Nenhuma peça encontrada com esse filtro. Limpe os filtros ou use "Solicitar curadoria" abaixo para buscar sob medida.</div>`;
           return;
         }
 
-        grid.innerHTML = filtered.map((p) => {
+        grid.innerHTML = filtered.slice(0, mostrar).map((x) => {
+          const p = x.p;
           const pr = calcProductPrices(p);
           const pl = prontosDe(p);
-          const grupoPronto = !temPronta(p) && outrasCores(p).some(temPronta);
-          const ready = temPronta(p) || grupoPronto;
+          const ready = temPronta(p);
           const badgeCls = ready ? 'badge-avail badge-ready' : 'badge-avail badge-order';
-          const badgeTxt = grupoPronto ? 'Pronta entrega em algumas cores'
-            : pl.length ? (pl.length <= 3 ? `Pronta entrega · nº ${pl.join(', ')}` : 'Pronta entrega em alguns números')
+          const badgeTxt = pl.length ? (pl.length <= 3 ? `Pronta entrega · nº ${pl.join(', ')}` : 'Pronta entrega em alguns números')
             : ready ? 'Pronta entrega' : `Encomenda · ${prazoDe(p)} dias`;
           const sameCash = Math.abs(pr.pix - pr.esp) < 0.01;
           const cashLabel = sameCash ? 'no Pix ou espécie' : `no Pix (espécie ${brl(pr.esp)})`;
@@ -1588,12 +1713,13 @@
               </div>
               <div class="product-body">
                 <div class="product-meta">
-                  <span>${esc(p.subcategoria || p.categoria)}</span>
+                  <span>${esc(x.tipo)}</span>
                   ${p.tamanhos ? `<span>Tam. ${esc(p.tamanhos)}</span>` : ''}
                 </div>
                 ${p.marca ? `<div class="brand-line">${esc(p.marca)}</div>` : ''}
                 <h3 class="product-name" data-open="${esc(p.id)}">${esc(p.nome)}</h3>
-                ${outrasCores(p).length ? `<div style="font-size:11.5px;color:var(--text-muted);">+${outrasCores(p).length} cor(es)</div>` : ''}
+                ${p.cores ? `<div class="card-cor">${esc(p.cores)}</div>` : ''}
+                ${x.cores && !(fLinha && (fModelo || fLinha === x.modeloK)) ? `<button type="button" class="mais-cores" data-modelo="${esc(p.id)}">${x.cores === 1 ? 'Ver a outra cor' : `Ver outras ${x.cores} cores`}</button>` : ''}
                 <p class="product-material">${esc(resumoTopicos(p.destaques || p.material))}</p>
                 <div class="price-block">
                   <div class="price-pix">
@@ -1604,7 +1730,7 @@
                   <div class="price-card">ou até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros (${brl(pr.cheio)})</div>
                 </div>
                 <div class="card-actions">
-                  <button class="btn btn-primary btn-sm" data-wa="${esc(p.id)}">Adicionar ao carrinho</button>
+                  <button class="btn btn-primary btn-sm" data-wa="${esc(p.id)}">Adicionar<span class="so-largo">&nbsp;ao carrinho</span></button>
                   <button class="btn btn-sm" data-open="${esc(p.id)}">Detalhes</button>
                 </div>
               </div>
@@ -1614,6 +1740,9 @@
 
         grid.querySelectorAll('[data-open]').forEach((el) => {
           el.addEventListener('click', () => openModal(el.getAttribute('data-open')));
+        });
+        grid.querySelectorAll('[data-modelo]').forEach((el) => {
+          el.addEventListener('click', () => verModelo(el.getAttribute('data-modelo')));
         });
         grid.querySelectorAll('[data-wa]').forEach((el) => {
           el.addEventListener('click', () => {
@@ -1875,32 +2004,44 @@
         if (window.HSCarrinho) window.HSCarrinho.add(p, selectedSize);
       });
 
-      document.getElementById('categoryChips').addEventListener('click', (e) => {
-        const btn = e.target.closest('.chip');
-        if (!btn) return;
-        activeCat = btn.getAttribute('data-cat'); activeSub = '';
-        renderCatalog();
+      document.getElementById('tipoNav').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tipo]'); if (!b) return;
+        limparFiltros(); fTipo = b.dataset.tipo; navegar();
       });
-      document.getElementById('subChips').addEventListener('click', (e) => {
-        const b = e.target.closest('.chip'); if (!b) return;
-        activeSub = b.getAttribute('data-sub') || ''; renderCatalog();
+      document.getElementById('linhaChips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-linha]'); if (!b) return;
+        fLinha = b.dataset.linha; fModelo = ''; navegar();
       });
-      document.getElementById('fMarca').addEventListener('change', (e) => { fMarca = e.target.value; renderCatalog(); });
-      document.getElementById('fCor').addEventListener('change', (e) => { fCor = e.target.value; renderCatalog(); });
-      document.getElementById('fTam').addEventListener('change', (e) => { fTam = e.target.value; renderCatalog(); });
-      document.getElementById('fClear').addEventListener('click', () => { fMarca = fCor = fTam = ''; activeSub = ''; renderCatalog(); });
-      document.getElementById('modalShare').addEventListener('click', async () => {
-        const p = currentModalProduct; if (!p) return;
-        const url = `${location.origin}${location.pathname}?p=${encodeURIComponent(p.id)}`;
-        const btn = document.getElementById('modalShare');
-        if (navigator.share) { try { await navigator.share({ title: p.nome, text: `${p.nome} — Hype Select`, url }); return; } catch (_) { return; } }
-        try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copiado'; setTimeout(() => { btn.textContent = 'Compartilhar'; }, 2000); }
+      document.getElementById('fLinha').addEventListener('change', (e) => { fLinha = e.target.value; fModelo = ''; navegar(); });
+      document.getElementById('fModelo').addEventListener('change', (e) => { fModelo = e.target.value; navegar(); });
+      document.getElementById('fPronta').addEventListener('click', () => { fPronta = !fPronta; navegar(); });
+      document.getElementById('fCor').addEventListener('change', (e) => { fCor = e.target.value; navegar(); });
+      document.getElementById('fTam').addEventListener('change', (e) => { fTam = e.target.value; navegar(); });
+      document.getElementById('fOrdem').addEventListener('change', (e) => { fOrdem = e.target.value; navegar(); });
+      document.getElementById('fClear').addEventListener('click', () => { limparFiltros(); navegar(); });
+      document.getElementById('verMaisBtn').addEventListener('click', () => { mostrar += POR_PAGINA; renderCatalog(); });
+      window.addEventListener('popstate', () => { lerRota(); mostrar = POR_PAGINA; renderCatalog(); });
+      async function compartilhar(btn, titulo, url) {
+        if (navigator.share) { try { await navigator.share({ title: titulo, text: `${titulo} — Hype Select`, url }); } catch (_) {} return; }
+        const antes = btn.textContent;
+        try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copiado'; setTimeout(() => { btn.textContent = antes; }, 2000); }
         catch (_) { prompt('Copie o link:', url); }
+      }
+      document.getElementById('catShare').addEventListener('click', (e) => {
+        const ativo = document.querySelector('#linhaChips .active:not([data-linha=""])') || document.querySelector('#tipoNav .active:not([data-tipo=""])');
+        const titulo = ativo ? ativo.dataset.nome : 'Catálogo';
+        compartilhar(e.currentTarget, titulo, urlSelecao(location.origin + location.pathname).href);
+      });
+      document.getElementById('modalShare').addEventListener('click', (e) => {
+        const p = currentModalProduct; if (!p) return;
+        compartilhar(e.currentTarget, p.nome, `${location.origin}${location.pathname}?p=${encodeURIComponent(p.id)}`);
       });
 
       document.getElementById('searchInput').addEventListener('input', (e) => {
+        // A busca vale para a loja toda, não só para o tipo aberto
+        if (e.target.value.trim() && !searchTerm.trim()) { fTipo = fLinha = fModelo = ''; }
         searchTerm = e.target.value;
-        renderCatalog();
+        navegar();
       });
 
       document.getElementById('btnBespoke').addEventListener('click', () => {
@@ -1999,6 +2140,7 @@
           }
         } catch (_) {}
         if (!products.length) products = SAMPLE_VITRINE;
+        carregou = true;
         applyConfig();
         renderCatalog();
         registerOrigin(); loadClub();
@@ -2183,6 +2325,7 @@
             const qVit = fsMod.query(fsMod.collection(db, 'vitrine'), fsMod.where('visivel', '==', true));
             fsMod.onSnapshot(qVit, (snap) => {
               products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              carregou = true;
               renderCatalog();
             }, (err) => {
               console.error('vitrine:', err);
