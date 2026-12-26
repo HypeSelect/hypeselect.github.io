@@ -1297,6 +1297,9 @@
         disponibilidade: p.disponibilidade || 'Sob encomenda',
         prazoDias: Number(p.prazoDias || 0),
         descricao: p.descricao || '',
+        destaques: p.destaques || '',
+        dicaTam: p.dicaTam || '',
+        idealPara: p.idealPara || '',
         fotoUrl: p.fotoUrl || '',
         fotos: Array.isArray(p.fotos) ? p.fotos.slice(0, 8) : [],
         grupo: p.grupo || '',
@@ -1313,6 +1316,25 @@
         updatedAt: new Date().toISOString()
       };
     }
+
+    // Textos de venda prontos: só forma e uso, sem marca, material ou promessa de autenticidade
+    const TEXTOS_VENDA = {
+      'Tênis baixo retrô (ex.: Mexico 66)': {
+        destaques: 'Cano baixo e solado fino, discreto no pé\nBico arredondado e caimento justo\nListras cruzadas nas laterais\nReforço no calcanhar\nVisual retrô inspirado nos anos 60',
+        dicaTam: 'Forma estreita. Pé largo ou peito do pé alto? Considere um número acima.',
+        idealPara: 'Dia a dia, passeio e looks casuais'
+      },
+      'Tênis casual': {
+        destaques: 'Cano baixo, fácil de combinar\nFechamento com cadarço\nVai bem com jeans, alfaiataria ou bermuda',
+        dicaTam: 'Em dúvida entre dois números? Fale com a gente antes de fechar.',
+        idealPara: 'Dia a dia e passeio'
+      },
+      'Sandália / slide': {
+        destaques: 'Fácil de calçar\nDesign limpo, combina com tudo\nPé livre nos dias quentes',
+        dicaTam: 'Em dúvida entre dois números? Fale com a gente antes de fechar.',
+        idealPara: 'Dias quentes, passeio e viagem'
+      }
+    };
 
     function getCats() {
       const c = state.configPublica.categorias;
@@ -3267,7 +3289,7 @@
               <td>
                 <div style="display:flex;align-items:center;gap:10px;">
                   ${(() => { const capa = (Array.isArray(p.fotos) && p.fotos[0]) || p.fotoUrl || ''; return capa ? `<img class="thumb" src="${esc(capa)}" alt="" />` : `<div class="thumb">HS</div>`; })()}
-                  <div><strong>${esc(p.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(p.sku || '—')} · ${esc(p.fornecedor || '')}</div></div>
+                  <div><strong>${esc(p.nome)}</strong><div style="font-size:11.5px;color:var(--text-dim);">${esc(p.sku || '—')} · ${esc(p.fornecedor || '')}</div>${String(p.destaques || '').trim() ? '' : '<div style="font-size:11px;color:var(--text-muted);">Sem características</div>'}</div>
                 </div>
               </td>
               <td>${esc(p.categoria)}</td>
@@ -3392,7 +3414,7 @@
         const sel = window.__imp.filter(d => d !== src && d.sel);
         const alvo = sel.length ? sel : window.__imp.filter(d => d !== src && src.grupo && d.grupo === src.grupo);
         if (!alvo.length) return toast('Marque os produtos de destino (ou use o mesmo Grupo).', 'err');
-        alvo.forEach(d => ['nome', 'categoria', 'material', 'acabamento', 'tamanhos', 'descricao', 'custo', 'frete', 'cheio', 'disp', 'prazo'].forEach(k => { d[k] = src[k]; }));
+        alvo.forEach(d => ['nome', 'categoria', 'material', 'acabamento', 'tamanhos', 'descricao', 'destaques', 'dicaTam', 'idealPara', 'custo', 'frete', 'cheio', 'disp', 'prazo'].forEach(k => { d[k] = src[k]; }));
         impRender(); toast(`Dados copiados para ${alvo.length} produto(s). Cor e fotos ficam como estavam.`);
       });
     }
@@ -3445,7 +3467,7 @@
         const gCat = hit ? hit[1] : (catNames()[0] || 'Calçados');
         const gSub = hit && hit[2] && subNames(gCat).includes(hit[2]) ? hit[2] : '';
         window.__imp.push({ pasta, grupo, nome: grupo || pasta, categoria: gCat, material: '', acabamento: '', cores: cor,
-          tamanhos: 'Único', descricao: '', sugestao: '', marca: '', subcategoria: gSub,
+          tamanhos: 'Único', descricao: '', destaques: '', dicaTam: '', idealPara: '', sugestao: '', marca: '', subcategoria: gSub,
           videoFile: (vids.get(pasta) || [])[0] ? vids.get(pasta)[0].name : '', videoPath: (vids.get(pasta) || [])[0] ? 'videos/' + slug + '.mp4' : '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 35, fotos, extra });
       }
       const msgs = [`${window.__imp.length} produto(s) prontos.`];
@@ -3485,6 +3507,9 @@
             <div><label class="fl">Material (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="material">${esc(d.material)}</textarea></div>
             <div><label class="fl">Acabamento (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="acabamento">${esc(d.acabamento)}</textarea></div>
             <div class="full"><label class="fl">Descrição curta</label><input type="text" data-i="${i}" data-k="descricao" value="${esc(d.descricao)}" /></div>
+            <div class="full"><label class="fl">Características (1 por linha, de 3 a 5)</label><textarea rows="4" data-i="${i}" data-k="destaques">${esc(d.destaques)}</textarea></div>
+            ${fi(i, 'dicaTam', 'Dica de numeração', d.dicaTam)}
+            ${fi(i, 'idealPara', 'Ideal para', d.idealPara)}
             ${fi(i, 'custo', 'Custo', d.custo, 'inputmode="decimal"')}
             ${fi(i, 'frete', 'Frete + imposto', d.frete, 'inputmode="decimal"')}
             ${fi(i, 'cheio', 'Preço cheio 10x', d.cheio, 'inputmode="decimal"')}
@@ -3552,7 +3577,7 @@ Pastas:
 ${pastas}
 
 Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.subs.length ? ': ' + c.subs.join(', ') : ''}`).join('\n')}\n\nResponda APENAS com um JSON (sem texto fora dele), lista com um objeto por pasta:
-[{"pasta":"nome exato da pasta","nome":"até 5 palavras","categoria":"${catNames().join('|')}","subcategoria":"uma das subcategorias da categoria, ou vazio","marca":"marca visível ou vazio","material":["até 3 itens curtos"],"acabamento":["até 3 itens curtos"],"cores":"cores visíveis","tamanhos":"só se visível, senão vazio","descricao":"1 frase, até 140 caracteres","modelo_sugerido":"modelo/marca provável (a confirmar)"}]`;
+[{"pasta":"nome exato da pasta","nome":"até 5 palavras","categoria":"${catNames().join('|')}","subcategoria":"uma das subcategorias da categoria, ou vazio","marca":"marca visível ou vazio","material":["até 3 itens curtos"],"acabamento":["até 3 itens curtos"],"cores":"cores visíveis","tamanhos":"só se visível, senão vazio","descricao":"1 frase, até 140 caracteres","destaques":["3 a 5 características visíveis de forma e design, até 45 caracteres cada, sem marca e sem afirmar material"],"dica_numeracao":"só se eu informar como o modelo veste, senão vazio","ideal_para":"ocasiões de uso, até 40 caracteres","modelo_sugerido":"modelo/marca provável (a confirmar)"}]`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
         () => toast('Pedido copiado! Cole na IA junto com as folhas.'),
         () => { const t = document.getElementById('impPaste'); t.value = txt; t.select(); toast('Copie o texto da caixa abaixo (Ctrl+C).'); });
@@ -3585,6 +3610,9 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
         if (r.cores && !d.cores) d.cores = String(r.cores).trim();
         if (r.tamanhos) d.tamanhos = String(r.tamanhos).trim();
         if (r.descricao) d.descricao = String(r.descricao).trim().slice(0, 160);
+        d.destaques = join(r.destaques) || d.destaques;
+        if (r.dica_numeracao) d.dicaTam = String(r.dica_numeracao).trim().slice(0, 160);
+        if (r.ideal_para) d.idealPara = String(r.ideal_para).trim().slice(0, 80);
         if (r.modelo_sugerido) d.sugestao = String(r.modelo_sugerido).trim();
       });
       impRender();
@@ -3608,7 +3636,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           sku: `HS-${Math.floor(100 + Math.random() * 899)}`, nome: d.nome.trim(), categoria: d.categoria,
           disponibilidade: d.disp, prazoDias: d.disp === 'Sob encomenda' ? Number(d.prazo || 35) : 0,
           tamanhos: d.tamanhos.trim() || 'Único', material: d.material.trim(), fornecedor: '', acabamento: d.acabamento.trim(),
-          medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(), marca: (d.marca || '').trim(), subcategoria: d.subcategoria || '', videos: d.videoPath ? [d.videoPath] : [],
+          medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(), destaques: d.destaques.trim(), dicaTam: d.dicaTam.trim(), idealPara: d.idealPara.trim(), marca: (d.marca || '').trim(), subcategoria: d.subcategoria || '', videos: d.videoPath ? [d.videoPath] : [],
           fotos: d.fotos.slice(0, 8), fotoUrl: d.fotos[0] || '',
           custo: num(d.custo), frete: num(d.frete), embalagem: 20,
           precoCheio: ch, precoPix: Math.round(ch * (1 - dPix / 100)), precoEspecie: Math.round(ch * (1 - dEsp / 100)),
@@ -3676,6 +3704,20 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           <div class="full"><label class="fl">Descrição para vitrine</label><textarea id="mPrDesc">${esc(p.descricao || '')}</textarea></div>
         </div>
 
+        <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <strong style="font-size:12.5px;">Textos de venda (aparecem na vitrine)</strong>
+            <select id="mPrModelo" aria-label="Usar texto pronto" style="max-width:260px;"><option value="">Usar texto pronto…</option>${Object.keys(TEXTOS_VENDA).map(k => `<option>${esc(k)}</option>`).join('')}</select>
+          </div>
+          <div><label class="fl" for="mPrDestaques">Características (1 por linha, de 3 a 5)</label><textarea id="mPrDestaques" rows="5" placeholder="Perfil baixo e fino&#10;Bico arredondado&#10;Listras nas laterais">${esc(p.destaques || '')}</textarea></div>
+          <div class="form-grid">
+            <div><label class="fl" for="mPrDica">Dica de numeração</label><input type="text" id="mPrDica" maxlength="160" value="${esc(p.dicaTam || '')}" placeholder="Ex.: forma estreita, considere um número acima" /></div>
+            <div><label class="fl" for="mPrIdeal">Ideal para</label><input type="text" id="mPrIdeal" maxlength="80" value="${esc(p.idealPara || '')}" placeholder="Ex.: dia a dia e passeio" /></div>
+          </div>
+          <label class="switch"><input type="checkbox" id="mPrTxtGrupo" /> Ao salvar, copiar estes textos para as outras cores do mesmo Grupo</label>
+          <div style="font-size:11.5px;color:var(--text-dim);">Prazo, envio e conferência entram sozinhos na vitrine. Confira se o texto pronto combina com a peça antes de salvar.</div>
+        </div>
+
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:12.5px;font-weight:600;">Fotos do produto (até 8; a primeira é a capa)</div>
           <div id="mPrGal" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
@@ -3726,6 +3768,14 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       });
       document.getElementById('mPrCat').addEventListener('change', (e) => {
         document.getElementById('mPrSub').innerHTML = '<option value="">—</option>' + subNames(e.target.value).map(s => `<option>${esc(s)}</option>`).join('');
+      });
+      document.getElementById('mPrModelo').addEventListener('change', (e) => {
+        const t = TEXTOS_VENDA[e.target.value];
+        e.target.value = '';
+        if (!t) return;
+        const campos = [['mPrDestaques', t.destaques], ['mPrDica', t.dicaTam], ['mPrIdeal', t.idealPara]].map(([cid, v]) => [document.getElementById(cid), v]);
+        if (campos.some(([el, v]) => el.value.trim() && el.value.trim() !== v) && !confirm('Trocar os textos de venda atuais pelo texto pronto?')) return;
+        campos.forEach(([el, v]) => { el.value = v; });
       });
       document.getElementById('mPrRateioBtn').addEventListener('click', () => {
         const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
@@ -3822,6 +3872,9 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           subcategoria: document.getElementById('mPrSub').value,
           videos: document.getElementById('mPrVid').value.split(/\r?\n/).map(s => s.trim()).filter(s => /^https:\/\//i.test(s) || /^(\.\/)?videos\//.test(s)).slice(0, 2),
           descricao: document.getElementById('mPrDesc').value.trim(),
+          destaques: document.getElementById('mPrDestaques').value.trim(),
+          dicaTam: document.getElementById('mPrDica').value.trim(),
+          idealPara: document.getElementById('mPrIdeal').value.trim(),
           fotos: (window.__prFotos || []).slice(0, 8),
           fotoUrl: (window.__prFotos || [])[0] || '',
           custo: Number(document.getElementById('mPrCusto').value || 0),
@@ -3835,10 +3888,31 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           destaque: document.getElementById('mPrDest').checked,
           ordem: p.ordem || 99
         };
-        await dbSet('produtos', id, obj);
-        await syncVitrineProduct(id, obj);
-        await logActivity(`Produto ${obj.nome} salvo (${obj.visivel?'na vitrine':'oculto'}).`);
-        toast('Produto salvo e sincronizado com a vitrine!');
+        // Outras cores do mesmo Grupo: recebem só os textos preenchidos; campo vazio não apaga o delas
+        const gKey = obj.grupo.toLowerCase();
+        const textos = Object.fromEntries(['destaques', 'dicaTam', 'idealPara'].filter(k => obj[k]).map(k => [k, obj[k]]));
+        const irmas = document.getElementById('mPrTxtGrupo').checked && gKey && Object.keys(textos).length
+          ? state.produtos.filter(x => x.id !== id && String(x.grupo || '').trim().toLowerCase() === gKey) : [];
+        const btnSave = document.getElementById('mPrSave');
+        btnSave.disabled = true;
+        let copiadas = 0;
+        try {
+          await dbSet('produtos', id, obj);
+          await syncVitrineProduct(id, obj);
+          for (const x of irmas) {
+            btnSave.textContent = `Copiando ${copiadas + 1}/${irmas.length}…`;
+            const upd = { ...x, ...textos };
+            delete upd.id;
+            await dbSet('produtos', x.id, upd);
+            await syncVitrineProduct(x.id, upd);
+            copiadas++;
+          }
+        } catch (e) {
+          btnSave.disabled = false; btnSave.textContent = 'Salvar e sincronizar';
+          throw e;
+        }
+        await logActivity(`Produto ${obj.nome} salvo (${obj.visivel?'na vitrine':'oculto'}).${copiadas ? ` Textos de venda copiados para ${copiadas} cor(es).` : ''}`);
+        toast(copiadas ? `Produto salvo e textos copiados para ${copiadas} cor(es).` : 'Produto salvo e sincronizado com a vitrine!');
         closeModal();
         renderCurrent();
       });
