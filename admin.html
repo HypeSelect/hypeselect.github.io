@@ -500,6 +500,16 @@
 
     /* Switch */
     .switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12.5px; }
+    .sel-col { width: 1%; padding-right: 0; }
+    .sel-col label { display: grid; place-items: center; width: 32px; height: 40px; cursor: pointer; }
+    .sel-col input, .sel-bar input { width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; }
+    tbody tr.sel-on { background: var(--ok-bg); }
+    .sel-bar {
+      position: sticky; bottom: 10px; z-index: 20; margin-top: 10px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+    }
+    .sel-bar .sel-info { margin-right: auto; font-size: 13px; }
     .switch input { width: 16px; height: 16px; accent-color: #d4d7de; }
 
     /* Views */
@@ -916,13 +926,18 @@
           <div id="ptab-catalogo">
             <div class="toolbar">
               <div class="toolbar-left">
-                <input type="search" id="prodSearch" placeholder="Buscar peça ou SKU..." />
+                <input type="search" id="prodSearch" placeholder="Buscar peça, grupo ou SKU..." />
                 <select id="prodCatFilter">
                   <option value="">Todas as categorias</option>
                   <option value="Calçados">Calçados</option>
                   <option value="Bolsas">Bolsas</option>
                   <option value="Roupas">Roupas</option>
                   <option value="Acessórios">Acessórios</option>
+                </select>
+                <select id="prodVisFilter" aria-label="Situação na vitrine">
+                  <option value="">No ar e ocultas</option>
+                  <option value="ocultas">Só ocultas</option>
+                  <option value="noar">Só no ar</option>
                 </select>
               </div>
               <div class="toolbar-right">
@@ -931,6 +946,7 @@
               </div>
             </div>
             <div id="prodTableWrap"></div>
+            <div id="prodSelBar" class="sel-bar"></div>
           </div>
           <div id="ptab-precificador" style="display:none;"></div>
           <div id="ptab-remessas" style="display:none;"></div>
@@ -3267,19 +3283,96 @@
     // ============ PRODUTOS & PRECIFICADOR ============
     document.getElementById('prodSearch').addEventListener('input', renderProdutos);
     document.getElementById('prodCatFilter').addEventListener('change', renderProdutos);
+    document.getElementById('prodVisFilter').addEventListener('change', renderProdutos);
     document.getElementById('newProdBtn').addEventListener('click', () => openProductModal(null));
     document.getElementById('impProdBtn').addEventListener('click', () => openImportModal());
 
+    // Seleção em lote no catálogo: marcar peças e pôr/tirar todas da vitrine de uma vez
+    const prodSel = new Set();
+    let prodLote = null; // { feitos, total } enquanto um lote está rodando
+
+    function produtosFiltrados() {
+      const q = document.getElementById('prodSearch').value.trim().toLowerCase();
+      const cat = document.getElementById('prodCatFilter').value;
+      const vis = document.getElementById('prodVisFilter').value;
+      return state.produtos
+        .filter(p => !cat || p.categoria === cat)
+        .filter(p => !vis || (p.visivel !== false) === (vis === 'noar'))
+        .filter(p => !q || `${p.nome} ${p.grupo || ''} ${p.marca || ''} ${p.sku} ${p.fornecedor}`.toLowerCase().includes(q));
+    }
+
+    function renderProdSelBar(rows = produtosFiltrados()) {
+      const bar = document.getElementById('prodSelBar');
+      const sel = state.produtos.filter(p => prodSel.has(p.id));
+      const naTela = rows.filter(p => prodSel.has(p.id)).length;
+      const todas = document.getElementById('prodSelAll');
+      if (todas) {
+        todas.checked = rows.length > 0 && naTela === rows.length;
+        todas.indeterminate = naTela > 0 && naTela < rows.length;
+        todas.disabled = Boolean(prodLote) || !rows.length;
+      }
+      if (prodLote) {
+        bar.innerHTML = `<span class="sel-info"><strong>Salvando ${prodLote.feitos} de ${prodLote.total}…</strong> Não feche esta página.</span>`;
+        return;
+      }
+      const ocultas = sel.filter(p => p.visivel === false).length;
+      const noAr = sel.length - ocultas;
+      const fora = sel.length - naTela;
+      bar.innerHTML = sel.length ? `
+        <span class="sel-info"><strong>${sel.length} marcada(s)</strong>${fora ? ` <span style="color:var(--text-dim);">(${fora} fora desta busca)</span>` : ''}</span>
+        <button class="btn btn-sm" id="prodSelLimpar">Desmarcar</button>
+        <button class="btn btn-sm" id="prodSelTirar" ${noAr ? '' : 'disabled'}>Tirar do ar (${noAr})</button>
+        <button class="btn btn-sm btn-ok" id="prodSelPor" ${ocultas ? '' : 'disabled'}>Colocar no ar (${ocultas})</button>`
+        : `<span class="sel-info" style="color:var(--text-dim);">Marque as peças para colocar ou tirar do ar.</span>`;
+      if (!sel.length) return;
+      document.getElementById('prodSelLimpar').addEventListener('click', () => { prodSel.clear(); renderProdutos(); });
+      document.getElementById('prodSelTirar').addEventListener('click', () => mudarVitrineEmLote(false));
+      document.getElementById('prodSelPor').addEventListener('click', () => mudarVitrineEmLote(true));
+    }
+
+    async function mudarVitrineEmLote(visivel) {
+      if (prodLote) return;
+      const alvos = state.produtos.filter(p => prodSel.has(p.id) && (p.visivel !== false) !== visivel);
+      if (!alvos.length) return;
+      if (visivel) {
+        const semPreco = alvos.filter(p => !(Number(p.precoCheio) > 0));
+        if (semPreco.length && !confirm(`${semPreco.length} peça(s) sem preço: ${semPreco.slice(0, 5).map(p => p.nome).join(', ')}${semPreco.length > 5 ? '…' : ''}. Colocar no ar mesmo assim?`)) return;
+      } else if (!confirm(`Tirar ${alvos.length} peça(s) do ar?`)) return;
+      prodLote = { feitos: 0, total: alvos.length };
+      renderProdutos();
+      let ok = 0;
+      for (const { id } of alvos) {
+        // Pega a versão mais recente: o produto pode ter mudado durante o lote
+        const p = state.produtos.find(x => x.id === id);
+        if (p) {
+          const upd = { ...p, visivel };
+          delete upd.id;
+          try {
+            // Vitrine primeiro: se falhar no meio, a peça continua marcada e dá para repetir
+            await syncVitrineProduct(id, upd);
+            await dbSet('produtos', id, upd);
+            prodSel.delete(id);
+            ok++;
+          } catch (e) { console.error(p.nome, e); }
+        }
+        prodLote.feitos++;
+        renderProdSelBar();
+      }
+      const falhas = alvos.length - ok;
+      prodLote = null;
+      renderProdutos();
+      const feito = `${ok} peça(s) ${visivel ? 'no ar' : 'fora do ar'}`;
+      toast(falhas ? `${feito}. ${falhas} falharam e continuam marcadas: tente de novo.` : `${feito}!`, falhas ? 'err' : undefined);
+      if (ok) await logActivity(`${feito} (em lote).`);
+    }
+
     function renderProdutos() {
       if (state.ptab === 'catalogo') {
-        const q = document.getElementById('prodSearch').value.trim().toLowerCase();
-        const cat = document.getElementById('prodCatFilter').value;
-        const rows = state.produtos
-          .filter(p => !cat || p.categoria === cat)
-          .filter(p => !q || `${p.nome} ${p.sku} ${p.fornecedor}`.toLowerCase().includes(q));
+        const rows = produtosFiltrados();
 
         document.getElementById('prodTableWrap').innerHTML = `<div class="table-wrap"><table>
           <thead><tr>
+            <th class="sel-col"><label title="Marcar todas da lista"><input type="checkbox" id="prodSelAll" aria-label="Marcar todas da lista" /></label></th>
             <th>Peça</th><th>Categoria</th><th>Disponibilidade</th><th class="num">Custo total</th>
             <th class="num">Pix / Espécie</th><th class="num">Cartão 10x</th><th class="num">Cliques</th><th>Vitrine</th><th>Ações</th>
           </tr></thead>
@@ -3288,7 +3381,8 @@
             const clicks = state.vitrineStats[p.id] || 0;
             const mPix = calcOrderFinancials({ valorBruto: p.precoPix, formaPagamento: 'Pix', parcelas: 1, custoTotal: custo }).margem;
             const m10 = calcOrderFinancials({ valorBruto: p.precoCheio, formaPagamento: 'Cartão', parcelas: 10, custoTotal: custo }).margem;
-            return `<tr>
+            return `<tr class="${prodSel.has(p.id) ? 'sel-on' : ''}">
+              <td class="sel-col"><label><input type="checkbox" data-sel-prod="${esc(p.id)}" aria-label="Marcar ${esc(p.nome)}" ${prodSel.has(p.id) ? 'checked' : ''} ${prodLote ? 'disabled' : ''} /></label></td>
               <td>
                 <div style="display:flex;align-items:center;gap:10px;">
                   ${(() => { const capa = (Array.isArray(p.fotos) && p.fotos[0]) || p.fotoUrl || ''; return capa ? `<img class="thumb" src="${esc(capa)}" alt="" />` : `<div class="thumb">HS</div>`; })()}
@@ -3306,8 +3400,21 @@
                 <button class="btn btn-xs" data-edit-prod="${esc(p.id)}">Editar</button>
               </td>
             </tr>`;
-          }).join('') : `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-dim);">Nenhum produto cadastrado.</td></tr>`}</tbody>
+          }).join('') : `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-dim);">${state.produtos.length ? 'Nenhuma peça nesta busca.' : 'Nenhum produto cadastrado.'}</td></tr>`}</tbody>
         </table></div>`;
+
+        renderProdSelBar(rows);
+        const marcar = (cb, on) => {
+          cb.checked = on;
+          prodSel[on ? 'add' : 'delete'](cb.getAttribute('data-sel-prod'));
+          cb.closest('tr').classList.toggle('sel-on', on);
+        };
+        document.querySelectorAll('[data-sel-prod]').forEach(cb => cb.addEventListener('change', () => { marcar(cb, cb.checked); renderProdSelBar(); }));
+        document.getElementById('prodSelAll').addEventListener('change', (ev) => {
+          const on = ev.target.checked;
+          document.querySelectorAll('[data-sel-prod]').forEach(cb => marcar(cb, on));
+          renderProdSelBar();
+        });
 
         document.querySelectorAll('[data-edit-prod]').forEach(b => b.addEventListener('click', () => openProductModal(b.getAttribute('data-edit-prod'))));
         document.querySelectorAll('[data-toggle-vis]').forEach(b => b.addEventListener('click', async () => {
