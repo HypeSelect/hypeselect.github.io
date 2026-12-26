@@ -3290,6 +3290,7 @@
     // Seleção em lote no catálogo: marcar peças e pôr/tirar todas da vitrine de uma vez
     const prodSel = new Set();
     let prodLote = null; // { feitos, total } enquanto um lote está rodando
+    let prodBarraFechada = false; // fechada no X; volta quando marcar outra peça
     let prodDesfazer = null; // { texto, antes: Map(id -> valores antigos) } da última ação em lote
 
     function produtosFiltrados() {
@@ -3312,6 +3313,8 @@
         todas.indeterminate = naTela > 0 && naTela < rows.length;
         todas.disabled = Boolean(prodLote) || !rows.length;
       }
+      if (sel.length || prodLote) prodBarraFechada = false;
+      bar.style.display = prodBarraFechada ? 'none' : '';
       if (prodLote) {
         bar.innerHTML = `<span class="sel-info"><strong>Salvando ${prodLote.feitos} de ${prodLote.total}…</strong> Não feche esta página.</span>`;
         return;
@@ -3330,6 +3333,8 @@
         bar.insertAdjacentHTML('beforeend', `<button class="btn btn-sm" id="prodSelDesfazer" title="${esc(prodDesfazer.texto)}">Desfazer última ação</button>`);
         document.getElementById('prodSelDesfazer').addEventListener('click', desfazerLote);
       }
+      bar.insertAdjacentHTML('beforeend', `<button class="btn btn-sm" id="prodSelFechar" aria-label="Desmarcar tudo e fechar a barra" title="Desmarcar tudo e fechar">✕</button>`);
+      document.getElementById('prodSelFechar').addEventListener('click', () => { prodSel.clear(); prodBarraFechada = true; renderProdutos(); });
       if (!sel.length) return;
       document.getElementById('prodSelEditar').addEventListener('click', openLoteModal);
       document.getElementById('prodSelLimpar').addEventListener('click', () => { prodSel.clear(); renderProdutos(); });
