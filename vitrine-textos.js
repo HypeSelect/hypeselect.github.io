@@ -19,7 +19,7 @@ window.HS_TEXTOS = [
   ['pagCartDesc', 'Formas de pagamento (faixa)', 'Cartão: descrição', 'Link de pagamento seguro, em até 10x sem juros no ato.'],
 
   ['catTitulo', 'Catálogo', 'Título', 'A curadoria'],
-  ['catSub', 'Catálogo', 'Frase abaixo do título', 'Peças selecionadas uma a uma. Toque em uma peça para ver fotos, detalhes e cores.'],
+  ['catSub', 'Catálogo', 'Frase abaixo do título', 'Escolha o tipo de peça, depois a marca ou o modelo. Cada cor aparece separada.'],
   ['catBusca', 'Catálogo', 'Texto da busca', 'Buscar peça, marca ou modelo...', 'ph'],
 
   ['padTitulo', 'Nosso padrão', 'Título da seção', 'O padrão Hype Select'],
