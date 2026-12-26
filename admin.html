@@ -3290,6 +3290,7 @@
     // Seleção em lote no catálogo: marcar peças e pôr/tirar todas da vitrine de uma vez
     const prodSel = new Set();
     let prodLote = null; // { feitos, total } enquanto um lote está rodando
+    let prodDesfazer = null; // { texto, antes: Map(id -> valores antigos) } da última ação em lote
 
     function produtosFiltrados() {
       const q = document.getElementById('prodSearch').value.trim().toLowerCase();
@@ -3321,10 +3322,16 @@
       bar.innerHTML = sel.length ? `
         <span class="sel-info"><strong>${sel.length} marcada(s)</strong>${fora ? ` <span style="color:var(--text-dim);">(${fora} fora desta busca)</span>` : ''}</span>
         <button class="btn btn-sm" id="prodSelLimpar">Desmarcar</button>
+        <button class="btn btn-sm" id="prodSelEditar">Editar marcadas</button>
         <button class="btn btn-sm" id="prodSelTirar" ${noAr ? '' : 'disabled'}>Tirar do ar (${noAr})</button>
         <button class="btn btn-sm btn-ok" id="prodSelPor" ${ocultas ? '' : 'disabled'}>Colocar no ar (${ocultas})</button>`
-        : `<span class="sel-info" style="color:var(--text-dim);">Marque as peças para colocar ou tirar do ar.</span>`;
+        : `<span class="sel-info" style="color:var(--text-dim);">Marque as peças para editar, colocar ou tirar do ar várias de uma vez.</span>`;
+      if (prodDesfazer) {
+        bar.insertAdjacentHTML('beforeend', `<button class="btn btn-sm" id="prodSelDesfazer" title="${esc(prodDesfazer.texto)}">Desfazer última ação</button>`);
+        document.getElementById('prodSelDesfazer').addEventListener('click', desfazerLote);
+      }
       if (!sel.length) return;
+      document.getElementById('prodSelEditar').addEventListener('click', openLoteModal);
       document.getElementById('prodSelLimpar').addEventListener('click', () => { prodSel.clear(); renderProdutos(); });
       document.getElementById('prodSelTirar').addEventListener('click', () => mudarVitrineEmLote(false));
       document.getElementById('prodSelPor').addEventListener('click', () => mudarVitrineEmLote(true));
@@ -3338,32 +3345,197 @@
         const semPreco = alvos.filter(p => !(Number(p.precoCheio) > 0));
         if (semPreco.length && !confirm(`${semPreco.length} peça(s) sem preço: ${semPreco.slice(0, 5).map(p => p.nome).join(', ')}${semPreco.length > 5 ? '…' : ''}. Colocar no ar mesmo assim?`)) return;
       } else if (!confirm(`Tirar ${alvos.length} peça(s) do ar?`)) return;
-      prodLote = { feitos: 0, total: alvos.length };
+      await rodarLote(alvos.map(p => p.id), () => ({ visivel }), visivel ? 'no ar' : 'fora do ar');
+    }
+
+    // Aplica mudar(produto) -> campos novos em cada peça. Quem falhar continua marcado para repetir.
+    async function rodarLote(ids, mudar, texto, { manterMarcadas = false, desfazendo = false } = {}) {
+      if (prodLote) return;
+      prodLote = { feitos: 0, total: ids.length };
       renderProdutos();
-      let ok = 0;
-      for (const { id } of alvos) {
+      const antes = new Map(), falhas = [];
+      for (const id of ids) {
         // Pega a versão mais recente: o produto pode ter mudado durante o lote
         const p = state.produtos.find(x => x.id === id);
         if (p) {
-          const upd = { ...p, visivel };
+          const novo = mudar(p);
+          const velho = Object.fromEntries(Object.keys(novo).map(k => [k, p[k]]));
+          const upd = { ...p, ...novo };
           delete upd.id;
+          Object.keys(upd).forEach(k => { if (upd[k] === undefined) delete upd[k]; });
           try {
-            // Vitrine primeiro: se falhar no meio, a peça continua marcada e dá para repetir
+            // Vitrine primeiro: se falhar no meio, o cadastro ainda tem o valor antigo e dá para repetir
             await syncVitrineProduct(id, upd);
             await dbSet('produtos', id, upd);
-            prodSel.delete(id);
-            ok++;
-          } catch (e) { console.error(p.nome, e); }
+            antes.set(id, velho);
+          } catch (e) { falhas.push(id); console.error(p.nome, e); }
         }
         prodLote.feitos++;
         renderProdSelBar();
       }
-      const falhas = alvos.length - ok;
       prodLote = null;
+      const feito = `${antes.size} peça(s) ${texto}`;
+      // Com falha, desmarca as que deram certo: repetir não pode aplicar o mesmo reajuste duas vezes
+      if (!manterMarcadas || falhas.length) antes.forEach((_, id) => prodSel.delete(id));
+      falhas.forEach(id => prodSel.add(id));
+      if (!desfazendo && antes.size) prodDesfazer = { texto: feito, antes };
       renderProdutos();
-      const feito = `${ok} peça(s) ${visivel ? 'no ar' : 'fora do ar'}`;
-      toast(falhas ? `${feito}. ${falhas} falharam e continuam marcadas: tente de novo.` : `${feito}!`, falhas ? 'err' : undefined);
-      if (ok) await logActivity(`${feito} (em lote).`);
+      toast(falhas.length ? `${feito}. ${falhas.length} falharam e continuam marcadas: tente de novo.` : `${feito}!`, falhas.length ? 'err' : undefined);
+      if (antes.size) await logActivity(`${feito} (em lote).`);
+      return falhas;
+    }
+
+    async function desfazerLote() {
+      const d = prodDesfazer;
+      if (!d || prodLote || !confirm(`Desfazer: ${d.texto}?`)) return;
+      const falhas = await rodarLote([...d.antes.keys()], p => d.antes.get(p.id), 'de volta ao que era', { manterMarcadas: true, desfazendo: true });
+      prodDesfazer = falhas.length ? { texto: d.texto, antes: new Map(falhas.map(id => [id, d.antes.get(id)])) } : null;
+      renderProdSelBar();
+    }
+
+    async function excluirEmLote() {
+      const alvos = state.produtos.filter(p => prodSel.has(p.id));
+      const resp = prompt(`Excluir ${alvos.length} peça(s) com fotos e textos? Isso NÃO dá para desfazer.\n\n${alvos.slice(0, 8).map(p => p.nome).join('\n')}${alvos.length > 8 ? '\n…' : ''}\n\nPara confirmar, digite EXCLUIR`);
+      if (String(resp || '').trim().toUpperCase() !== 'EXCLUIR') return;
+      closeModal();
+      prodLote = { feitos: 0, total: alvos.length };
+      renderProdutos();
+      let ok = 0;
+      for (const { id, nome } of alvos) {
+        try {
+          // Sai da vitrine primeiro: nunca sobra peça no site sem cadastro no painel
+          if (state.mode === 'firebase') await dbDelete('vitrine', id);
+          await dbDelete('produtos', id);
+          if (state.mode === 'firebase') { try { await dbDelete('vitrine_stats', id); } catch (_) {} }
+          prodSel.delete(id);
+          if (prodDesfazer) prodDesfazer.antes.delete(id);
+          ok++;
+        } catch (e) { console.error(nome, e); }
+        prodLote.feitos++;
+        renderProdSelBar();
+      }
+      prodLote = null;
+      if (prodDesfazer && !prodDesfazer.antes.size) prodDesfazer = null;
+      renderProdutos();
+      const falhas = alvos.length - ok;
+      toast(`${ok} peça(s) excluídas.${falhas ? ` ${falhas} falharam e continuam marcadas.` : ''}`, falhas ? 'err' : undefined);
+      if (ok) await logActivity(`${ok} peça(s) excluídas (em lote).`);
+    }
+
+    // Editar marcadas: só muda o que for preenchido
+    function openLoteModal() {
+      const sel = state.produtos.filter(p => prodSel.has(p.id));
+      if (!sel.length || prodLote) return;
+      const v = (id) => document.getElementById(id).value.trim();
+      const opts = (arr) => arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      const usados = (k) => [...new Set(state.produtos.map(x => x[k]).filter(Boolean))];
+      const subsDe = (cat) => [...new Set((cat ? [cat] : sel.map(p => p.categoria)).flatMap(c => subNames(c)))];
+      const subOpts = (cat) => `<option value="">Não mudar</option>${opts(subsDe(cat))}<option value="__vazio">Deixar sem subcategoria</option>`;
+      const caixa = 'padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;';
+      openModal(`Editar ${sel.length} peça(s)`, `
+        <div style="font-size:12.5px;color:var(--text-muted);">Preencha só o que quer mudar. Campo vazio fica como está em cada peça.</div>
+        <div style="${caixa}">
+          <strong style="font-size:12.5px;">Preço</strong>
+          <div class="form-grid">
+            <div><label class="fl" for="ltPrModo">O que fazer</label><select id="ltPrModo">
+              <option value="">Não mudar</option><option value="fixo">Mesmo preço cheio para todas (R$)</option>
+              <option value="mais">Aumentar (%)</option><option value="menos">Baixar (%)</option></select></div>
+            <div><label class="fl" for="ltPrVal">Valor</label><input type="number" step="0.01" min="0" id="ltPrVal" disabled /></div>
+          </div>
+          <div class="form-grid-3">
+            <div><label class="fl" for="ltCusto">Custo peça (R$)</label><input type="number" step="0.01" min="0" id="ltCusto" /></div>
+            <div><label class="fl" for="ltFrete">Frete unit. (R$)</label><input type="number" step="0.01" min="0" id="ltFrete" /></div>
+            <div><label class="fl" for="ltEmb">Embalagem (R$)</label><input type="number" step="0.01" min="0" id="ltEmb" /></div>
+          </div>
+          <div id="ltPrevia" style="font-size:12px;color:var(--text-muted);line-height:1.6;"></div>
+        </div>
+        <div class="form-grid">
+          <div><label class="fl" for="ltCat">Categoria</label><select id="ltCat"><option value="">Não mudar</option>${opts(catNames())}</select></div>
+          <div><label class="fl" for="ltSub">Subcategoria</label><select id="ltSub">${subOpts('')}</select></div>
+          <div><label class="fl" for="ltMarca">Marca</label><input type="text" id="ltMarca" list="ltMarcas" placeholder="Não mudar" /><datalist id="ltMarcas">${opts(usados('marca'))}</datalist></div>
+          <div><label class="fl" for="ltGrupo">Grupo / Linha</label><input type="text" id="ltGrupo" list="ltGrupos" placeholder="Não mudar" /><datalist id="ltGrupos">${opts(usados('grupo'))}</datalist></div>
+          <div><label class="fl" for="ltDisp">Disponibilidade</label><select id="ltDisp"><option value="">Não mudar</option><option>Pronta entrega</option><option>Sob encomenda</option></select></div>
+          <div><label class="fl" for="ltPrazo">Prazo encomenda (dias)</label><input type="number" min="0" id="ltPrazo" placeholder="Não mudar" /></div>
+          <div><label class="fl" for="ltTam">Tamanhos / números</label><input type="text" id="ltTam" placeholder="Não mudar (ex.: 35 ao 42)" /></div>
+          <div><label class="fl" for="ltDest">Destacar no topo</label><select id="ltDest"><option value="">Não mudar</option><option value="sim">Destacar</option><option value="nao">Tirar destaque</option></select></div>
+          <div><label class="fl" for="ltForn">Fornecedor (privado)</label><input type="text" id="ltForn" placeholder="Não mudar" /></div>
+        </div>
+        <details style="${caixa}">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Texto da vitrine</summary>
+          <select id="ltModelo" aria-label="Usar texto pronto" style="margin-top:10px;"><option value="">Usar texto pronto…</option>${opts(Object.keys(TEXTOS_VENDA))}</select>
+          <div style="margin-top:10px;"><label class="fl" for="ltDesc">Frase curta</label><textarea id="ltDesc" rows="2"></textarea></div>
+          <div style="margin-top:10px;"><label class="fl" for="ltDestaques">Características (1 por linha)</label><textarea id="ltDestaques" rows="4"></textarea></div>
+          <div class="form-grid" style="margin-top:10px;">
+            <div><label class="fl" for="ltDica">Dica de numeração</label><input type="text" id="ltDica" maxlength="160" /></div>
+            <div><label class="fl" for="ltIdeal">Ideal para</label><input type="text" id="ltIdeal" maxlength="80" /></div>
+          </div>
+        </details>
+      `, `
+        <button class="btn btn-danger btn-sm" id="ltExcluir">Excluir ${sel.length}</button>
+        <div style="display:flex;gap:8px;"><button class="btn btn-sm" id="ltCan">Cancelar</button><button class="btn btn-primary btn-sm" id="ltSave">Aplicar em ${sel.length}</button></div>
+      `);
+
+      // Lê o formulário e devolve { rotulos, mudar }, onde mudar(p) dá só os campos alterados daquela peça
+      const lerLote = () => {
+        const fixos = {}, rotulos = [];
+        const add = (k, val, rot) => { fixos[k] = val; if (!rotulos.includes(rot)) rotulos.push(rot); };
+        [['ltCusto', 'custo', 'custo'], ['ltFrete', 'frete', 'frete'], ['ltEmb', 'embalagem', 'embalagem'], ['ltPrazo', 'prazoDias', 'prazo']]
+          .forEach(([id, k, rot]) => { if (v(id) !== '') add(k, Math.max(0, Number(v(id))), rot); });
+        [['ltCat', 'categoria', 'categoria'], ['ltMarca', 'marca', 'marca'], ['ltGrupo', 'grupo', 'grupo'], ['ltDisp', 'disponibilidade', 'disponibilidade'],
+          ['ltTam', 'tamanhos', 'tamanhos'], ['ltForn', 'fornecedor', 'fornecedor'], ['ltDesc', 'descricao', 'textos'], ['ltDestaques', 'destaques', 'textos'],
+          ['ltDica', 'dicaTam', 'textos'], ['ltIdeal', 'idealPara', 'textos']]
+          .forEach(([id, k, rot]) => { if (v(id)) add(k, v(id), rot); });
+        if (v('ltSub')) add('subcategoria', v('ltSub') === '__vazio' ? '' : v('ltSub'), 'subcategoria');
+        if (v('ltDest')) add('destaque', v('ltDest') === 'sim', 'destaque');
+        const modo = v('ltPrModo'), val = Number(v('ltPrVal'));
+        const comPreco = Boolean(modo) && val > 0;
+        if (comPreco) rotulos.unshift('preço');
+        const mudar = (p) => {
+          const n = { ...fixos };
+          // Trocou a categoria sem escolher subcategoria: a antiga só fica se existir na nova
+          if (n.categoria && n.subcategoria === undefined && p.subcategoria && !subNames(n.categoria).includes(p.subcategoria)) n.subcategoria = '';
+          if (comPreco && modo === 'fixo') {
+            const pub = state.configPublica;
+            n.precoCheio = val;
+            n.precoPix = Math.round(val * (1 - Number(pub.descontoPixPct || 10) / 100));
+            n.precoEspecie = Math.round(val * (1 - Number(pub.descontoEspeciePct || 10) / 100));
+          } else if (comPreco) {
+            const fator = modo === 'mais' ? 1 + val / 100 : 1 - val / 100;
+            ['precoCheio', 'precoPix', 'precoEspecie'].forEach(k => { n[k] = Math.max(0, Math.round(Number(p[k] || 0) * fator)); });
+          }
+          return n;
+        };
+        return { rotulos, mudar, precoIncompleto: Boolean(modo) && !comPreco, baixaDemais: modo === 'menos' && val >= 100 };
+      };
+      const margemPix = (p) => calcOrderFinancials({ valorBruto: p.precoPix, formaPagamento: 'Pix', parcelas: 1, custoTotal: Number(p.custo || 0) + Number(p.frete || 0) + Number(p.embalagem || 0) }).margem;
+      const mexeNoLucro = (rotulos) => rotulos.some(x => ['preço', 'custo', 'frete', 'embalagem'].includes(x));
+      const previa = () => {
+        const l = lerLote();
+        document.getElementById('ltPrevia').innerHTML = !mexeNoLucro(l.rotulos) || l.baixaDemais ? '' : sel.slice(0, 3).map(p => {
+          const n = { ...p, ...l.mudar(p) };
+          return `${esc(p.nome)}: ${brl(p.precoCheio)} → <strong>${brl(n.precoCheio)}</strong> · Pix ${brl(n.precoPix)} · margem ${margemPix(n).toFixed(0)}%`;
+        }).join('<br>') + (sel.length > 3 ? `<br>e mais ${sel.length - 3}` : '');
+      };
+      document.getElementById('ltPrModo').addEventListener('change', (e) => { document.getElementById('ltPrVal').disabled = !e.target.value; previa(); });
+      ['ltPrVal', 'ltCusto', 'ltFrete', 'ltEmb'].forEach(id => document.getElementById(id).addEventListener('input', previa));
+      document.getElementById('ltCat').addEventListener('change', (e) => { document.getElementById('ltSub').innerHTML = subOpts(e.target.value); });
+      document.getElementById('ltModelo').addEventListener('change', (e) => {
+        const t = TEXTOS_VENDA[e.target.value];
+        e.target.value = '';
+        if (t) [['ltDesc', t.descricao], ['ltDestaques', t.destaques], ['ltDica', t.dicaTam], ['ltIdeal', t.idealPara]].forEach(([id, txt]) => { document.getElementById(id).value = txt; });
+      });
+      document.getElementById('ltCan').addEventListener('click', closeModal);
+      document.getElementById('ltExcluir').addEventListener('click', excluirEmLote);
+      document.getElementById('ltSave').addEventListener('click', async () => {
+        const l = lerLote();
+        if (l.precoIncompleto) return toast('Informe o valor do preço.', 'err');
+        if (l.baixaDemais) return toast('O desconto precisa ser menor que 100%.', 'err');
+        if (!l.rotulos.length) return toast('Preencha pelo menos um campo.', 'err');
+        const prejuizo = mexeNoLucro(l.rotulos) ? sel.filter(p => { const n = { ...p, ...l.mudar(p) }; return n.precoPix > 0 && margemPix(n) < 0; }).length : 0;
+        if (!confirm(`Mudar ${l.rotulos.join(', ')} em ${sel.length} peça(s)?${prejuizo ? `\n\nAtenção: ${prejuizo} ficam com prejuízo no Pix.` : ''}`)) return;
+        closeModal();
+        await rodarLote(sel.map(p => p.id), l.mudar, `com ${l.rotulos.join(', ')} alterado(s)`, { manterMarcadas: true });
+      });
     }
 
     function renderProdutos() {
@@ -3395,9 +3567,9 @@
               <td class="num"><strong>${brl(p.precoPix)}</strong><div style="font-size:11px;color:var(--ok);">${mPix.toFixed(0)}% margem</div></td>
               <td class="num">${brl(p.precoCheio)}<div style="font-size:11px;color:var(--text-dim);">${m10.toFixed(0)}% margem</div></td>
               <td class="num">${clicks}</td>
-              <td><button class="btn btn-xs ${p.visivel!==false?'btn-ok':''}" data-toggle-vis="${esc(p.id)}">${p.visivel!==false?'No ar':'Oculta'}</button></td>
+              <td><button class="btn btn-xs ${p.visivel!==false?'btn-ok':''}" data-toggle-vis="${esc(p.id)}" ${prodLote ? 'disabled' : ''}>${p.visivel!==false?'No ar':'Oculta'}</button></td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-xs" data-edit-prod="${esc(p.id)}">Editar</button>
+                <button class="btn btn-xs" data-edit-prod="${esc(p.id)}" ${prodLote ? 'disabled' : ''}>Editar</button>
               </td>
             </tr>`;
           }).join('') : `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-dim);">${state.produtos.length ? 'Nenhuma peça nesta busca.' : 'Nenhum produto cadastrado.'}</td></tr>`}</tbody>
