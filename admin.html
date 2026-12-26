@@ -1320,16 +1320,19 @@
     // Textos de venda prontos: só forma e uso, sem marca, material ou promessa de autenticidade
     const TEXTOS_VENDA = {
       'Tênis baixo retrô (ex.: Mexico 66)': {
+        descricao: 'Tênis casual de perfil baixo e visual retrô, fácil de combinar.',
         destaques: 'Cano baixo e solado fino, discreto no pé\nBico arredondado e caimento justo\nListras cruzadas nas laterais\nReforço no calcanhar\nVisual retrô inspirado nos anos 60',
         dicaTam: 'Forma estreita. Pé largo ou peito do pé alto? Considere um número acima.',
         idealPara: 'Dia a dia, passeio e looks casuais'
       },
       'Tênis casual': {
+        descricao: 'Tênis casual para usar todo dia, fácil de combinar.',
         destaques: 'Cano baixo, fácil de combinar\nFechamento com cadarço\nVai bem com jeans, alfaiataria ou bermuda',
         dicaTam: 'Em dúvida entre dois números? Fale com a gente antes de fechar.',
         idealPara: 'Dia a dia e passeio'
       },
       'Sandália / slide': {
+        descricao: 'Sandália de design limpo, prática para o dia a dia.',
         destaques: 'Fácil de calçar\nDesign limpo, combina com tudo\nPé livre nos dias quentes',
         dicaTam: 'Em dúvida entre dois números? Fale com a gente antes de fechar.',
         idealPara: 'Dias quentes, passeio e viagem'
@@ -3504,12 +3507,12 @@
             ${fi(i, 'cores', 'Cor(es)', d.cores)}
             ${fi(i, 'tamanhos', 'Tamanhos', d.tamanhos)}
             <div><label class="fl">Disponibilidade</label><select data-i="${i}" data-k="disp"><option ${d.disp === 'Pronta entrega' ? 'selected' : ''}>Pronta entrega</option><option ${d.disp === 'Sob encomenda' ? 'selected' : ''}>Sob encomenda</option></select></div>
-            <div><label class="fl">Material (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="material">${esc(d.material)}</textarea></div>
-            <div><label class="fl">Acabamento (1 por linha)</label><textarea rows="3" data-i="${i}" data-k="acabamento">${esc(d.acabamento)}</textarea></div>
-            <div class="full"><label class="fl">Descrição curta</label><input type="text" data-i="${i}" data-k="descricao" value="${esc(d.descricao)}" /></div>
+            <div class="full"><label class="fl">Frase curta (abaixo do nome)</label><input type="text" data-i="${i}" data-k="descricao" value="${esc(d.descricao)}" /></div>
             <div class="full"><label class="fl">Características (1 por linha, de 3 a 5)</label><textarea rows="4" data-i="${i}" data-k="destaques">${esc(d.destaques)}</textarea></div>
             ${fi(i, 'dicaTam', 'Dica de numeração', d.dicaTam)}
             ${fi(i, 'idealPara', 'Ideal para', d.idealPara)}
+            <div><label class="fl">Material (opcional, 1 por linha)</label><textarea rows="3" data-i="${i}" data-k="material">${esc(d.material)}</textarea></div>
+            <div><label class="fl">Acabamento (opcional, 1 por linha)</label><textarea rows="3" data-i="${i}" data-k="acabamento">${esc(d.acabamento)}</textarea></div>
             ${fi(i, 'custo', 'Custo', d.custo, 'inputmode="decimal"')}
             ${fi(i, 'frete', 'Frete + imposto', d.frete, 'inputmode="decimal"')}
             ${fi(i, 'cheio', 'Preço cheio 10x', d.cheio, 'inputmode="decimal"')}
@@ -3692,30 +3695,35 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
             <div style="font-size:11.5px;color:var(--text-dim);margin-top:3px;">Toque nos números que você tem em mãos. Na vitrine eles aparecem destacados em verde como pronta entrega; os demais aparecem como sob encomenda, com o prazo acima.</div>
             <div class="tp-chips" id="mPrTP"></div>
           </div>
-          <div><label class="fl">Material</label><textarea id="mPrMat" rows="4" placeholder="Um item por linha">${esc(p.material)}</textarea></div>
           <div><label class="fl">Fornecedor (privado)</label><input type="text" id="mPrForn" value="${esc(p.fornecedor || '')}" /></div>
-          <div><label class="fl">Acabamento</label><textarea id="mPrAcab" rows="4" placeholder="Um item por linha">${esc(p.acabamento || '')}</textarea></div>
           <div><label class="fl">Medidas / Cores</label>
             <div style="display:flex;gap:6px;">
               <input type="text" id="mPrMed" value="${esc(p.medidas || '')}" placeholder="Medidas" />
               <input type="text" id="mPrCor" value="${esc(p.cores || '')}" placeholder="Cores" />
             </div>
           </div>
-          <div class="full"><label class="fl">Descrição para vitrine</label><textarea id="mPrDesc">${esc(p.descricao || '')}</textarea></div>
         </div>
 
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <strong style="font-size:12.5px;">Textos de venda (aparecem na vitrine)</strong>
+            <strong style="font-size:12.5px;">Texto da vitrine (o que o cliente lê)</strong>
             <select id="mPrModelo" aria-label="Usar texto pronto" style="max-width:260px;"><option value="">Usar texto pronto…</option>${Object.keys(TEXTOS_VENDA).map(k => `<option>${esc(k)}</option>`).join('')}</select>
           </div>
+          <div><label class="fl" for="mPrDesc">Frase curta (abaixo do nome)</label><textarea id="mPrDesc" rows="2" placeholder="Ex.: Tênis casual de perfil baixo e visual retrô, fácil de combinar.">${esc(p.descricao || '')}</textarea></div>
           <div><label class="fl" for="mPrDestaques">Características (1 por linha, de 3 a 5)</label><textarea id="mPrDestaques" rows="5" placeholder="Perfil baixo e fino&#10;Bico arredondado&#10;Listras nas laterais">${esc(p.destaques || '')}</textarea></div>
           <div class="form-grid">
             <div><label class="fl" for="mPrDica">Dica de numeração</label><input type="text" id="mPrDica" maxlength="160" value="${esc(p.dicaTam || '')}" placeholder="Ex.: forma estreita, considere um número acima" /></div>
             <div><label class="fl" for="mPrIdeal">Ideal para</label><input type="text" id="mPrIdeal" maxlength="80" value="${esc(p.idealPara || '')}" placeholder="Ex.: dia a dia e passeio" /></div>
           </div>
-          <label class="switch"><input type="checkbox" id="mPrTxtGrupo" /> Ao salvar, copiar estes textos para as outras cores do mesmo Grupo</label>
-          <div style="font-size:11.5px;color:var(--text-dim);">Prazo, envio e conferência entram sozinhos na vitrine. Confira se o texto pronto combina com a peça antes de salvar.</div>
+          <details ${String(p.material || '').trim() || String(p.acabamento || '').trim() ? 'open' : ''}>
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--text-muted);">Material e acabamento (opcional)</summary>
+            <div class="form-grid" style="margin-top:8px;">
+              <div><label class="fl" for="mPrMat">Material (1 por linha)</label><textarea id="mPrMat" rows="4">${esc(p.material || '')}</textarea></div>
+              <div><label class="fl" for="mPrAcab">Acabamento (1 por linha)</label><textarea id="mPrAcab" rows="4">${esc(p.acabamento || '')}</textarea></div>
+            </div>
+          </details>
+          <label class="switch"><input type="checkbox" id="mPrTxtGrupo" /> <span id="mPrTxtGrupoLbl"></span></label>
+          <div style="font-size:11.5px;color:var(--text-dim);">Campo vazio não aparece na vitrine. Prazo, envio e conferência entram sozinhos.</div>
         </div>
 
         <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:8px;">
@@ -3769,12 +3777,26 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       document.getElementById('mPrCat').addEventListener('change', (e) => {
         document.getElementById('mPrSub').innerHTML = '<option value="">—</option>' + subNames(e.target.value).map(s => `<option>${esc(s)}</option>`).join('');
       });
+      const irmasDoGrupo = () => {
+        const g = document.getElementById('mPrGrupo').value.trim().toLowerCase();
+        return g ? state.produtos.filter(x => x.id !== (ex && ex.id) && String(x.grupo || '').trim().toLowerCase() === g) : [];
+      };
+      const renderIrmas = () => {
+        const n = irmasDoGrupo().length;
+        const ck = document.getElementById('mPrTxtGrupo');
+        ck.disabled = !n; if (!n) ck.checked = false;
+        document.getElementById('mPrTxtGrupoLbl').textContent = n
+          ? `Ao salvar, copiar todo este bloco para as outras ${n} cor(es) do Grupo (campo vazio não apaga o delas)`
+          : 'Para copiar para outras cores, preencha o campo Grupo / Linha com o mesmo nome usado nelas';
+      };
+      document.getElementById('mPrGrupo').addEventListener('input', renderIrmas);
+      renderIrmas();
       document.getElementById('mPrModelo').addEventListener('change', (e) => {
         const t = TEXTOS_VENDA[e.target.value];
         e.target.value = '';
         if (!t) return;
-        const campos = [['mPrDestaques', t.destaques], ['mPrDica', t.dicaTam], ['mPrIdeal', t.idealPara]].map(([cid, v]) => [document.getElementById(cid), v]);
-        if (campos.some(([el, v]) => el.value.trim() && el.value.trim() !== v) && !confirm('Trocar os textos de venda atuais pelo texto pronto?')) return;
+        const campos = [['mPrDesc', t.descricao], ['mPrDestaques', t.destaques], ['mPrDica', t.dicaTam], ['mPrIdeal', t.idealPara]].map(([cid, v]) => [document.getElementById(cid), v]);
+        if (campos.some(([el, v]) => el.value.trim() && el.value.trim() !== v) && !confirm('Trocar os textos atuais pelo texto pronto?')) return;
         campos.forEach(([el, v]) => { el.value = v; });
       });
       document.getElementById('mPrRateioBtn').addEventListener('click', () => {
@@ -3889,10 +3911,8 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           ordem: p.ordem || 99
         };
         // Outras cores do mesmo Grupo: recebem só os textos preenchidos; campo vazio não apaga o delas
-        const gKey = obj.grupo.toLowerCase();
-        const textos = Object.fromEntries(['destaques', 'dicaTam', 'idealPara'].filter(k => obj[k]).map(k => [k, obj[k]]));
-        const irmas = document.getElementById('mPrTxtGrupo').checked && gKey && Object.keys(textos).length
-          ? state.produtos.filter(x => x.id !== id && String(x.grupo || '').trim().toLowerCase() === gKey) : [];
+        const textos = Object.fromEntries(['descricao', 'destaques', 'dicaTam', 'idealPara', 'material', 'acabamento'].filter(k => obj[k]).map(k => [k, obj[k]]));
+        const irmas = document.getElementById('mPrTxtGrupo').checked && Object.keys(textos).length ? irmasDoGrupo() : [];
         const btnSave = document.getElementById('mPrSave');
         btnSave.disabled = true;
         let copiadas = 0;
@@ -3911,7 +3931,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
           btnSave.disabled = false; btnSave.textContent = 'Salvar e sincronizar';
           throw e;
         }
-        await logActivity(`Produto ${obj.nome} salvo (${obj.visivel?'na vitrine':'oculto'}).${copiadas ? ` Textos de venda copiados para ${copiadas} cor(es).` : ''}`);
+        await logActivity(`Produto ${obj.nome} salvo (${obj.visivel?'na vitrine':'oculto'}).${copiadas ? ` Textos da vitrine copiados para ${copiadas} cor(es).` : ''}`);
         toast(copiadas ? `Produto salvo e textos copiados para ${copiadas} cor(es).` : 'Produto salvo e sincronizado com a vitrine!');
         closeModal();
         renderCurrent();
