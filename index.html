@@ -1449,7 +1449,10 @@
       // Números em pronta entrega (cadastrados no painel, por cor/produto). Sem lista: vale a disponibilidade geral do produto.
       const prontosDe = (p) => (window.hsTamProntos ? window.hsTamProntos(p) : []);
       const temPronta = (p) => prontosDe(p).length > 0 || p.disponibilidade === 'Pronta entrega';
-      const prazoDe = (p) => Number(p.prazoDias) > 0 ? Number(p.prazoDias) : 25;
+      const prazoDe = (p) => Number(p.prazoDias) > 0 ? Number(p.prazoDias) : 45;
+      // 45 é o prazo padrão da loja: aparece como faixa. Outro número no painel aparece como foi digitado.
+      const prazoFmt = (n) => !(Number(n) > 0) || Number(n) === 45 ? '30 a 45 dias úteis' : `${Number(n)} dias`;
+      const prazoTxt = (p) => prazoFmt(prazoDe(p));
       function tamPronto(p, t) {
         const l = prontosDe(p);
         if (!l.length) return p.disponibilidade === 'Pronta entrega';
@@ -1706,7 +1709,7 @@
           const ready = temPronta(p);
           const badgeCls = ready ? 'badge-avail badge-ready' : 'badge-avail badge-order';
           const badgeTxt = pl.length ? (pl.length <= 3 ? `Pronta entrega · nº ${pl.join(', ')}` : 'Pronta entrega em alguns números')
-            : ready ? 'Pronta entrega' : `Encomenda · ${prazoDe(p)} dias`;
+            : ready ? 'Pronta entrega' : prazoTxt(p);
           const sameCash = Math.abs(pr.pix - pr.esp) < 0.01;
           const cashLabel = sameCash ? 'no Pix ou espécie' : `no Pix (espécie ${brl(pr.esp)})`;
           return `
@@ -1819,7 +1822,7 @@
         track('Contact', { content_name: p.nome, content_ids: [p.id], value: calcProductPrices(p).pix, currency: 'BRL' });
         const pr = calcProductPrices(p);
         const pronto = size ? tamPronto(p, size) : temPronta(p) && !prontosDe(p).length;
-        const disp = pronto ? 'Pronta entrega' : `Sob encomenda (${prazoDe(p)} dias)`;
+        const disp = pronto ? 'Pronta entrega' : `Sob encomenda (${prazoTxt(p)})`;
         let valorTxt = `${brl(pr.pix)} no Pix`;
         if (payMethod === 'Espécie') valorTxt = `${brl(pr.esp)} em espécie`;
         if (payMethod === 'Cartão') valorTxt = `${brl(pr.cheio)} em até ${pr.parcelas}x de ${brl(pr.valorParcela)} sem juros no cartão`;
@@ -1874,7 +1877,7 @@
         box.className = pronto ? 'size-info ok' : 'size-info';
         box.textContent = pronto
           ? `${ehCalcado(p) ? 'Número' : 'Tamanho'} ${selectedSize}: pronta entrega.`
-          : `${ehCalcado(p) ? 'Número' : 'Tamanho'} ${selectedSize}: sob encomenda, prazo de ${prazoDe(p)} dias.`;
+          : `${ehCalcado(p) ? 'Número' : 'Tamanho'} ${selectedSize}: sob encomenda, prazo de ${prazoTxt(p)}.`;
         box.style.display = '';
       }
       function pedirTamanho() {
@@ -1895,7 +1898,7 @@
         const mEl = document.querySelector('.modal-backdrop .modal'); if (mEl) mEl.scrollTop = 0;
         const pl = prontosDe(p);
         const ready = temPronta(p);
-        const badgeTxt = pl.length ? `Pronta entrega: nº ${pl.join(', ')}` : ready ? 'Pronta entrega' : `Sob encomenda · ${prazoDe(p)} dias`;
+        const badgeTxt = pl.length ? `Pronta entrega: nº ${pl.join(', ')}` : ready ? 'Pronta entrega' : `Sob encomenda · ${prazoTxt(p)}`;
         document.getElementById('modalBadge').innerHTML = `<span class="${ready ? 'badge-avail badge-ready' : 'badge-avail badge-order'}" style="position:static;display:inline-block;">${esc(badgeTxt)}</span>`;
         document.getElementById('modalTitle').textContent = p.nome;
         document.getElementById('modalDesc').textContent = p.descricao || '';
@@ -1915,11 +1918,11 @@
         dicaEl.innerHTML = dica ? `<strong>${ehCalcado(p) ? 'Dica de numeração' : 'Dica de tamanho'}:</strong> ${esc(dica)}` : '';
         dicaEl.style.display = dica ? '' : 'none';
 
-        const prazoTxt = !ready ? `<strong>Sob encomenda:</strong> ${prazoDe(p)} dias após o pagamento`
-          : pl.length ? `<strong>Pronta entrega:</strong> nº ${esc(pl.join(', '))}${tamsDe(p).some((t) => !tamPronto(p, t)) ? ` · demais sob encomenda, ${prazoDe(p)} dias após o pagamento` : ''}`
+        const prazoLinha = !ready ? `<strong>Sob encomenda:</strong> ${prazoTxt(p)} após o pagamento`
+          : pl.length ? `<strong>Pronta entrega:</strong> nº ${esc(pl.join(', '))}${tamsDe(p).some((t) => !tamPronto(p, t)) ? ` · demais sob encomenda, ${prazoTxt(p)} após o pagamento` : ''}`
           : '<strong>Pronta entrega:</strong> peça em mãos';
         document.getElementById('modalCompra').innerHTML = [
-          prazoTxt,
+          prazoLinha,
           esc(storeConfig.avisoLocal || 'Envio para todo o Brasil'),
           'Conferência de acabamento antes do envio'
         ].map((t) => `<li>${t}</li>`).join('');
@@ -1949,7 +1952,7 @@
           ).join('');
           const pl = prontosDe(p);
           document.getElementById('sizeLegend').innerHTML = pl.length
-            ? `<i></i>Pronta entrega${sizes.some((t) => !tamPronto(p, t)) ? ` · demais ${ehCalcado(p) ? 'números' : 'tamanhos'} sob encomenda (${prazoDe(p)} dias)` : ''}`
+            ? `<i></i>Pronta entrega${sizes.some((t) => !tamPronto(p, t)) ? ` · demais ${ehCalcado(p) ? 'números' : 'tamanhos'} sob encomenda (${prazoTxt(p)})` : ''}`
             : '';
           sizePills.querySelectorAll('[data-size]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -2354,7 +2357,7 @@
       // Ponte para carrinho.js e conta.js
       window.__hsVit = {
         get products() { return products; }, get fb() { return fb; },
-        prices: calcProductPrices, tamPronto, temPronta, prontosDe, prazoDe, ehCalcado, fotosDe,
+        prices: calcProductPrices, tamPronto, temPronta, prontosDe, prazoDe, prazoFmt, ehCalcado, fotosDe,
         esc, openWhatsApp, track, refCode: getRefCode
       };
       // Cliente que já entrou na conta neste aparelho: carrega a sessão e marca a visita no funil.
