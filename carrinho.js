@@ -79,7 +79,7 @@
     ok.innerHTML = '<div class="cart-ok-head"><b>✓ Adicionado ao carrinho</b><button type="button" class="cart-x" data-ok-x aria-label="Fechar">×</button></div>' +
       '<div class="cart-ok-item">' + (src ? '<img src="' + esc(src) + '" alt="" />' : '<span></span>') + '<div><strong>' + esc(p.nome) + '</strong><small>' +
       esc([p.cores, tam ? (v.ehCalcado(p) ? 'nº ' : 'tam. ') + tam : ''].filter(Boolean).join(' · ')) + '</small><small class="' + (pronta ? 'ok' : '') + '">' +
-      (pronta ? 'Pronta entrega' : 'Encomenda · ' + v.prazoDe(p) + ' dias') + '</small><b>' + brl(pr.pix) + ' no Pix</b></div></div>' +
+      (pronta ? 'Pronta entrega' : 'Encomenda · ' + v.prazoFmt(v.prazoDe(p))) + '</small><b>' + brl(pr.pix) + ' no Pix</b></div></div>' +
       '<p class="cart-ok-sum">Carrinho: ' + t.qtd + ' ' + (t.qtd === 1 ? 'peça' : 'peças') + ' · ' + brl(t.pix) + ' no Pix ou ' + t.parcelas + 'x de ' + brl(t.cheio / t.parcelas) + '</p>' +
       '<div class="cart-ok-btns"><button type="button" class="btn btn-sm" data-ok-x>Continuar comprando</button><button type="button" class="btn btn-primary btn-sm" data-ok-ver>Ver carrinho</button></div>' +
       (C() && C().temSessao() ? '' : '<p class="cart-ok-login">Para salvar o carrinho e somar pontos no HS Club, <button type="button" data-entrar>entre ou crie sua conta</button>.</p>');
@@ -97,7 +97,7 @@
     var linhas = itens.map(function (i, n) {
       return (n + 1) + '. *' + i.nome + '*' + (i.sku ? ' (' + i.sku + ')' : '') + (i.cor ? ' · ' + i.cor : '') +
         (i.tam ? ' · ' + (i.calcado ? 'nº ' : 'tam. ') + i.tam : '') + (i.qtd > 1 ? ' · ' + i.qtd + ' un.' : '') +
-        ' · ' + (i.pronta ? 'pronta entrega' : 'encomenda (' + i.prazo + ' dias)') + ' · ' + (pay === 'Cartão' ? brl(i.cheio * i.qtd) + ' no cartão' : brl(i.pix * i.qtd) + (pay === 'Pix' ? ' no Pix' : ' em espécie'));
+        ' · ' + (i.pronta ? 'pronta entrega' : 'encomenda (' + V().prazoFmt(i.prazo) + ')') + ' · ' + (pay === 'Cartão' ? brl(i.cheio * i.qtd) + ' no cartão' : brl(i.pix * i.qtd) + (pay === 'Pix' ? ' no Pix' : ' em espécie'));
     });
     var forma = pay === 'Cartão' ? brl(t.cheio) + ' em até ' + t.parcelas + 'x de ' + brl(t.cheio / t.parcelas) + ' sem juros no cartão'
       : pay === 'Espécie' ? brl(t.pix) + ' em espécie' : brl(t.pix) + ' no Pix';
@@ -146,7 +146,7 @@
     var lista = itens.map(function (i, n) {
       return '<div class="cart-item">' + foto(i.id) + '<div><strong>' + esc(i.nome) + '</strong><small>' +
         esc([i.cor, i.tam ? (i.calcado ? 'nº ' : 'tam. ') + i.tam : ''].filter(Boolean).join(' · ')) + '</small>' +
-        '<small class="' + (i.pronta ? 'ok' : '') + '">' + (i.pronta ? 'Pronta entrega' : 'Encomenda · ' + i.prazo + ' dias') + '</small>' +
+        '<small class="' + (i.pronta ? 'ok' : '') + '">' + (i.pronta ? 'Pronta entrega' : 'Encomenda · ' + V().prazoFmt(i.prazo)) + '</small>' +
         '<div class="cart-qty"><button type="button" data-q="' + n + '" data-d="-1" aria-label="Menos">−</button><span>' + i.qtd + '</span><button type="button" data-q="' + n + '" data-d="1" aria-label="Mais">+</button>' +
         '<button type="button" class="cart-rm" data-rm="' + n + '">Remover</button></div></div><b>' + brl(i.pix * i.qtd) + '</b></div>';
     }).join('');

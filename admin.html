@@ -3877,7 +3877,7 @@
         const gSub = hit && hit[2] && subNames(gCat).includes(hit[2]) ? hit[2] : '';
         window.__imp.push({ pasta, grupo, nome: grupo || pasta, categoria: gCat, material: '', acabamento: '', cores: cor,
           tamanhos: 'Único', descricao: '', destaques: '', dicaTam: '', idealPara: '', sugestao: '', marca: '', subcategoria: gSub,
-          videoFile: (vids.get(pasta) || [])[0] ? vids.get(pasta)[0].name : '', videoPath: (vids.get(pasta) || [])[0] ? 'videos/' + slug + '.mp4' : '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 35, fotos, extra });
+          videoFile: (vids.get(pasta) || [])[0] ? vids.get(pasta)[0].name : '', videoPath: (vids.get(pasta) || [])[0] ? 'videos/' + slug + '.mp4' : '', custo: '', frete: '', cheio: '', disp: 'Sob encomenda', prazo: 45, fotos, extra });
       }
       const msgs = [`${window.__imp.length} produto(s) prontos.`];
       if (window.__imp.length === 1 && files.every(f => (f.webkitRelativePath || '').split('/').length === 2)) msgs.push('ATENÇÃO: só encontrei 1 produto porque as fotos estão direto na pasta escolhida. Para criar vários (um por cor), escolha a pasta que CONTÉM as subpastas.');
@@ -4028,6 +4028,14 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       toast(`${ok} de ${window.__imp.length} produto(s) preenchidos. Confira antes de publicar.`, ok ? 'ok' : 'err');
     }
 
+    // Código novo que nenhum produto usa ainda (na importação, `usados` guarda também os criados agora)
+    function novoSku(usados = new Set(state.produtos.map(p => p.sku))) {
+      let s, n = 0;
+      do { s = `HS-${Math.floor((++n > 500 ? 1000 : 100) + Math.random() * (n > 500 ? 9000 : 900))}`; } while (usados.has(s));
+      usados.add(s);
+      return s;
+    }
+
     async function impPublish() {
       const L = window.__imp.filter(d => d.nome.trim() && d.fotos.length);
       if (!L.length) return toast('Nada para publicar.', 'err');
@@ -4036,14 +4044,15 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       const dPix = Number(state.configPublica.descontoPixPct || 10);
       const dEsp = Number(state.configPublica.descontoEspeciePct || 10);
       let ok = 0, fail = 0;
+      const usados = new Set(state.produtos.map(p => p.sku));
       for (let i = 0; i < L.length; i++) {
         const d = L[i]; pub.textContent = `Publicando ${i + 1}/${L.length}…`;
         const num = (v) => lerNumBR(v) || 0;
         const ch = num(d.cheio);
         const id = uid('prod');
         const obj = {
-          sku: `HS-${Math.floor(100 + Math.random() * 899)}`, nome: d.nome.trim(), categoria: d.categoria,
-          disponibilidade: d.disp, prazoDias: d.disp === 'Sob encomenda' ? Number(d.prazo || 35) : 0,
+          sku: novoSku(usados), nome: d.nome.trim(), categoria: d.categoria,
+          disponibilidade: d.disp, prazoDias: d.disp === 'Sob encomenda' ? Number(d.prazo || 45) : 0,
           tamanhos: d.tamanhos.trim() || 'Único', material: d.material.trim(), fornecedor: '', acabamento: d.acabamento.trim(),
           medidas: '', cores: d.cores.trim(), grupo: d.grupo.trim(), descricao: d.descricao.trim(), destaques: d.destaques.trim(), dicaTam: d.dicaTam.trim(), idealPara: d.idealPara.trim(), marca: (d.marca || '').trim(), subcategoria: d.subcategoria || '', videos: d.videoPath ? [d.videoPath] : [],
           fotos: d.fotos.slice(0, 8), fotoUrl: d.fotos[0] || '',
@@ -4067,7 +4076,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       const dPix = Number(state.configPublica.descontoPixPct || 10);
       const dEsp = Number(state.configPublica.descontoEspeciePct || 10);
       const p = ex ? { ...ex } : {
-        sku: `HS-${Math.floor(100 + Math.random()*899)}`, nome: '', categoria: 'Bolsas',
+        sku: novoSku(), nome: '', categoria: 'Bolsas',
         material: '', acabamento: '', medidas: '', cores: '', tamanhos: 'Único',
         disponibilidade: 'Pronta entrega', prazoDias: 0, descricao: '', fotoUrl: '',
         custo: prefill?.custo || 0, frete: prefill?.frete || 0, embalagem: prefill?.embalagem || 20,
