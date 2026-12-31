@@ -1064,6 +1064,48 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
     const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    // Lê número digitado no jeito brasileiro: 1.199,90 | 1199,90 | 1.199 | 1199.90. Devolve null se não for número.
+    function lerNumBR(txt) {
+      let t = String(txt ?? '').replace(/R\$|\s/g, '').replace(/[.,]+$/, '');
+      if (!t) return null;
+      const v = t.lastIndexOf(','), p = t.lastIndexOf('.');
+      if (v >= 0 && p > v) t = t.replace(/,/g, '');                                  // 1,199.90
+      else if (v >= 0) t = t.replace(/\./g, '').replace(',', '.');                  // 1.199,90
+      else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');     // 1.199
+      return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : null;
+    }
+    const mostrarNumBR = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 10 });
+    // O campo type="number" do navegador recusa "1.199,90". Aqui ele vira texto com teclado numérico:
+    // na tela fica 1.199,90 e o resto do código continua lendo .value como "1199.9".
+    function campoNumBR(el) {
+      const nativo = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      const cru = () => nativo.get.call(el);
+      const por = (v) => nativo.set.call(el, v === '' || v == null || !Number.isFinite(Number(v)) ? '' : mostrarNumBR(Number(v)));
+      const inicial = el.value;
+      el.type = 'text';
+      el.inputMode = 'decimal';
+      el.autocomplete = 'off';
+      Object.defineProperty(el, 'value', { configurable: true, get: () => { const n = lerNumBR(cru()); return n === null ? '' : String(n); }, set: por });
+      por(inicial);
+      let antes = cru();
+      el.addEventListener('focus', () => { antes = cru(); });
+      el.addEventListener('blur', () => {
+        const t = cru();
+        if (t === antes || !t.trim()) return;
+        const n = lerNumBR(t);
+        if (n !== null) { nativo.set.call(el, mostrarNumBR(n)); return; }
+        nativo.set.call(el, antes);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        toast(`"${t}" não é um valor válido. Use, por exemplo, 1.199,90.`, 'err');
+      });
+    }
+    const SEL_NUM_BR = 'input[type="number"]:not([data-int])';
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(no => {
+      if (no.nodeType !== 1) return;
+      if (no.matches(SEL_NUM_BR)) campoNumBR(no);
+      no.querySelectorAll(SEL_NUM_BR).forEach(campoNumBR);
+    }))).observe(document.documentElement, { childList: true, subtree: true });
+    document.querySelectorAll(SEL_NUM_BR).forEach(campoNumBR);
     const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const todayStr = () => {
       const d = new Date();
@@ -3495,7 +3537,7 @@
           <div><label class="fl" for="ltMarca">Marca</label><input type="text" id="ltMarca" list="ltMarcas" ${ph('marca')} /><datalist id="ltMarcas">${opts(usados('marca'))}</datalist></div>
           <div><label class="fl" for="ltGrupo">Grupo / Linha</label><input type="text" id="ltGrupo" list="ltGrupos" ${ph('grupo')} /><datalist id="ltGrupos">${opts(usados('grupo'))}</datalist></div>
           <div><label class="fl" for="ltDisp">Disponibilidade</label><select id="ltDisp">${naoMudar('disponibilidade')}<option>Pronta entrega</option><option>Sob encomenda</option></select></div>
-          <div><label class="fl" for="ltPrazo">Prazo encomenda (dias)</label><input type="number" min="0" id="ltPrazo" ${ph('prazoDias')} /></div>
+          <div><label class="fl" for="ltPrazo">Prazo encomenda (dias)</label><input type="number" data-int min="0" id="ltPrazo" ${ph('prazoDias')} /></div>
           <div><label class="fl" for="ltTam">Tamanhos / números (ex.: 35 ao 42)</label><input type="text" id="ltTam" ${ph('tamanhos')} /></div>
           <div><label class="fl" for="ltDest">Destacar no topo</label><select id="ltDest">${simNao('com destaque', 'sem destaque', p => p.destaque)}<option value="sim">Destacar</option><option value="nao">Tirar destaque</option></select></div>
           <div><label class="fl" for="ltVis">Publicar na vitrine</label><select id="ltVis">${simNao('no ar', 'fora do ar', p => p.visivel !== false)}<option value="sim">Colocar no ar</option><option value="nao">Tirar do ar</option></select></div>
@@ -3600,7 +3642,7 @@
         toast(n ? `${n} nome(s) trocados na lista. Confira e toque em Aplicar.` : 'Nenhum nome tem esse trecho (maiúsculas e acentos contam).', n ? undefined : 'err');
       });
       document.getElementById('ltRateio').addEventListener('click', () => {
-        const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
+        const total = lerNumBR(prompt('Valor total do frete do lote (R$):', '200')) || 0;
         const qtd = Number(prompt('Quantidade de peças nesse lote:', String(sel.length)) || 0);
         if (!(total > 0 && qtd > 0)) return;
         document.getElementById('ltFrete').value = (total / qtd).toFixed(2);
@@ -3744,7 +3786,7 @@
             <div><label class="fl">Custo (marcados)</label><input type="number" id="impAllCusto" style="width:90px" /></div>
             <div><label class="fl">Frete+imposto (marcados)</label><input type="number" id="impAllFrete" style="width:100px" /></div>
             <div><label class="fl">Disponib.</label><select id="impAllDisp"><option value="">—</option><option>Pronta entrega</option><option>Sob encomenda</option></select></div>
-            <div><label class="fl">Prazo (dias)</label><input type="number" id="impAllPrazo" style="width:80px" /></div>
+            <div><label class="fl">Prazo (dias)</label><input type="number" data-int id="impAllPrazo" style="width:80px" /></div>
             <button class="btn btn-sm" id="impAllBtn" type="button">Aplicar aos selecionados</button>
             <button class="btn btn-sm" id="impSelAll" type="button">Marcar todos</button>
             <button class="btn btn-sm" id="impSelNone" type="button">Desmarcar</button>
@@ -3996,7 +4038,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
       let ok = 0, fail = 0;
       for (let i = 0; i < L.length; i++) {
         const d = L[i]; pub.textContent = `Publicando ${i + 1}/${L.length}…`;
-        const num = (v) => Number(String(v || '0').replace(',', '.')) || 0;
+        const num = (v) => lerNumBR(v) || 0;
         const ch = num(d.cheio);
         const id = uid('prod');
         const obj = {
@@ -4049,7 +4091,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
               <option value="Sob encomenda" ${p.disponibilidade==='Sob encomenda'?'selected':''}>Sob encomenda</option>
             </select>
           </div>
-          <div><label class="fl">Prazo encomenda (dias)</label><input type="number" id="mPrPrazo" value="${p.prazoDias || 0}" /></div>
+          <div><label class="fl">Prazo encomenda (dias)</label><input type="number" data-int id="mPrPrazo" value="${p.prazoDias || 0}" /></div>
           <div><label class="fl">Tamanhos / números (vírgula ou faixa, ex.: 35 ao 42)</label><input type="text" id="mPrTam" value="${esc(p.tamanhos)}" placeholder="39, 40, 41, 42  ou  35 ao 42" /></div>
           <div class="full" id="mPrTPBox" style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);">
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -4164,7 +4206,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
         campos.forEach(([el, v]) => { el.value = v; });
       });
       document.getElementById('mPrRateioBtn').addEventListener('click', () => {
-        const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
+        const total = lerNumBR(prompt('Valor total do frete do lote (R$):', '200')) || 0;
         const qtd = Number(prompt('Quantidade de peças nesse lote:', '5') || 0);
         if (total > 0 && qtd > 0) {
           document.getElementById('mPrFrete').value = (total / qtd).toFixed(2);
@@ -4373,7 +4415,7 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
                   <select data-ri="${i}" data-rk="pid"><option value="">Avulsa (digitar nome)</option>
                     ${state.produtos.map(p => `<option value="${esc(p.id)}" ${it.pid === p.id ? 'selected' : ''}>${esc(p.nome)}${p.cores ? ' · ' + esc(p.cores) : ''}</option>`).join('')}</select>
                   <input type="text" data-ri="${i}" data-rk="nome" value="${esc(it.nome)}" placeholder="Nome da peça" style="margin-top:4px;" /></div>
-                <div><label class="fl">Qtd</label><input type="number" min="1" data-ri="${i}" data-rk="qtd" value="${esc(it.qtd)}" /></div>
+                <div><label class="fl">Qtd</label><input type="number" data-int min="1" data-ri="${i}" data-rk="qtd" value="${esc(it.qtd)}" /></div>
                 <div><label class="fl">Peso unit. (g)</label><input type="number" data-ri="${i}" data-rk="pesoG" value="${esc(it.pesoG)}" placeholder="800" /></div>
                 <div><label class="fl">Valor declarado unit. (R$)</label><input type="number" step="0.01" data-ri="${i}" data-rk="valor" value="${esc(it.valor)}" /></div>
                 <div><label class="fl">Custo da peça unit. (R$)</label><input type="number" step="0.01" data-ri="${i}" data-rk="custo" value="${esc(it.custo)}" /></div>
@@ -4553,9 +4595,9 @@ Categorias e subcategorias disponíveis:\n${getCats().map(c => `- ${c.nome}${c.s
               <div><label class="fl">O botão leva para</label><select data-pi="${i}" data-pk="acao">${sel([['lista', 'Lista de novidades'], ['catalogo', 'Catálogo'], ['whatsapp', 'WhatsApp'], ['url', 'Outro link']], p.acao)}</select></div>
               <div><label class="fl">Link (se "Outro link")</label><input type="text" data-pi="${i}" data-pk="url" value="${esc(p.url)}" placeholder="https://..." /></div>
               <div><label class="fl">Quando aparece</label><select data-pi="${i}" data-pk="gatilho">${sel([['tempo', 'Depois de X segundos'], ['scroll', 'Ao rolar metade da página'], ['saida', 'Ao tentar sair (computador)']], p.gatilho)}</select></div>
-              <div><label class="fl">Segundos de espera</label><input type="number" data-pi="${i}" data-pk="segundos" value="${esc(p.segundos)}" /></div>
-              <div><label class="fl">Voltar a aparecer após (dias)</label><input type="number" data-pi="${i}" data-pk="freq" value="${esc(p.freq)}" /></div>
-              <div><label class="fl">Prioridade (maior vence)</label><input type="number" data-pi="${i}" data-pk="prioridade" value="${esc(p.prioridade)}" /></div>
+              <div><label class="fl">Segundos de espera</label><input type="number" data-int data-pi="${i}" data-pk="segundos" value="${esc(p.segundos)}" /></div>
+              <div><label class="fl">Voltar a aparecer após (dias)</label><input type="number" data-int data-pi="${i}" data-pk="freq" value="${esc(p.freq)}" /></div>
+              <div><label class="fl">Prioridade (maior vence)</label><input type="number" data-int data-pi="${i}" data-pk="prioridade" value="${esc(p.prioridade)}" /></div>
             </div>
           </div>`).join('') || '<div style="font-size:12.5px;color:var(--text-dim);">Nenhum popup.</div>';
       };
