@@ -422,6 +422,9 @@
     .badge.bad { color: var(--bad); background: var(--bad-bg); border-color: rgba(248,113,113,0.28); }
     .badge.info { color: var(--info); background: var(--info-bg); border-color: rgba(147,197,253,0.28); }
     .badge.black { background: #18181b; color: #e4e4e7; border-color: rgba(212,215,222,0.35); }
+    .lt-pecas { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; }
+    .lt-peca { display: grid; grid-template-columns: 2.4fr 1.3fr 1fr 1.2fr; gap: 6px; }
+    @media (max-width: 820px) { .lt-peca { grid-template-columns: repeat(3, 1fr); } .lt-peca > :first-child { grid-column: 1 / -1; } }
     .tp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .tp-chip { padding: 5px 10px; border-radius: 9px; font-size: 12.5px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); cursor: pointer; }
     .tp-chip.on { border-color: rgba(52,211,153,0.6); background: var(--ok-bg); color: var(--ok); font-weight: 600; }
@@ -3435,10 +3438,37 @@
       const opts = (arr) => arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
       const usados = (k) => [...new Set(state.produtos.map(x => x[k]).filter(Boolean))];
       const subsDe = (cat) => [...new Set((cat ? [cat] : sel.map(p => p.categoria)).flatMap(c => subNames(c)))];
-      const subOpts = (cat) => `<option value="">Não mudar</option>${opts(subsDe(cat))}<option value="__vazio">Deixar sem subcategoria</option>`;
+      // Mostra o que as marcadas têm hoje, para não editar no escuro
+      const atual = (k, fmt = String) => {
+        const vals = [...new Set(sel.map(p => String(p[k] ?? '').trim()))];
+        if (vals.length > 1) return 'Hoje: varia entre as peças';
+        if (!vals[0]) return 'Hoje: vazio';
+        const t = fmt(vals[0]).replace(/\s*\n\s*/g, ' · ');
+        return `Hoje: ${t.length > 90 ? t.slice(0, 90) + '…' : t}`;
+      };
+      const ph = (k, fmt) => `placeholder="${esc(atual(k, fmt))}"`;
+      const naoMudar = (k) => `<option value="">Não mudar (${esc(atual(k).replace('Hoje: ', 'hoje: '))})</option>`;
+      const simNao = (sim, nao, val) => { const n = sel.filter(val).length; return `<option value="">Não mudar (hoje: ${n === sel.length ? sim : n ? `${n} de ${sel.length} ${sim}` : nao})</option>`; };
+      const prontos = (p) => (Array.isArray(p.tamProntos) ? p.tamProntos : []).join(', ');
+      const subOpts = (cat) => `${naoMudar('subcategoria')}${opts(subsDe(cat))}<option value="__vazio">Deixar sem subcategoria</option>`;
       const caixa = 'padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;gap:10px;';
       openModal(`Editar ${sel.length} peça(s)`, `
-        <div style="font-size:12.5px;color:var(--text-muted);">Preencha só o que quer mudar. Campo vazio fica como está em cada peça.</div>
+        <div style="font-size:12.5px;color:var(--text-muted);">Preencha só o que quer mudar. Campo vazio fica como está em cada peça. O texto apagado mostra o valor de hoje.</div>
+        <div style="${caixa}">
+          <strong style="font-size:12.5px;">Nome, cor e código de cada peça</strong>
+          <div class="lt-pecas">${sel.map(p => `<div class="lt-peca" data-lt-peca="${esc(p.id)}">
+            <input type="text" data-k="nome" value="${esc(p.nome || '')}" aria-label="Nome da peça" title="Nome da peça" placeholder="Nome" />
+            <input type="text" data-k="cores" value="${esc(p.cores || '')}" aria-label="Cor de ${esc(p.nome)}" title="Cor" placeholder="Cor" />
+            <input type="text" data-k="sku" value="${esc(p.sku || '')}" aria-label="Código de ${esc(p.nome)}" title="SKU / código" placeholder="SKU" />
+            <input type="text" data-k="tamProntos" value="${esc(prontos(p))}" aria-label="Números em mãos de ${esc(p.nome)}" title="Números em pronta entrega" placeholder="Nº em mãos" />
+          </div>`).join('')}</div>
+          <div style="font-size:11.5px;color:var(--text-dim);">Em cada peça: nome, cor, código e números que você tem em mãos (ex.: 39, 41). Só nesta lista, apagar um campo apaga o valor da peça.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="ltDe" aria-label="Trocar no nome" placeholder="Trocar no nome…" style="flex:1;min-width:130px;" />
+            <input type="text" id="ltPor" aria-label="Trocar por" placeholder="por…" style="flex:1;min-width:130px;" />
+            <button type="button" class="btn btn-sm" id="ltTrocar">Trocar em todas</button>
+          </div>
+        </div>
         <div style="${caixa}">
           <strong style="font-size:12.5px;">Preço</strong>
           <div class="form-grid">
@@ -3448,33 +3478,43 @@
             <div><label class="fl" for="ltPrVal">Valor</label><input type="number" step="0.01" min="0" id="ltPrVal" disabled /></div>
           </div>
           <div class="form-grid-3">
-            <div><label class="fl" for="ltCusto">Custo peça (R$)</label><input type="number" step="0.01" min="0" id="ltCusto" /></div>
-            <div><label class="fl" for="ltFrete">Frete unit. (R$)</label><input type="number" step="0.01" min="0" id="ltFrete" /></div>
-            <div><label class="fl" for="ltEmb">Embalagem (R$)</label><input type="number" step="0.01" min="0" id="ltEmb" /></div>
+            <div><label class="fl" for="ltCusto">Custo peça (R$)</label><input type="number" step="0.01" min="0" id="ltCusto" ${ph('custo', brl)} /></div>
+            <div><label class="fl" for="ltFrete">Frete unit. (R$)</label><input type="number" step="0.01" min="0" id="ltFrete" ${ph('frete', brl)} /></div>
+            <div><label class="fl" for="ltEmb">Embalagem (R$)</label><input type="number" step="0.01" min="0" id="ltEmb" ${ph('embalagem', brl)} /></div>
           </div>
+          <div class="form-grid">
+            <div><label class="fl" for="ltPix">Pix (R$)</label><input type="number" step="0.01" min="0" id="ltPix" ${ph('precoPix', brl)} /></div>
+            <div><label class="fl" for="ltEsp">Espécie (R$)</label><input type="number" step="0.01" min="0" id="ltEsp" ${ph('precoEspecie', brl)} /></div>
+          </div>
+          <div><button type="button" class="btn btn-xs" id="ltRateio">Ratear frete de lote</button></div>
           <div id="ltPrevia" style="font-size:12px;color:var(--text-muted);line-height:1.6;"></div>
         </div>
         <div class="form-grid">
-          <div><label class="fl" for="ltCat">Categoria</label><select id="ltCat"><option value="">Não mudar</option>${opts(catNames())}</select></div>
+          <div><label class="fl" for="ltCat">Categoria</label><select id="ltCat">${naoMudar('categoria')}${opts(catNames())}</select></div>
           <div><label class="fl" for="ltSub">Subcategoria</label><select id="ltSub">${subOpts('')}</select></div>
-          <div><label class="fl" for="ltMarca">Marca</label><input type="text" id="ltMarca" list="ltMarcas" placeholder="Não mudar" /><datalist id="ltMarcas">${opts(usados('marca'))}</datalist></div>
-          <div><label class="fl" for="ltGrupo">Grupo / Linha</label><input type="text" id="ltGrupo" list="ltGrupos" placeholder="Não mudar" /><datalist id="ltGrupos">${opts(usados('grupo'))}</datalist></div>
-          <div><label class="fl" for="ltDisp">Disponibilidade</label><select id="ltDisp"><option value="">Não mudar</option><option>Pronta entrega</option><option>Sob encomenda</option></select></div>
-          <div><label class="fl" for="ltPrazo">Prazo encomenda (dias)</label><input type="number" min="0" id="ltPrazo" placeholder="Não mudar" /></div>
-          <div><label class="fl" for="ltTam">Tamanhos / números</label><input type="text" id="ltTam" placeholder="Não mudar (ex.: 35 ao 42)" /></div>
-          <div><label class="fl" for="ltDest">Destacar no topo</label><select id="ltDest"><option value="">Não mudar</option><option value="sim">Destacar</option><option value="nao">Tirar destaque</option></select></div>
-          <div><label class="fl" for="ltForn">Fornecedor (privado)</label><input type="text" id="ltForn" placeholder="Não mudar" /></div>
+          <div><label class="fl" for="ltMarca">Marca</label><input type="text" id="ltMarca" list="ltMarcas" ${ph('marca')} /><datalist id="ltMarcas">${opts(usados('marca'))}</datalist></div>
+          <div><label class="fl" for="ltGrupo">Grupo / Linha</label><input type="text" id="ltGrupo" list="ltGrupos" ${ph('grupo')} /><datalist id="ltGrupos">${opts(usados('grupo'))}</datalist></div>
+          <div><label class="fl" for="ltDisp">Disponibilidade</label><select id="ltDisp">${naoMudar('disponibilidade')}<option>Pronta entrega</option><option>Sob encomenda</option></select></div>
+          <div><label class="fl" for="ltPrazo">Prazo encomenda (dias)</label><input type="number" min="0" id="ltPrazo" ${ph('prazoDias')} /></div>
+          <div><label class="fl" for="ltTam">Tamanhos / números (ex.: 35 ao 42)</label><input type="text" id="ltTam" ${ph('tamanhos')} /></div>
+          <div><label class="fl" for="ltDest">Destacar no topo</label><select id="ltDest">${simNao('com destaque', 'sem destaque', p => p.destaque)}<option value="sim">Destacar</option><option value="nao">Tirar destaque</option></select></div>
+          <div><label class="fl" for="ltVis">Publicar na vitrine</label><select id="ltVis">${simNao('no ar', 'fora do ar', p => p.visivel !== false)}<option value="sim">Colocar no ar</option><option value="nao">Tirar do ar</option></select></div>
+          <div><label class="fl" for="ltMed">Medidas</label><input type="text" id="ltMed" ${ph('medidas')} /></div>
+          <div><label class="fl" for="ltForn">Fornecedor (privado)</label><input type="text" id="ltForn" ${ph('fornecedor')} /></div>
         </div>
         <details style="${caixa}">
           <summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Texto da vitrine</summary>
           <select id="ltModelo" aria-label="Usar texto pronto" style="margin-top:10px;"><option value="">Usar texto pronto…</option>${opts(Object.keys(TEXTOS_VENDA))}</select>
-          <div style="margin-top:10px;"><label class="fl" for="ltDesc">Frase curta</label><textarea id="ltDesc" rows="2"></textarea></div>
-          <div style="margin-top:10px;"><label class="fl" for="ltDestaques">Características (1 por linha)</label><textarea id="ltDestaques" rows="4"></textarea></div>
+          <div style="margin-top:10px;"><label class="fl" for="ltDesc">Frase curta</label><textarea id="ltDesc" rows="2" ${ph('descricao')}></textarea></div>
+          <div style="margin-top:10px;"><label class="fl" for="ltDestaques">Características (1 por linha)</label><textarea id="ltDestaques" rows="4" ${ph('destaques')}></textarea></div>
           <div class="form-grid" style="margin-top:10px;">
-            <div><label class="fl" for="ltDica">Dica de numeração</label><input type="text" id="ltDica" maxlength="160" /></div>
-            <div><label class="fl" for="ltIdeal">Ideal para</label><input type="text" id="ltIdeal" maxlength="80" /></div>
+            <div><label class="fl" for="ltDica">Dica de numeração</label><input type="text" id="ltDica" maxlength="160" ${ph('dicaTam')} /></div>
+            <div><label class="fl" for="ltIdeal">Ideal para</label><input type="text" id="ltIdeal" maxlength="80" ${ph('idealPara')} /></div>
+            <div><label class="fl" for="ltMat">Material (1 por linha)</label><textarea id="ltMat" rows="3" ${ph('material')}></textarea></div>
+            <div><label class="fl" for="ltAcab">Acabamento (1 por linha)</label><textarea id="ltAcab" rows="3" ${ph('acabamento')}></textarea></div>
           </div>
         </details>
+        <div style="font-size:11.5px;color:var(--text-dim);">Fotos e vídeos são de cada cor: edite pelo botão Editar da peça.</div>
       `, `
         <button class="btn btn-danger btn-sm" id="ltExcluir">Excluir ${sel.length}</button>
         <div style="display:flex;gap:8px;"><button class="btn btn-sm" id="ltCan">Cancelar</button><button class="btn btn-primary btn-sm" id="ltSave">Aplicar em ${sel.length}</button></div>
@@ -3488,15 +3528,33 @@
           .forEach(([id, k, rot]) => { if (v(id) !== '') add(k, Math.max(0, Number(v(id))), rot); });
         [['ltCat', 'categoria', 'categoria'], ['ltMarca', 'marca', 'marca'], ['ltGrupo', 'grupo', 'grupo'], ['ltDisp', 'disponibilidade', 'disponibilidade'],
           ['ltTam', 'tamanhos', 'tamanhos'], ['ltForn', 'fornecedor', 'fornecedor'], ['ltDesc', 'descricao', 'textos'], ['ltDestaques', 'destaques', 'textos'],
-          ['ltDica', 'dicaTam', 'textos'], ['ltIdeal', 'idealPara', 'textos']]
+          ['ltDica', 'dicaTam', 'textos'], ['ltIdeal', 'idealPara', 'textos'],
+          ['ltMed', 'medidas', 'medidas'], ['ltMat', 'material', 'textos'], ['ltAcab', 'acabamento', 'textos']]
           .forEach(([id, k, rot]) => { if (v(id)) add(k, v(id), rot); });
         if (v('ltSub')) add('subcategoria', v('ltSub') === '__vazio' ? '' : v('ltSub'), 'subcategoria');
         if (v('ltDest')) add('destaque', v('ltDest') === 'sim', 'destaque');
+        if (v('ltVis')) add('visivel', v('ltVis') === 'sim', 'vitrine');
+        // Nome, cor, código e números em mãos: só entra o que foi mexido em cada peça
+        const porPeca = new Map();
+        let semNome = false;
+        document.querySelectorAll('[data-lt-peca]').forEach(linha => {
+          const n = {};
+          linha.querySelectorAll('[data-k]').forEach(el => {
+            if (el.value === el.defaultValue) return;
+            const k = el.dataset.k, val = el.value.trim();
+            if (k === 'nome' && !val) semNome = true;
+            n[k] = k === 'tamProntos' ? window.hsTamanhosLista(val).slice(0, 40) : val;
+            const rot = { nome: 'nome', cores: 'cor', sku: 'código', tamProntos: 'números em mãos' }[k];
+            if (!rotulos.includes(rot)) rotulos.push(rot);
+          });
+          if (Object.keys(n).length) porPeca.set(linha.dataset.ltPeca, n);
+        });
+        const pix = Number(v('ltPix')), esp = Number(v('ltEsp'));
         const modo = v('ltPrModo'), val = Number(v('ltPrVal'));
         const comPreco = Boolean(modo) && val > 0;
-        if (comPreco) rotulos.unshift('preço');
+        if (comPreco || pix > 0 || esp > 0) rotulos.unshift('preço');
         const mudar = (p) => {
-          const n = { ...fixos };
+          const n = { ...fixos, ...porPeca.get(p.id) };
           // Trocou a categoria sem escolher subcategoria: a antiga só fica se existir na nova
           if (n.categoria && n.subcategoria === undefined && p.subcategoria && !subNames(n.categoria).includes(p.subcategoria)) n.subcategoria = '';
           if (comPreco && modo === 'fixo') {
@@ -3508,9 +3566,11 @@
             const fator = modo === 'mais' ? 1 + val / 100 : 1 - val / 100;
             ['precoCheio', 'precoPix', 'precoEspecie'].forEach(k => { n[k] = Math.max(0, Math.round(Number(p[k] || 0) * fator)); });
           }
+          if (pix > 0) n.precoPix = pix;
+          if (esp > 0) n.precoEspecie = esp;
           return n;
         };
-        return { rotulos, mudar, precoIncompleto: Boolean(modo) && !comPreco, baixaDemais: modo === 'menos' && val >= 100 };
+        return { rotulos, mudar, semNome, precoIncompleto: Boolean(modo) && !comPreco, baixaDemais: modo === 'menos' && val >= 100 };
       };
       const margemPix = (p) => calcOrderFinancials({ valorBruto: p.precoPix, formaPagamento: 'Pix', parcelas: 1, custoTotal: Number(p.custo || 0) + Number(p.frete || 0) + Number(p.embalagem || 0) }).margem;
       const mexeNoLucro = (rotulos) => rotulos.some(x => ['preço', 'custo', 'frete', 'embalagem'].includes(x));
@@ -3522,24 +3582,44 @@
         }).join('<br>') + (sel.length > 3 ? `<br>e mais ${sel.length - 3}` : '');
       };
       document.getElementById('ltPrModo').addEventListener('change', (e) => { document.getElementById('ltPrVal').disabled = !e.target.value; previa(); });
-      ['ltPrVal', 'ltCusto', 'ltFrete', 'ltEmb'].forEach(id => document.getElementById(id).addEventListener('input', previa));
+      ['ltPrVal', 'ltCusto', 'ltFrete', 'ltEmb', 'ltPix', 'ltEsp'].forEach(id => document.getElementById(id).addEventListener('input', previa));
       document.getElementById('ltCat').addEventListener('change', (e) => { document.getElementById('ltSub').innerHTML = subOpts(e.target.value); });
       document.getElementById('ltModelo').addEventListener('change', (e) => {
         const t = TEXTOS_VENDA[e.target.value];
         e.target.value = '';
         if (t) [['ltDesc', t.descricao], ['ltDestaques', t.destaques], ['ltDica', t.dicaTam], ['ltIdeal', t.idealPara]].forEach(([id, txt]) => { document.getElementById(id).value = txt; });
       });
+      document.getElementById('ltTrocar').addEventListener('click', () => {
+        const de = document.getElementById('ltDe').value, por = document.getElementById('ltPor').value;
+        if (!de.trim()) return toast('Escreva o trecho do nome que quer trocar.', 'err');
+        let n = 0;
+        document.querySelectorAll('[data-lt-peca] [data-k="nome"]').forEach(el => {
+          const novo = el.value.split(de).join(por).replace(/\s+/g, ' ').trim();
+          if (novo !== el.value) { el.value = novo; n++; }
+        });
+        toast(n ? `${n} nome(s) trocados na lista. Confira e toque em Aplicar.` : 'Nenhum nome tem esse trecho (maiúsculas e acentos contam).', n ? undefined : 'err');
+      });
+      document.getElementById('ltRateio').addEventListener('click', () => {
+        const total = Number(prompt('Valor total do frete do lote (R$):', '200') || 0);
+        const qtd = Number(prompt('Quantidade de peças nesse lote:', String(sel.length)) || 0);
+        if (!(total > 0 && qtd > 0)) return;
+        document.getElementById('ltFrete').value = (total / qtd).toFixed(2);
+        previa();
+      });
       document.getElementById('ltCan').addEventListener('click', closeModal);
       document.getElementById('ltExcluir').addEventListener('click', excluirEmLote);
       document.getElementById('ltSave').addEventListener('click', async () => {
         const l = lerLote();
+        if (l.semNome) return toast('Tem peça sem nome na lista.', 'err');
         if (l.precoIncompleto) return toast('Informe o valor do preço.', 'err');
         if (l.baixaDemais) return toast('O desconto precisa ser menor que 100%.', 'err');
         if (!l.rotulos.length) return toast('Preencha pelo menos um campo.', 'err');
+        const alvos = sel.filter(p => Object.keys(l.mudar(p)).length);
+        const semPreco = v('ltVis') === 'sim' ? alvos.filter(p => !(Number({ ...p, ...l.mudar(p) }.precoCheio) > 0)).length : 0;
         const prejuizo = mexeNoLucro(l.rotulos) ? sel.filter(p => { const n = { ...p, ...l.mudar(p) }; return n.precoPix > 0 && margemPix(n) < 0; }).length : 0;
-        if (!confirm(`Mudar ${l.rotulos.join(', ')} em ${sel.length} peça(s)?${prejuizo ? `\n\nAtenção: ${prejuizo} ficam com prejuízo no Pix.` : ''}`)) return;
+        if (!confirm(`Mudar ${l.rotulos.join(', ')} em ${alvos.length} peça(s)?${semPreco ? `\n\nAtenção: ${semPreco} vão ao ar sem preço.` : ''}${prejuizo ? `\n\nAtenção: ${prejuizo} ficam com prejuízo no Pix.` : ''}`)) return;
         closeModal();
-        await rodarLote(sel.map(p => p.id), l.mudar, `com ${l.rotulos.join(', ')} alterado(s)`, { manterMarcadas: true });
+        await rodarLote(alvos.map(p => p.id), l.mudar, `com ${l.rotulos.join(', ')} alterado(s)`, { manterMarcadas: true });
       });
     }
 
